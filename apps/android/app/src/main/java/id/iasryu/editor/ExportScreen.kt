@@ -61,7 +61,7 @@ fun ExportScreen(project: Project, onClose: () -> Unit) {
             enabled = job == null,
         )
 
-        val seconds = (project.endMs - project.startMs) / 1000f
+        val seconds = project.totalMs / 1000f
         val audio = if (project.mute) 0f else 0.128f
         Text("Perkiraan ukuran file: %.1f MB".format((bitrate + audio) * seconds / 8))
 
@@ -69,16 +69,16 @@ fun ExportScreen(project: Project, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(52.dp),
             enabled = job == null,
             onClick = {
-                val source = project.source ?: return@Button
+                val clips = project.clips
+                if (clips.isEmpty()) return@Button
                 val (w, h) = ratios.getValue(project.ratio)
                 val unit = resolution.toFloat() / minOf(w, h)
                 val settings = ExportSettings(
-                    project.startMs, project.endMs,
                     (w * unit).roundToInt() / 2 * 2, (h * unit).roundToInt() / 2 * 2,
                     project.crop, fps, bitrate, project.mute, project.text,
                 )
                 status = "Mengekspor..."
-                runCatching { exportVideo(context, source, settings) { status = it; job = null } }
+                runCatching { exportVideo(context, clips, settings) { status = it; job = null } }
                     .onSuccess { job = it }
                     .onFailure { status = "Ekspor gagal: ${it.message}" }
             },

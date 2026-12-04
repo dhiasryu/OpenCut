@@ -2,7 +2,6 @@ package id.iasryu.editor
 
 import android.content.ContentValues
 import android.content.Context
-import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.SpannableString
@@ -10,7 +9,6 @@ import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
-import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
@@ -21,6 +19,7 @@ import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -29,8 +28,6 @@ import androidx.media3.transformer.VideoEncoderSettings
 import java.io.File
 
 data class ExportSettings(
-    val startMs: Long,
-    val endMs: Long,
     val width: Int,
     val height: Int,
     val crop: Boolean,
@@ -43,20 +40,10 @@ data class ExportSettings(
 @OptIn(UnstableApi::class)
 fun exportVideo(
     context: Context,
-    source: Uri,
+    clips: List<Clip>,
     s: ExportSettings,
     onDone: (String) -> Unit,
 ): Transformer {
-    val item = MediaItem.Builder()
-        .setUri(source)
-        .setClippingConfiguration(
-            MediaItem.ClippingConfiguration.Builder()
-                .setStartPositionMs(s.startMs)
-                .setEndPositionMs(s.endMs)
-                .build()
-        )
-        .build()
-
     val effects = mutableListOf<Effect>()
     effects += FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat())
     effects += Presentation.createForWidthAndHeight(
@@ -73,10 +60,17 @@ fun exportVideo(
         effects += OverlayEffect(listOf<TextureOverlay>(TextOverlay.createStaticTextOverlay(span)))
     }
 
-    val edited = EditedMediaItem.Builder(item)
-        .setRemoveAudio(s.mute)
-        .setEffects(Effects(emptyList(), effects))
+    val items = clips.map {
+        EditedMediaItem.Builder(it.toMediaItem())
+            .setRemoveAudio(s.mute)
+            .setEffects(Effects(emptyList(), effects))
+            .build()
+    }
+    // klip tanpa suara diisi hening agar bisa digabung dengan klip bersuara
+    val sequence = EditedMediaItemSequence.Builder(items)
+        .experimentalSetForceAudioTrack(!s.mute)
         .build()
+    val composition = Composition.Builder(sequence).build()
 
     val temp = File(context.cacheDir, "export.mp4").apply { delete() }
 
@@ -111,7 +105,7 @@ fun exportVideo(
         })
         .build()
 
-    transformer.start(edited, temp.absolutePath)
+    transformer.start(composition, temp.absolutePath)
     return transformer
 }
 

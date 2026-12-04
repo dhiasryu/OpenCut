@@ -15,6 +15,16 @@ android {
         versionName = "0.1.0"
         ndk { abiFilters += "arm64-v8a" }
     }
+    // Kunci tetap dibaca dari environment; tanpa itu memakai kunci debug biasa.
+    val keystore = System.getenv("KEYSTORE_FILE")
+    if (!keystore.isNullOrBlank()) {
+        signingConfigs.getByName("debug") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "freecut"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -1,5 +1,7 @@
 package id.iasryu.editor
 
+import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,13 +14,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,27 +55,81 @@ class MainActivity : ComponentActivity() {
 
 enum class Screen { HOME, EDITOR, EXPORT }
 
-/** Semua pilihan edit untuk video yang sedang dibuka. */
+/** Potongan dari satu video sumber, dalam milidetik. */
+data class Clip(val uri: Uri, val sourceMs: Long, val startMs: Long, val endMs: Long) {
+    val lengthMs get() = endMs - startMs
+}
+
+const val MIN_CLIP_MS = 500L
+
+/** Semua pilihan edit untuk proyek yang sedang dibuka. */
 class Project {
-    var source by mutableStateOf<Uri?>(null)
-    var duration by mutableLongStateOf(0L)
-    var trim by mutableStateOf(0f..1f)
+    var clips by mutableStateOf<List<Clip>>(emptyList())
+    var selected by mutableIntStateOf(0)
     var ratio by mutableStateOf("9:16")
     var crop by mutableStateOf(false)
     var mute by mutableStateOf(false)
     var text by mutableStateOf("")
 
-    val startMs get() = (trim.start * duration).toLong()
-    val endMs get() = (trim.endInclusive * duration).toLong()
+    val totalMs get() = clips.sumOf { it.lengthMs }
 
-    fun reset(uri: Uri) {
-        source = uri
-        duration = 0L
-        trim = 0f..1f
+    /** Waktu mulai klip pada timeline gabungan. */
+    fun offsetOf(index: Int) = clips.take(index).sumOf { it.lengthMs }
+
+    /** Mengembalikan (nomor klip, posisi di dalam klip). */
+    fun locate(ms: Long): Pair<Int, Long> {
+        var rest = ms.coerceIn(0L, totalMs)
+        clips.forEachIndexed { i, clip ->
+            if (rest < clip.lengthMs || i == clips.lastIndex) return i to rest
+            rest -= clip.lengthMs
+        }
+        return 0 to 0L
+    }
+
+    fun reset() {
+        clips = emptyList()
+        selected = 0
         ratio = "9:16"
         crop = false
         mute = false
         text = ""
+    }
+}
+
+fun Clip.toMediaItem(): MediaItem = MediaItem.Builder()
+    .setUri(uri)
+    .setClippingConfiguration(
+        MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(startMs)
+            .setEndPositionMs(endMs)
+            .build()
+    )
+    .build()
+
+/** Memuat ulang daftar klip ke pemutar lalu pindah ke posisi tertentu. */
+fun Player.load(project: Project, positionMs: Long) {
+    pause()
+    setMediaItems(project.clips.map { it.toMediaItem() })
+    prepare()
+    seekToTimeline(project, positionMs)
+}
+
+fun Player.seekToTimeline(project: Project, positionMs: Long) {
+    if (project.clips.isEmpty()) return
+    val (index, inside) = project.locate(positionMs)
+    seekTo(index, inside)
+}
+
+private fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull { uri ->
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(context, uri)
+        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        if (ms != null && ms >= MIN_CLIP_MS) Clip(uri, ms, 0L, ms) else null
+    } catch (e: RuntimeException) {
+        null
+    } finally {
+        retriever.release()
     }
 }
 
@@ -81,36 +142,50 @@ fun App() {
     val project = remember { Project() }
     var screen by remember { mutableStateOf(Screen.HOME) }
 
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_READY) project.duration = player.duration.coerceAtLeast(0L)
-            }
-        }
-        player.addListener(listener)
-        onDispose { player.release() }
-    }
+    DisposableEffect(player) { onDispose { player.release() } }
     PauseOnStop(player)
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            project.reset(uri)
-            player.setMediaItem(MediaItem.fromUri(uri))
-            player.prepare()
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf("") }
+
+    fun add(uris: List<Uri>, newProject: Boolean) {
+        if (uris.isEmpty()) return
+        scope.launch {
+            val added = withContext(Dispatchers.IO) { readClips(context, uris) }
+            if (added.isEmpty()) {
+                message = "Video tidak bisa dibaca"
+                return@launch
+            }
+            message = ""
+            if (newProject) project.reset()
+            val first = project.clips.size
+            project.clips = project.clips + added
+            project.selected = first
+            player.load(project, project.offsetOf(first))
             screen = Screen.EDITOR
         }
     }
 
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
+        add(it, newProject = true)
+    }
+    val appender = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
+        add(it, newProject = false)
+    }
+    val videoOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when (screen) {
-            Screen.HOME -> HomeScreen {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+            Screen.HOME -> Box {
+                HomeScreen { picker.launch(videoOnly) }
+                Text(message, Modifier.align(Alignment.BottomCenter).padding(24.dp))
             }
             Screen.EDITOR -> {
                 BackHandler { player.pause(); screen = Screen.HOME }
                 EditorScreen(
                     project, player,
                     onClose = { player.pause(); screen = Screen.HOME },
+                    onAdd = { player.pause(); appender.launch(videoOnly) },
                     onExport = { player.pause(); screen = Screen.EXPORT },
                 )
             }

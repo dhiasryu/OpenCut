@@ -3,10 +3,10 @@ package id.iasryu.editor
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -37,16 +37,21 @@ import kotlinx.coroutines.withContext
 private val tools = listOf("✂" to "Potong", "▣" to "Ukuran", "⛶" to "Mengisi", "T" to "Teks", "♪" to "Suara")
 
 @Composable
-fun EditorScreen(project: Project, player: Player, onClose: () -> Unit, onExport: () -> Unit) {
+fun EditorScreen(
+    project: Project,
+    player: Player,
+    onClose: () -> Unit,
+    onAdd: () -> Unit,
+    onExport: () -> Unit,
+) {
     var tool by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
 
     LaunchedEffect(player) {
         while (true) {
-            position = player.currentPosition
+            position = project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
             playing = player.isPlaying
-            if (playing && project.duration > 0 && position >= project.endMs) player.pause()
             delay(50)
         }
     }
@@ -59,29 +64,71 @@ fun EditorScreen(project: Project, player: Player, onClose: () -> Unit, onExport
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TextButton(onClick = { tool = "Ukuran" }) { Text("${project.ratio} ▾", color = Color.White) }
             }
-            Button(onClick = onExport, enabled = project.duration > 0) { Text("Ekspor") }
+            Button(onClick = onExport, enabled = project.clips.isNotEmpty()) { Text("Ekspor") }
         }
 
         Preview(project, player, Modifier.weight(1f).fillMaxWidth())
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${time(position)} / ${time(project.duration)}", Modifier.weight(1f), fontSize = 12.sp)
-            TextButton(onClick = { player.seekTo(project.startMs) }) { Text("⏮", color = Color.White) }
+            Text("${time(position)} / ${time(project.totalMs)}", Modifier.weight(1f), fontSize = 12.sp)
+            TextButton(onClick = { player.seekToTimeline(project, 0L) }) { Text("⏮", color = Color.White) }
             TextButton(onClick = {
                 if (playing) player.pause() else {
-                    if (player.currentPosition < project.startMs || player.currentPosition >= project.endMs - 50) {
-                        player.seekTo(project.startMs)
-                    }
+                    if (player.playbackState == Player.STATE_ENDED) player.seekToTimeline(project, 0L)
                     player.play()
                 }
             }) { Text(if (playing) "⏸" else "▶", fontSize = 22.sp, color = Color.White) }
-            TextButton(onClick = { player.seekTo((project.endMs - 100).coerceAtLeast(0L)) }) {
+            TextButton(onClick = { player.seekToTimeline(project, project.totalMs - 100) }) {
                 Text("⏭", color = Color.White)
             }
             Spacer(Modifier.weight(1f))
         }
 
         Timeline(project, player, position)
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        ) {
+            val index = project.selected.coerceIn(0, project.clips.lastIndex)
+
+            fun apply(clips: List<Clip>, select: Int) {
+                project.clips = clips
+                project.selected = select
+                player.load(project, project.offsetOf(select))
+            }
+            fun swap(other: Int) {
+                val list = project.clips.toMutableList()
+                list[index] = list[other].also { list[other] = list[index] }
+                apply(list, other)
+            }
+
+            val (at, inside) = project.locate(position)
+            val clip = project.clips[at]
+            TextButton(
+                enabled = inside >= MIN_CLIP_MS && clip.lengthMs - inside >= MIN_CLIP_MS,
+                onClick = {
+                    val cut = clip.startMs + inside
+                    val list = project.clips.toMutableList()
+                    list[at] = clip.copy(endMs = cut)
+                    list.add(at + 1, clip.copy(startMs = cut))
+                    apply(list, at + 1)
+                },
+            ) { Text("Split") }
+            TextButton(onClick = onAdd) { Text("+ Klip") }
+            TextButton(
+                enabled = project.clips.size > 1,
+                onClick = {
+                    apply(
+                        project.clips.filterIndexed { i, _ -> i != index },
+                        index.coerceAtMost(project.clips.size - 2),
+                    )
+                },
+            ) { Text("Hapus") }
+            TextButton(enabled = index > 0, onClick = { swap(index - 1) }) { Text("◀ Geser") }
+            TextButton(enabled = index < project.clips.lastIndex, onClick = { swap(index + 1) }) {
+                Text("Geser ▶")
+            }
+        }
 
         tool?.let { current ->
             ToolPanel(current, project, player) { tool = null }
@@ -135,45 +182,47 @@ private fun Preview(project: Project, player: Player, modifier: Modifier) {
 
 @Composable
 private fun Timeline(project: Project, player: Player, position: Long) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var frames by remember(project.source) { mutableStateOf<List<Bitmap>>(emptyList()) }
-    LaunchedEffect(project.source, project.duration) {
-        val source = project.source
-        if (source != null && project.duration > 0) {
-            frames = withContext(Dispatchers.IO) { thumbnails(context, source, project.duration) }
-        }
-    }
-
+    val total = project.totalMs.coerceAtLeast(1L)
     BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(56.dp)
-            .background(Color(0xFF26262C))
-            .pointerInput(project.duration) {
-                detectTapGestures { player.seekTo((it.x / size.width * project.duration).toLong()) }
-            },
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
     ) {
         Row(Modifier.fillMaxSize()) {
-            frames.forEach {
-                Image(
-                    it.asImageBitmap(), null,
-                    Modifier.weight(1f).fillMaxHeight(),
-                    contentScale = ContentScale.Crop,
-                )
+            project.clips.forEachIndexed { index, clip ->
+                val border = if (index == project.selected) Color(0xFFFFC928) else Color(0xFF55555E)
+                Box(
+                    Modifier
+                        .weight(clip.lengthMs.toFloat())
+                        .fillMaxHeight()
+                        .background(Color(0xFF26262C))
+                        .border(2.dp, border)
+                        .pointerInput(project.clips, index) {
+                            detectTapGestures {
+                                project.selected = index
+                                val inside = (it.x / size.width * clip.lengthMs).toLong()
+                                player.seekToTimeline(project, project.offsetOf(index) + inside)
+                            }
+                        },
+                ) { Thumbnails(clip) }
             }
         }
-        val dim = Color(0xB0000000)
-        Box(Modifier.width(maxWidth * project.trim.start).fillMaxHeight().background(dim))
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .width(maxWidth * (1f - project.trim.endInclusive))
-                .fillMaxHeight()
-                .background(dim)
-        )
-        val progress = if (project.duration > 0) (position.toFloat() / project.duration).coerceIn(0f, 1f) else 0f
+        val progress = (position.toFloat() / total).coerceIn(0f, 1f)
         Box(Modifier.offset(x = maxWidth * progress).width(2.dp).fillMaxHeight().background(Color.White))
+    }
+}
+
+@Composable
+private fun Thumbnails(clip: Clip) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var frames by remember(clip) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    LaunchedEffect(clip) { frames = withContext(Dispatchers.IO) { thumbnails(context, clip) } }
+    Row(Modifier.fillMaxSize().padding(2.dp)) {
+        frames.forEach {
+            Image(
+                it.asImageBitmap(), null,
+                Modifier.weight(1f).fillMaxHeight(),
+                contentScale = ContentScale.Crop,
+            )
+        }
     }
 }
 
@@ -187,16 +236,28 @@ private fun ToolPanel(tool: String, project: Project, player: Player, onDone: ()
         }
         when (tool) {
             "Potong" -> {
-                Text("${time(project.startMs)} sampai ${time(project.endMs)}", fontSize = 12.sp)
+                val index = project.selected.coerceIn(0, project.clips.lastIndex)
+                val clip = project.clips[index]
+                // nilai sementara, diterapkan saat jari dilepas
+                var range by remember(clip) {
+                    mutableStateOf(clip.startMs.toFloat()..clip.endMs.toFloat())
+                }
+                Text(
+                    "Klip ${index + 1}: ${time(range.start.toLong())} sampai ${time(range.endInclusive.toLong())}",
+                    fontSize = 12.sp,
+                )
                 RangeSlider(
-                    value = project.trim,
-                    onValueChange = {
-                        // jaga panjang potongan minimal 0,5 detik
-                        if ((it.endInclusive - it.start) * project.duration >= 500) {
-                            val startMoved = it.start != project.trim.start
-                            project.trim = it
-                            player.seekTo(if (startMoved) project.startMs else project.endMs)
-                        }
+                    value = range,
+                    valueRange = 0f..clip.sourceMs.toFloat(),
+                    onValueChange = { if (it.endInclusive - it.start >= MIN_CLIP_MS) range = it },
+                    onValueChangeFinished = {
+                        val list = project.clips.toMutableList()
+                        list[index] = clip.copy(
+                            startMs = range.start.toLong(),
+                            endMs = range.endInclusive.toLong().coerceAtMost(clip.sourceMs),
+                        )
+                        project.clips = list
+                        player.load(project, project.offsetOf(index))
                     },
                 )
             }
@@ -224,13 +285,13 @@ private fun ToolPanel(tool: String, project: Project, player: Player, onDone: ()
 
 fun time(ms: Long): String = "%02d:%04.1f".format(ms / 60000, (ms % 60000) / 1000f)
 
-private fun thumbnails(context: Context, uri: Uri, duration: Long): List<Bitmap> {
+private fun thumbnails(context: Context, clip: Clip): List<Bitmap> {
     val retriever = MediaMetadataRetriever()
     return try {
-        retriever.setDataSource(context, uri)
-        (0 until 8).mapNotNull {
+        retriever.setDataSource(context, clip.uri)
+        (0 until 4).mapNotNull {
             retriever.getScaledFrameAtTime(
-                duration * 1000 * it / 8,
+                (clip.startMs + clip.lengthMs * it / 4) * 1000,
                 MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                 160, 160,
             )
