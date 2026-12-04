@@ -8,12 +8,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.MIN_CLIP_MS
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ToolPanel(tool: String, editor: EditorViewModel, onDone: () -> Unit) {
+internal fun ToolPanel(tool: String, editor: EditorViewModel, onPickMusic: () -> Unit, onDone: () -> Unit) {
     val project = editor.project
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -55,10 +56,34 @@ internal fun ToolPanel(tool: String, editor: EditorViewModel, onDone: () -> Unit
                 label = { Text("Teks di tengah video") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            "Suara" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!project.mute, { editor.setMute(false) }, label = { Text("Suara asli") })
-                FilterChip(project.mute, { editor.setMute(true) }, label = { Text("Bisukan") })
+            "Suara" -> {
+                Text("Volume video: ${(project.videoVolume * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(project.videoVolume, { editor.setVideoVolume(it) })
             }
+            "Musik" -> MusicPanel(editor, onPickMusic)
         }
+    }
+}
+
+@Composable
+private fun MusicPanel(editor: EditorViewModel, onPickMusic: () -> Unit) {
+    val music = editor.project.music
+    Row {
+        TextButton(onClick = onPickMusic) { Text(if (music == null) "Pilih musik" else "Ganti musik") }
+        if (music != null) TextButton(onClick = { editor.updateMusic(null) }) { Text("Hapus musik") }
+    }
+    if (music == null) return
+
+    Text("Volume musik: ${(music.volume * 100).roundToInt()}%", fontSize = 12.sp)
+    Slider(music.volume, { editor.updateMusic(music.copy(volume = it)) })
+    Text("Musik mulai dari ${time(music.startMs)}", fontSize = 12.sp)
+    Slider(
+        value = music.startMs.toFloat(),
+        onValueChange = { editor.updateMusic(music.copy(startMs = it.toLong())) },
+        valueRange = 0f..(music.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(music.fadeIn, { editor.updateMusic(music.copy(fadeIn = !music.fadeIn)) }, label = { Text("Fade in") })
+        FilterChip(music.fadeOut, { editor.updateMusic(music.copy(fadeOut = !music.fadeOut)) }, label = { Text("Fade out") })
     }
 }

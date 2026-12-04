@@ -6,6 +6,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.MIN_CLIP_MS
+import id.iasryu.editor.domain.Music
 
 fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull { uri ->
     val retriever = MediaMetadataRetriever()
@@ -13,6 +14,19 @@ fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull {
         retriever.setDataSource(context, uri)
         val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
         if (ms != null && ms >= MIN_CLIP_MS) Clip(uri.toString(), ms, 0L, ms) else null
+    } catch (e: RuntimeException) {
+        null
+    } finally {
+        retriever.release()
+    }
+}
+
+fun readMusic(context: Context, uri: Uri): Music? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(context, uri)
+        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        if (ms != null && ms >= MIN_CLIP_MS) Music(uri.toString(), ms) else null
     } catch (e: RuntimeException) {
         null
     } finally {

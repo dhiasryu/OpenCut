@@ -9,6 +9,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
@@ -25,6 +26,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.Music
 import java.io.File
 
 data class ExportSettings(
@@ -33,7 +35,9 @@ data class ExportSettings(
     val crop: Boolean,
     val fps: Int,
     val bitrateMbps: Int,
-    val mute: Boolean,
+    val videoVolume: Float,
+    val music: Music?,
+    val totalMs: Long,
     val text: String,
 )
 
@@ -134,11 +138,13 @@ fun exportVideo(
     }
 
     fun join() {
-        onProgress("Menyambung klip...")
+        onProgress(if (s.music == null) "Menyambung klip..." else "Mencampur musik...")
         val items = parts.map {
             EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build()
         }
-        val composition = Composition.Builder(EditedMediaItemSequence.Builder(items).build())
+        val sequences = mutableListOf(EditedMediaItemSequence.Builder(items).build())
+        s.music?.let { sequences += musicSequence(it, s.totalMs) }
+        val composition = Composition.Builder(sequences)
             .setTransmuxVideo(true)
             .build()
         run(composition, result) { finish(result) }
@@ -146,13 +152,17 @@ fun exportVideo(
 
     fun renderClip(index: Int) {
         onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
+        // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
+        val silent = s.videoVolume == 0f && s.music == null
+        val processors: List<AudioProcessor> =
+            if (s.videoVolume < 1f) listOf(GainProcessor { s.videoVolume }) else emptyList()
         val item = EditedMediaItem.Builder(clips[index].toMediaItem())
-            .setRemoveAudio(s.mute)
-            .setEffects(Effects(emptyList(), effects))
+            .setRemoveAudio(silent)
+            .setEffects(Effects(processors, effects))
             .build()
         // klip tanpa suara diisi hening agar bisa disambung dengan klip bersuara
         val sequence = EditedMediaItemSequence.Builder(listOf(item))
-            .experimentalSetForceAudioTrack(!s.mute)
+            .experimentalSetForceAudioTrack(!silent)
             .build()
         val composition = Composition.Builder(sequence)
             // video HDR diubah ke SDR; video SDR tidak terpengaruh
@@ -161,7 +171,7 @@ fun exportVideo(
         run(composition, parts[index]) {
             when {
                 index < clips.lastIndex -> renderClip(index + 1)
-                clips.size > 1 -> join()
+                clips.size > 1 || s.music != null -> join()
                 else -> finish(parts[index])
             }
         }
@@ -169,4 +179,22 @@ fun exportVideo(
 
     renderClip(0)
     return job
+}
+
+@OptIn(UnstableApi::class)
+private fun musicSequence(music: Music, videoMs: Long): EditedMediaItemSequence {
+    val media = MediaItem.Builder()
+        .setUri(Uri.parse(music.uri))
+        .setClippingConfiguration(
+            MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionMs(music.startMs)
+                .setEndPositionMs(music.startMs + music.playMs(videoMs))
+                .build()
+        )
+        .build()
+    val item = EditedMediaItem.Builder(media)
+        .setRemoveVideo(true)
+        .setEffects(Effects(listOf(GainProcessor { music.gainAt(it, videoMs) }), emptyList()))
+        .build()
+    return EditedMediaItemSequence.Builder(listOf(item)).build()
 }

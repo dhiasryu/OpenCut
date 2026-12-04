@@ -14,10 +14,10 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 
-private val tools = listOf("✂" to "Potong", "▣" to "Ukuran", "⛶" to "Mengisi", "T" to "Teks", "♪" to "Suara")
+private val tools = listOf("✂" to "Potong", "▣" to "Ukuran", "⛶" to "Mengisi", "T" to "Teks", "🔊" to "Suara", "♪" to "Musik")
 
 @Composable
-fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit) {
+fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> Unit) {
     val project = editor.project
     val player = editor.player
     var tool by remember { mutableStateOf<String?>(null) }
@@ -28,11 +28,10 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit) {
         while (true) {
             position = editor.project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
             playing = player.isPlaying
+            editor.syncMusic(position)
             delay(50)
         }
     }
-
-    LaunchedEffect(project.mute) { player.volume = if (project.mute) 0f else 1f }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -65,7 +64,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit) {
         ClipActions(editor, position, onAdd)
 
         tool?.let { current ->
-            ToolPanel(current, editor) { tool = null }
+            ToolPanel(current, editor, onPickMusic) { tool = null }
         }
 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp)) {

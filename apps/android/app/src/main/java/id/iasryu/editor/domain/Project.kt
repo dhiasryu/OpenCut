@@ -12,6 +12,31 @@ data class Clip(val uri: String, val sourceMs: Long, val startMs: Long, val endM
     val lengthMs get() = endMs - startMs
 }
 
+const val FADE_MS = 1500L
+
+/** Musik latar. startMs adalah titik mulai di dalam berkas musik. */
+data class Music(
+    val uri: String,
+    val sourceMs: Long,
+    val startMs: Long = 0L,
+    val volume: Float = 0.8f,
+    val fadeIn: Boolean = false,
+    val fadeOut: Boolean = false,
+) {
+    /** Lama musik terdengar pada video sepanjang videoMs. */
+    fun playMs(videoMs: Long) = minOf(sourceMs - startMs, videoMs).coerceAtLeast(0L)
+
+    /** Volume pada posisi video tertentu, termasuk fade. */
+    fun gainAt(positionMs: Long, videoMs: Long): Float {
+        val length = playMs(videoMs)
+        if (positionMs < 0 || positionMs >= length) return 0f
+        var gain = volume
+        if (fadeIn) gain *= (positionMs.toFloat() / FADE_MS).coerceAtMost(1f)
+        if (fadeOut) gain *= ((length - positionMs).toFloat() / FADE_MS).coerceAtMost(1f)
+        return gain
+    }
+}
+
 enum class AspectRatio(val label: String, val width: Int, val height: Int) {
     PORTRAIT("9:16", 9, 16),
     FEED("4:5", 4, 5),
@@ -25,7 +50,8 @@ data class Project(
     val selected: Int = 0,
     val ratio: AspectRatio = AspectRatio.PORTRAIT,
     val crop: Boolean = false,
-    val mute: Boolean = false,
+    val videoVolume: Float = 1f,
+    val music: Music? = null,
     val text: String = "",
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }

@@ -7,21 +7,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Music
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
+import id.iasryu.editor.media.readMusic
 import id.iasryu.editor.media.seekToTimeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 enum class Screen { HOME, EDITOR, EXPORT }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
     val player = ExoPlayer.Builder(application).build()
+    private val musicPlayer = ExoPlayer.Builder(application).build()
 
     var project by mutableStateOf(Project())
         private set
@@ -31,8 +36,47 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     fun open(target: Screen) {
-        player.pause()
+        pause()
         screen = target
+    }
+
+    fun pause() {
+        player.pause()
+        musicPlayer.pause()
+    }
+
+    fun addMusic(uri: Uri) {
+        viewModelScope.launch {
+            val music = withContext(Dispatchers.IO) { readMusic(getApplication(), uri) } ?: return@launch
+            project = project.copy(music = music)
+            musicPlayer.setMediaItem(MediaItem.fromUri(uri))
+            musicPlayer.prepare()
+        }
+    }
+
+    fun updateMusic(music: Music?) {
+        project = project.copy(music = music)
+        if (music == null) {
+            musicPlayer.stop()
+            musicPlayer.clearMediaItems()
+        }
+    }
+
+    /** Menyelaraskan pemutar musik dengan posisi video saat pratinjau. */
+    fun syncMusic(positionMs: Long) {
+        player.volume = project.videoVolume
+        val music = project.music ?: return
+        val audible = player.isPlaying && positionMs < music.playMs(project.totalMs)
+        if (!audible) {
+            musicPlayer.pause()
+            return
+        }
+        val target = music.startMs + positionMs
+        if (!musicPlayer.isPlaying || abs(musicPlayer.currentPosition - target) > 300) {
+            musicPlayer.seekTo(target)
+            musicPlayer.play()
+        }
+        musicPlayer.volume = music.gainAt(positionMs, project.totalMs)
     }
 
     fun addVideos(uris: List<Uri>, newProject: Boolean) {
@@ -44,6 +88,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 return@launch
             }
             message = ""
+            if (newProject) updateMusic(null)
             val base = if (newProject) Project() else project
             reload(base.append(added))
             screen = Screen.EDITOR
@@ -74,9 +119,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
     fun setCrop(crop: Boolean) { project = project.copy(crop = crop) }
     fun setText(text: String) { project = project.copy(text = text) }
-    fun setMute(mute: Boolean) { project = project.copy(mute = mute) }
+    fun setVideoVolume(volume: Float) { project = project.copy(videoVolume = volume) }
 
     override fun onCleared() {
         player.release()
+        musicPlayer.release()
     }
 }
