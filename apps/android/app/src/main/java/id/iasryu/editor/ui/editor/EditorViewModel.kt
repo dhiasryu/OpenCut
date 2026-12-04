@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Music
 import id.iasryu.editor.domain.Project
+import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
 import id.iasryu.editor.media.readMusic
@@ -119,6 +120,18 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
     fun setCrop(crop: Boolean) { project = project.copy(crop = crop) }
     fun setText(text: String) { project = project.copy(text = text) }
+    fun setIntro(value: Transition) {
+        project = project.copy(intro = value)
+        player.seekToTimeline(project, 0L)
+        player.play()
+    }
+
+    fun setOutro(value: Transition) {
+        project = project.copy(outro = value)
+        player.seekToTimeline(project, (project.totalMs - 1500).coerceAtLeast(0L))
+        player.play()
+    }
+
     fun setVideoVolume(volume: Float) { project = project.copy(videoVolume = volume) }
 
     override fun onCleared() {

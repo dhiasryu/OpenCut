@@ -27,6 +27,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.Music
+import id.iasryu.editor.domain.Transition
 import java.io.File
 
 data class ExportSettings(
@@ -38,6 +39,8 @@ data class ExportSettings(
     val videoVolume: Float,
     val music: Music?,
     val totalMs: Long,
+    val intro: Transition,
+    val outro: Transition,
     val text: String,
 )
 
@@ -150,6 +153,14 @@ fun exportVideo(
         run(composition, result) { finish(result) }
     }
 
+    // efek masuk/keluar diletakkan sebelum teks agar teks tidak ikut bergerak
+    fun videoEffects(index: Int): List<Effect> {
+        val offset = clips.take(index).sumOf { it.lengthMs }
+        val list = effects.toMutableList()
+        list.addAll(2, transitionEffects(s.intro, s.outro, offset, s.totalMs))
+        return list
+    }
+
     fun renderClip(index: Int) {
         onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
         // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
@@ -158,7 +169,7 @@ fun exportVideo(
             if (s.videoVolume < 1f) listOf(GainProcessor { s.videoVolume }) else emptyList()
         val item = EditedMediaItem.Builder(clips[index].toMediaItem())
             .setRemoveAudio(silent)
-            .setEffects(Effects(processors, effects))
+            .setEffects(Effects(processors, videoEffects(index)))
             .build()
         // klip tanpa suara diisi hening agar bisa disambung dengan klip bersuara
         val sequence = EditedMediaItemSequence.Builder(listOf(item))

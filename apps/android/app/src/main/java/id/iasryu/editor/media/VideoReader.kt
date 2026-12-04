@@ -38,9 +38,10 @@ fun readThumbnails(context: Context, clip: Clip): List<Bitmap> {
     val retriever = MediaMetadataRetriever()
     return try {
         retriever.setDataSource(context, Uri.parse(clip.uri))
-        (0 until 4).mapNotNull {
+        val count = (clip.lengthMs / 1000).toInt().coerceIn(1, 20)
+        (0 until count).mapNotNull {
             retriever.getScaledFrameAtTime(
-                (clip.startMs + clip.lengthMs * it / 4) * 1000,
+                (clip.startMs + clip.lengthMs * it / count) * 1000,
                 MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                 160, 160,
             )

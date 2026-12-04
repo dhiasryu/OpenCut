@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -17,11 +18,15 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import android.view.LayoutInflater
+import id.iasryu.editor.R
+import id.iasryu.editor.domain.frameLook
 import id.iasryu.editor.domain.Project
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun Preview(project: Project, player: Player, modifier: Modifier) {
+internal fun Preview(project: Project, player: Player, position: Long, modifier: Modifier) {
+    val look = frameLook(project.intro, project.outro, position, project.totalMs)
     val (w, h) = project.ratio.width to project.ratio.height
     Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
@@ -29,19 +34,23 @@ internal fun Preview(project: Project, player: Player, modifier: Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
+                // TextureView agar efek bisa menggeser dan memperbesar gambar
                 factory = {
-                    PlayerView(it).apply {
-                        useController = false
-                        this.player = player
-                    }
+                    (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView)
+                        .apply { this.player = player }
                 },
                 update = {
                     it.resizeMode = if (project.crop) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     else AspectRatioFrameLayout.RESIZE_MODE_FIT
                 },
                 onRelease = { it.player = null },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = look.scale
+                    scaleY = look.scale
+                    translationX = look.offsetX * size.width
+                },
             )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - look.brightness)))
             if (project.text.isNotBlank()) {
                 val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 18).toSp() }
                 Text(project.text, fontSize = size, color = Color.White, textAlign = TextAlign.Center)

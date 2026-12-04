@@ -13,6 +13,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.iasryu.editor.domain.Project
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.media.readThumbnails
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val resolutions = listOf(480, 540, 720, 1080)
@@ -35,6 +47,7 @@ fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClos
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextButton(onClick = onClose) { Text(if (running) "✕ Batalkan" else "✕") }
+        project.clips.firstOrNull()?.let { clip -> CoverImage(clip) }
         Text("Pengaturan ekspor", fontSize = 18.sp)
         Text("${export.resolution}p / ${export.fps}fps / ${project.ratio.label}", fontSize = 13.sp)
 
@@ -55,12 +68,27 @@ fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClos
 
         Button(
             modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(8.dp),
             enabled = !running,
             onClick = { export.start(project) },
         ) { Text("Ekspor") }
 
         if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(export.status, Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+private fun CoverImage(clip: Clip) {
+    val context = LocalContext.current
+    var cover by remember(clip) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(clip) {
+        cover = withContext(Dispatchers.IO) { readThumbnails(context, clip).firstOrNull() }
+    }
+    Box(Modifier.fillMaxWidth().height(180.dp).background(Color.Black)) {
+        cover?.let {
+            Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        }
     }
 }
 

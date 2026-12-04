@@ -1,51 +1,132 @@
 package id.iasryu.editor.ui.editor
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.Project
 import id.iasryu.editor.media.readThumbnails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+private val SECOND = 56.dp
+private val TrackColor = Color(0xFF2A2A31)
+
+private fun widthOf(ms: Long): Dp = SECOND * (ms / 1000f)
+
+/** Timeline bergeser dengan garis putar tetap di tengah. */
+@Composable
+internal fun Timeline(
+    editor: EditorViewModel,
+    position: Long,
+    onAdd: () -> Unit,
+    onPickMusic: () -> Unit,
+    onText: () -> Unit,
+) {
+    val project = editor.project
+    val scroll = rememberScrollState()
+    val pxPerMs = with(LocalDensity.current) { SECOND.toPx() } / 1000f
+    val dragged by scroll.interactionSource.collectIsDraggedAsState()
+    var byUser by remember { mutableStateOf(false) }
+
+    LaunchedEffect(dragged, scroll.isScrollInProgress) {
+        if (dragged) {
+            byUser = true
+            editor.pause()
+        } else if (!scroll.isScrollInProgress) {
+            byUser = false
+        }
+    }
+    LaunchedEffect(scroll, pxPerMs) {
+        snapshotFlow { scroll.value }.collect { if (byUser) editor.seek((it / pxPerMs).toLong()) }
+    }
+    LaunchedEffect(position, scroll.maxValue) {
+        if (!byUser) scroll.scrollTo((position * pxPerMs).roundToInt())
+    }
+
+    BoxWithConstraints(Modifier.fillMaxWidth().height(138.dp)) {
+        val half = maxWidth / 2
+        Row(Modifier.horizontalScroll(scroll)) {
+            Spacer(Modifier.width(half))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val total = widthOf(project.totalMs)
+                val music = project.music
+                Track(
+                    if (music == null) total else widthOf(music.playMs(project.totalMs)),
+                    R.drawable.ic_music,
+                    if (music == null) "Ketuk untuk menambahkan musik" else "Musik",
+                    if (music == null) TrackColor else Color(0xFF1F5C4A),
+                    onPickMusic,
+                )
+                Track(
+                    total,
+                    R.drawable.ic_text,
+                    project.text.ifBlank { "Tambah teks" },
+                    if (project.text.isBlank()) TrackColor else Color(0xFF5A3F7A),
+                    onText,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    project.clips.forEachIndexed { index, clip ->
+                        val border = if (index == project.selectedIndex) Color(0xFFFFC928) else Color.Transparent
+                        Box(
+                            Modifier
+                                .width(widthOf(clip.lengthMs))
+                                .height(54.dp)
+                                .background(TrackColor)
+                                .clickable { editor.select(index, 0L) },
+                        ) {
+                            Thumbnails(clip)
+                            Box(Modifier.fillMaxSize().border(2.dp, border))
+                            Text(
+                                "%.1f".format(clip.lengthMs / 1000f),
+                                Modifier.align(Alignment.BottomStart).background(Color(0x99000000)).padding(horizontal = 4.dp),
+                                fontSize = 9.sp,
+                                color = Color.White,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    FilledIconButton(
+                        onAdd,
+                        shape = RoundedCornerShape(6.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White),
+                    ) { Icon(painterResource(R.drawable.ic_plus), "Tambah klip", tint = Color.Black) }
+                }
+            }
+            Spacer(Modifier.width((half - 48.dp).coerceAtLeast(0.dp)))
+        }
+        Box(Modifier.align(Alignment.Center).width(2.dp).fillMaxHeight().background(Color.White))
+    }
+}
 
 @Composable
-internal fun Timeline(project: Project, position: Long, onSelect: (Int, Long) -> Unit) {
-    val total = project.totalMs.coerceAtLeast(1L)
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
+private fun Track(width: Dp, icon: Int, label: String, color: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.width(width).height(32.dp).clip(RoundedCornerShape(4.dp)).background(color)
+            .clickable(onClick = onClick).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxSize()) {
-            project.clips.forEachIndexed { index, clip ->
-                val border = if (index == project.selectedIndex) Color(0xFFFFC928) else Color(0xFF55555E)
-                Box(
-                    Modifier
-                        .weight(clip.lengthMs.toFloat())
-                        .fillMaxHeight()
-                        .background(Color(0xFF26262C))
-                        .border(2.dp, border)
-                        .pointerInput(project.clips, index) {
-                            detectTapGestures {
-                                onSelect(index, (it.x / size.width * clip.lengthMs).toLong())
-                            }
-                        },
-                ) { Thumbnails(clip) }
-            }
-        }
-        val progress = (position.toFloat() / total).coerceIn(0f, 1f)
-        Box(Modifier.offset(x = maxWidth * progress).width(2.dp).fillMaxHeight().background(Color.White))
+        Icon(painterResource(icon), null, Modifier.size(14.dp), tint = Color.LightGray)
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontSize = 11.sp, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -54,7 +135,7 @@ private fun Thumbnails(clip: Clip) {
     val context = LocalContext.current
     var frames by remember(clip) { mutableStateOf<List<Bitmap>>(emptyList()) }
     LaunchedEffect(clip) { frames = withContext(Dispatchers.IO) { readThumbnails(context, clip) } }
-    Row(Modifier.fillMaxSize().padding(2.dp)) {
+    Row(Modifier.fillMaxSize()) {
         frames.forEach {
             Image(
                 it.asImageBitmap(), null,

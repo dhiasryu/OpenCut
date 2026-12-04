@@ -10,19 +10,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Transition
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import id.iasryu.editor.domain.MIN_CLIP_MS
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ToolPanel(tool: String, editor: EditorViewModel, onPickMusic: () -> Unit, onDone: () -> Unit) {
+internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> Unit, onDone: () -> Unit) {
     val project = editor.project
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tool, Modifier.weight(1f))
+            Text(tool.label, Modifier.weight(1f))
             TextButton(onClick = onDone) { Text("✓") }
         }
         when (tool) {
-            "Potong" -> {
+            Tool.TRIM -> {
                 val index = project.selectedIndex
                 val clip = project.clips[index]
                 // nilai sementara, diterapkan saat jari dilepas
@@ -42,29 +45,48 @@ internal fun ToolPanel(tool: String, editor: EditorViewModel, onPickMusic: () ->
                     },
                 )
             }
-            "Ukuran" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tool.RATIO -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AspectRatio.entries.forEach {
                     FilterChip(project.ratio == it, { editor.setRatio(it) }, label = { Text(it.label) })
                 }
             }
-            "Mengisi" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tool.FILL -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!project.crop, { editor.setCrop(false) }, label = { Text("Muat utuh") })
                 FilterChip(project.crop, { editor.setCrop(true) }, label = { Text("Penuhi bingkai") })
             }
-            "Teks" -> OutlinedTextField(
+            Tool.TEXT -> OutlinedTextField(
                 project.text, { editor.setText(it) },
                 label = { Text("Teks di tengah video") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            "Suara" -> {
+            Tool.VOLUME -> {
                 Text("Volume video: ${(project.videoVolume * 100).roundToInt()}%", fontSize = 12.sp)
                 Slider(project.videoVolume, { editor.setVideoVolume(it) })
             }
-            "Musik" -> MusicPanel(editor, onPickMusic)
+            Tool.MUSIC -> MusicPanel(editor, onPickMusic)
+            Tool.EFFECT -> {
+                TransitionRow("Masuk", project.intro) { editor.setIntro(it) }
+                TransitionRow("Keluar", project.outro) { editor.setOutro(it) }
+            }
         }
     }
 }
 
+@Composable
+private fun TransitionRow(label: String, selected: Transition, onSelect: (Transition) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.width(52.dp), fontSize = 12.sp)
+        Transition.entries.forEach {
+            FilterChip(it == selected, { onSelect(it) }, label = { Text(it.label) })
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MusicPanel(editor: EditorViewModel, onPickMusic: () -> Unit) {
     val music = editor.project.music

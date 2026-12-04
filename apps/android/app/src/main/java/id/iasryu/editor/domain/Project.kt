@@ -52,6 +52,8 @@ data class Project(
     val crop: Boolean = false,
     val videoVolume: Float = 1f,
     val music: Music? = null,
+    val intro: Transition = Transition.NONE,
+    val outro: Transition = Transition.NONE,
     val text: String = "",
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }

@@ -18,7 +18,7 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Target An
 - Kunci tanda tangan tidak pernah dimasukkan ke repo.
 
 ## Rencana
-1. Selesai Tahap 1: efek masuk/keluar, teks lanjutan, latar blur.
+1. Selesai Tahap 1: teks lanjutan, latar blur.
 2. Rust + UniFFI (ditunda sampai Tahap 1 selesai): timeline, undo/redo, waveform. Frame video tidak lewat UniFFI.
 3. Ekspor di foreground service dengan notifikasi; WorkManager untuk tugas latar lain.
 4. Keyframe dan lapisan.
