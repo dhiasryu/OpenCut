@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,7 +30,7 @@ internal enum class Tool(val label: String, val icon: Int) {
 @Composable
 internal fun Toolbar(
     editor: EditorViewModel,
-    position: Long,
+    position: () -> Long,
     selected: Tool?,
     onAdd: () -> Unit,
     onTool: (Tool) -> Unit,
@@ -35,7 +38,8 @@ internal fun Toolbar(
     val project = editor.project
     val index = project.selectedIndex
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-        Item("Split", R.drawable.ic_split, project.canSplit(position)) { editor.split(position) }
+        val canSplit by remember { derivedStateOf { editor.project.canSplit(position()) } }
+        Item("Split", R.drawable.ic_split, canSplit) { editor.split(position()) }
         Tool.entries.forEach { Item(it.label, it.icon, true, it == selected) { onTool(it) } }
         Item("Tambah", R.drawable.ic_plus, true, onClick = onAdd)
         Item("Hapus", R.drawable.ic_delete, project.clips.size > 1) { editor.removeSelected() }

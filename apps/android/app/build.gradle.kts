@@ -11,8 +11,8 @@ android {
         applicationId = "id.iasryu.editor"
         minSdk = 29
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.4.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     // Kunci tetap dibaca dari environment; tanpa itu memakai kunci debug biasa.
@@ -23,6 +23,15 @@ android {
             storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = "iasmotion"
             keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    // Versi rilis dioptimalkan (jauh lebih ringan daripada debug), ditandatangani kunci yang sama.
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     buildFeatures { compose = true }

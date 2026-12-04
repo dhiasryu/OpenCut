@@ -23,7 +23,9 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
     val project = editor.project
     val player = editor.player
     var tool by remember { mutableStateOf<Tool?>(null) }
-    var position by remember { mutableLongStateOf(0L) }
+    val positionState = remember { mutableLongStateOf(0L) }
+    var position by positionState
+    val position0 = remember { { positionState.longValue } }
     var playing by remember { mutableStateOf(false) }
 
     LaunchedEffect(player) {
@@ -37,15 +39,11 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
 
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
-        Preview(project, player, position, Modifier.weight(1f).fillMaxWidth())
+        Preview(project, player, position0, Modifier.weight(1f).fillMaxWidth())
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                Text(
-                    "${time(position)} / ${time(project.totalMs)}",
-                    Modifier.align(Alignment.CenterStart),
-                    fontSize = 12.sp,
-                )
+                TimeLabel(position0, project.totalMs, Modifier.align(Alignment.CenterStart))
                 Row(Modifier.align(Alignment.Center)) {
                     ControlButton(R.drawable.ic_start, "Ke awal") { editor.seek(0L) }
                     ControlButton(if (playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda") {
@@ -58,15 +56,20 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
                 }
             }
 
-            Timeline(editor, position, onAdd, onPickMusic) { tool = Tool.TEXT }
+            Timeline(editor, position0, onAdd, onPickMusic) { tool = Tool.TEXT }
 
             val current = tool
             if (current != null) {
                 ToolPanel(current, editor, onPickMusic) { tool = null }
             }
-            Toolbar(editor, position, tool, onAdd) { tool = if (tool == it) null else it }
+            Toolbar(editor, position0, tool, onAdd) { tool = if (tool == it) null else it }
         }
     }
+}
+
+@Composable
+private fun TimeLabel(position: () -> Long, totalMs: Long, modifier: Modifier) {
+    Text("${time(position())} / ${time(totalMs)}", modifier, fontSize = 12.sp)
 }
 
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -25,8 +26,9 @@ import id.iasryu.editor.domain.Project
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun Preview(project: Project, player: Player, position: Long, modifier: Modifier) {
-    val look = frameLook(project.intro, project.outro, position, project.totalMs)
+internal fun Preview(project: Project, player: Player, position: () -> Long, modifier: Modifier) {
+    // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
+    fun look() = frameLook(project.intro, project.outro, position(), project.totalMs)
     val (w, h) = project.ratio.width to project.ratio.height
     Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
@@ -45,12 +47,13 @@ internal fun Preview(project: Project, player: Player, position: Long, modifier:
                 },
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val look = look()
                     scaleX = look.scale
                     scaleY = look.scale
                     translationX = look.offsetX * size.width
                 },
             )
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - look.brightness)))
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
             if (project.text.isNotBlank()) {
                 val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 18).toSp() }
                 Text(project.text, fontSize = size, color = Color.White, textAlign = TextAlign.Center)

@@ -22,9 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.media.readThumbnails
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
 
 private val resolutions = listOf(480, 540, 720, 1080)
@@ -83,7 +81,7 @@ private fun CoverImage(clip: Clip) {
     val context = LocalContext.current
     var cover by remember(clip) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(clip) {
-        cover = withContext(Dispatchers.IO) { readThumbnails(context, clip).firstOrNull() }
+        cover = loadThumbnails(context, clip).firstOrNull()
     }
     Box(Modifier.fillMaxWidth().height(180.dp).background(Color.Black)) {
         cover?.let {

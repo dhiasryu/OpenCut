@@ -33,7 +33,7 @@ jobs:
           else
             echo "::warning::Secret KEYSTORE_BASE64 belum ada, memakai kunci debug sementara"
           fi
-      - run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - run: gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
         working-directory: apps/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -41,11 +41,11 @@ jobs:
         working-directory: apps/android
         run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          PERMS=$("$AAPT" dump permissions app/build/outputs/apk/debug/app-debug.apk)
+          PERMS=$("$AAPT" dump permissions app/build/outputs/apk/release/app-release.apk)
           echo "$PERMS"
           ! echo "$PERMS" | grep -q "android.permission.INTERNET"
       - uses: actions/upload-artifact@v4
         with:
           name: ias-motion-arm64-v8a
-          path: apps/android/app/build/outputs/apk/debug/*.apk
+          path: apps/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error

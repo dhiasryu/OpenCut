@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Music
@@ -69,15 +70,22 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         val music = project.music ?: return
         val audible = player.isPlaying && positionMs < music.playMs(project.totalMs)
         if (!audible) {
-            musicPlayer.pause()
+            if (musicPlayer.playWhenReady) musicPlayer.pause()
             return
         }
         val target = music.startMs + positionMs
-        if (!musicPlayer.isPlaying || abs(musicPlayer.currentPosition - target) > 300) {
+        // Lompat hanya saat mulai memutar atau melenceng jauh. Saat masih memuat,
+        // jangan melompat lagi karena itu membuat suara patah-patah.
+        if (!musicPlayer.playWhenReady) {
             musicPlayer.seekTo(target)
             musicPlayer.play()
+        } else if (musicPlayer.playbackState == Player.STATE_READY &&
+            abs(musicPlayer.currentPosition - target) > 1000
+        ) {
+            musicPlayer.seekTo(target)
         }
-        musicPlayer.volume = music.gainAt(positionMs, project.totalMs)
+        val gain = music.gainAt(positionMs, project.totalMs)
+        if (abs(musicPlayer.volume - gain) > 0.02f) musicPlayer.volume = gain
     }
 
     fun addVideos(uris: List<Uri>, newProject: Boolean) {

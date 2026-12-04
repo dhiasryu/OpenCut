@@ -22,9 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.media.readThumbnails
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
 
 private val SECOND = 56.dp
@@ -36,7 +34,7 @@ private fun widthOf(ms: Long): Dp = SECOND * (ms / 1000f)
 @Composable
 internal fun Timeline(
     editor: EditorViewModel,
-    position: Long,
+    position: () -> Long,
     onAdd: () -> Unit,
     onPickMusic: () -> Unit,
     onText: () -> Unit,
@@ -58,8 +56,10 @@ internal fun Timeline(
     LaunchedEffect(scroll, pxPerMs) {
         snapshotFlow { scroll.value }.collect { if (byUser) editor.seek((it / pxPerMs).toLong()) }
     }
-    LaunchedEffect(position, scroll.maxValue) {
-        if (!byUser) scroll.scrollTo((position * pxPerMs).roundToInt())
+    LaunchedEffect(scroll.maxValue, pxPerMs) {
+        snapshotFlow { position() to byUser }.collect { (at, user) ->
+            if (!user) scroll.scrollTo((at * pxPerMs).roundToInt())
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth().height(138.dp)) {
@@ -133,8 +133,9 @@ private fun Track(width: Dp, icon: Int, label: String, color: Color, onClick: ()
 @Composable
 private fun Thumbnails(clip: Clip) {
     val context = LocalContext.current
-    var frames by remember(clip) { mutableStateOf<List<Bitmap>>(emptyList()) }
-    LaunchedEffect(clip) { frames = withContext(Dispatchers.IO) { readThumbnails(context, clip) } }
+    val key = Triple(clip.uri, clip.startMs, clip.endMs)
+    var frames by remember(key) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    LaunchedEffect(key) { frames = loadThumbnails(context, clip) }
     Row(Modifier.fillMaxSize()) {
         frames.forEach {
             Image(

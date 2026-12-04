@@ -26,4 +26,4 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Target An
 Belum ada target terukur ukuran APK dan waktu ekspor.
 
 ## Build dan uji
-`gradle :app:testDebugUnitTest :app:assembleDebug` (Gradle 8.14.3, JDK 17).
+`gradle :app:testDebugUnitTest :app:assembleRelease` (Gradle 8.14.3, JDK 17).
