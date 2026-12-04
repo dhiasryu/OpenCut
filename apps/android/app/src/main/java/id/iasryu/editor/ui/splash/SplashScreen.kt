@@ -1,4 +1,4 @@
-package id.iasryu.editor
+package id.iasryu.editor.ui.splash
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +14,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.iasryu.editor.R
 
 @Composable
 fun SplashScreen() {

@@ -1,0 +1,51 @@
+package id.iasryu.editor.ui.editor
+
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import id.iasryu.editor.domain.Project
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun Preview(project: Project, player: Player, modifier: Modifier) {
+    val (w, h) = project.ratio.width to project.ratio.height
+    Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            Modifier.aspectRatio(w.toFloat() / h).background(Color.Black).clipToBounds(),
+            contentAlignment = Alignment.Center,
+        ) {
+            AndroidView(
+                factory = {
+                    PlayerView(it).apply {
+                        useController = false
+                        this.player = player
+                    }
+                },
+                update = {
+                    it.resizeMode = if (project.crop) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                },
+                onRelease = { it.player = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (project.text.isNotBlank()) {
+                val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 18).toSp() }
+                Text(project.text, fontSize = size, color = Color.White, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}

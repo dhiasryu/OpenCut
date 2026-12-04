@@ -1,4 +1,4 @@
-package id.iasryu.editor
+package id.iasryu.editor.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

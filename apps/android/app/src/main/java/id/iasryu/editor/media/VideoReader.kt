@@ -1,0 +1,39 @@
+package id.iasryu.editor.media
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.MIN_CLIP_MS
+
+fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull { uri ->
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(context, uri)
+        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        if (ms != null && ms >= MIN_CLIP_MS) Clip(uri.toString(), ms, 0L, ms) else null
+    } catch (e: RuntimeException) {
+        null
+    } finally {
+        retriever.release()
+    }
+}
+
+fun readThumbnails(context: Context, clip: Clip): List<Bitmap> {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(context, Uri.parse(clip.uri))
+        (0 until 4).mapNotNull {
+            retriever.getScaledFrameAtTime(
+                (clip.startMs + clip.lengthMs * it / 4) * 1000,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                160, 160,
+            )
+        }
+    } catch (e: RuntimeException) {
+        emptyList()
+    } finally {
+        retriever.release()
+    }
+}

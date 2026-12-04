@@ -1,0 +1,82 @@
+package id.iasryu.editor.ui.editor
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.exoplayer.ExoPlayer
+import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Project
+import id.iasryu.editor.media.load
+import id.iasryu.editor.media.readClips
+import id.iasryu.editor.media.seekToTimeline
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Screen { HOME, EDITOR, EXPORT }
+
+/** Pemilik keadaan proyek dan pemutar video. */
+class EditorViewModel(application: Application) : AndroidViewModel(application) {
+    val player = ExoPlayer.Builder(application).build()
+
+    var project by mutableStateOf(Project())
+        private set
+    var screen by mutableStateOf(Screen.HOME)
+        private set
+    var message by mutableStateOf("")
+        private set
+
+    fun open(target: Screen) {
+        player.pause()
+        screen = target
+    }
+
+    fun addVideos(uris: List<Uri>, newProject: Boolean) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val added = withContext(Dispatchers.IO) { readClips(getApplication(), uris) }
+            if (added.isEmpty()) {
+                message = "Video tidak bisa dibaca"
+                return@launch
+            }
+            message = ""
+            val base = if (newProject) Project() else project
+            reload(base.append(added))
+            screen = Screen.EDITOR
+        }
+    }
+
+    private fun reload(next: Project) {
+        project = next
+        player.load(next, next.offsetOf(next.selectedIndex))
+    }
+
+    fun split(positionMs: Long) = reload(project.split(positionMs))
+    fun removeSelected() = reload(project.removeSelected())
+    fun moveSelected(step: Int) = reload(project.moveSelected(step))
+
+    fun trim(index: Int, startMs: Long, endMs: Long) {
+        project = project.trim(index, startMs, endMs)
+        player.load(project, project.offsetOf(index))
+    }
+
+    fun select(index: Int, insideMs: Long) {
+        project = project.copy(selected = index)
+        player.seekToTimeline(project, project.offsetOf(index) + insideMs)
+    }
+
+    fun seek(positionMs: Long) = player.seekToTimeline(project, positionMs)
+
+    fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
+    fun setCrop(crop: Boolean) { project = project.copy(crop = crop) }
+    fun setText(text: String) { project = project.copy(text = text) }
+    fun setMute(mute: Boolean) { project = project.copy(mute = mute) }
+
+    override fun onCleared() {
+        player.release()
+    }
+}

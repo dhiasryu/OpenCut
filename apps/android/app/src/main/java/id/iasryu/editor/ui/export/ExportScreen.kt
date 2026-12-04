@@ -1,0 +1,89 @@
+package id.iasryu.editor.ui.export
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.iasryu.editor.domain.Project
+import kotlin.math.roundToInt
+
+private val resolutions = listOf(480, 540, 720, 1080)
+private val frameRates = listOf(24, 25, 30, 50, 60)
+
+@Composable
+fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClose: () -> Unit) {
+    val running = export.running
+
+    val view = LocalView.current
+    DisposableEffect(running) {
+        view.keepScreenOn = running
+        onDispose { view.keepScreenOn = false }
+    }
+    DisposableEffect(Unit) { onDispose { export.reset() } }
+    BackHandler { onClose() }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onClose) { Text(if (running) "✕ Batalkan" else "✕") }
+        Text("Pengaturan ekspor", fontSize = 18.sp)
+        Text("${export.resolution}p / ${export.fps}fps / ${project.ratio.label}", fontSize = 13.sp)
+
+        Steps("Resolusi", resolutions, export.resolution, "p", !running) { export.resolution = it }
+        Steps("FPS maksimum", frameRates, export.fps, "", !running) { export.fps = it }
+
+        Text("Bitrate rata-rata: ${export.bitrate} Mbps")
+        Slider(
+            value = export.bitrate.toFloat(),
+            onValueChange = { export.bitrate = it.roundToInt() },
+            valueRange = 1f..100f,
+            enabled = !running,
+        )
+
+        val seconds = project.totalMs / 1000f
+        val audio = if (project.mute) 0f else 0.128f
+        Text("Perkiraan ukuran file: %.1f MB".format((export.bitrate + audio) * seconds / 8))
+
+        Button(
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            enabled = !running,
+            onClick = { export.start(project) },
+        ) { Text("Ekspor") }
+
+        if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text(export.status, Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+private fun Steps(
+    label: String,
+    options: List<Int>,
+    selected: Int,
+    suffix: String,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    Column {
+        Text(label)
+        Slider(
+            value = options.indexOf(selected).toFloat(),
+            onValueChange = { onSelect(options[it.roundToInt()]) },
+            valueRange = 0f..(options.size - 1).toFloat(),
+            steps = options.size - 2,
+            enabled = enabled,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            options.forEach { Text("$it$suffix", fontSize = 12.sp) }
+        }
+    }
+}

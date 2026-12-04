@@ -33,10 +33,17 @@ jobs:
           else
             echo "::warning::Secret KEYSTORE_BASE64 belum ada, memakai kunci debug sementara"
           fi
-      - run: gradle :app:assembleDebug --stacktrace
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
         working-directory: apps/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - name: Pastikan tidak ada izin internet
+        working-directory: apps/android
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          PERMS=$("$AAPT" dump permissions app/build/outputs/apk/debug/app-debug.apk)
+          echo "$PERMS"
+          ! echo "$PERMS" | grep -q "android.permission.INTERNET"
       - uses: actions/upload-artifact@v4
         with:
           name: ias-motion-arm64-v8a
