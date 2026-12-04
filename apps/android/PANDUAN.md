@@ -31,5 +31,14 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 - Tema: tetap gelap; aksen biru muda/teal selaras logo, aksen pendamping merah muda, disusun dengan teori warna dan kontras yang cukup.
 - Timeline: pegangan potong di tepi klip dan menu aksi klip (duplikat, hapus), undo/redo.
 
+## Rencana berikutnya (urutan disarankan)
+1. Galeri di dalam aplikasi: tab Semua/Video/Foto, durasi, pilihan bernomor, bar pilihan + tombol Lanjut.
+   - Izin: READ_MEDIA_VIDEO/IMAGES (Android 13+, tangani akses sebagian di 14), READ_EXTERNAL_STORAGE (10-12). Photo Picker tetap jadi cadangan bila ditolak.
+   - Foto perlu dukungan klip gambar diam (durasi bisa diatur).
+2. Simpan banyak proyek: daftar di bawah tombol Video Baru, simpan otomatis, buka/duplikat/hapus. Tangani file sumber yang hilang.
+3. Teks dan musik di timeline: bisa digeser dan diubah panjangnya lewat pegangan, menu aksi (edit, duplikat, hapus, ganti), toolbar khusus.
+   - Teks: gaya, huruf, ukuran, warna, animasi. Musik: volume, memudar, trim, pisah.
+   - Perlu ubah model data: teks dan musik punya waktu mulai dan lama sendiri.
+
 ## Build dan uji
 `gradle :app:testDebugUnitTest :app:assembleRelease` (Gradle 8.14.3, JDK 17).
