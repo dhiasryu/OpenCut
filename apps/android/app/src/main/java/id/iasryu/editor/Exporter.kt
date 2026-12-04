@@ -2,6 +2,7 @@ package id.iasryu.editor
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.SpannableString
@@ -9,6 +10,7 @@ import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
@@ -37,13 +39,38 @@ data class ExportSettings(
     val text: String,
 )
 
+/** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
+@OptIn(UnstableApi::class)
+class ExportJob(private val temps: List<File>) {
+    var current: Transformer? = null
+
+    fun cancel() {
+        current?.cancel()
+        clean()
+    }
+
+    fun clean() {
+        temps.forEach { it.delete() }
+    }
+}
+
+/**
+ * Tiap klip diproses sendiri, lalu hasilnya disambung tanpa memproses ulang gambar.
+ * Ini menghindari pemroses OpenGL berpindah antar klip yang formatnya berbeda.
+ */
 @OptIn(UnstableApi::class)
 fun exportVideo(
     context: Context,
     clips: List<Clip>,
     s: ExportSettings,
+    onProgress: (String) -> Unit,
     onDone: (String) -> Unit,
-): Transformer {
+): ExportJob {
+    val parts = clips.indices.map { File(context.cacheDir, "part$it.mp4") }
+    val result = File(context.cacheDir, "export.mp4")
+    val job = ExportJob(parts + result)
+    job.clean()
+
     val effects = mutableListOf<Effect>()
     effects += Presentation.createForWidthAndHeight(
         s.width,
@@ -61,59 +88,89 @@ fun exportVideo(
         effects += OverlayEffect(listOf<TextureOverlay>(TextOverlay.createStaticTextOverlay(span)))
     }
 
-    val items = clips.map {
-        EditedMediaItem.Builder(it.toMediaItem())
+    fun finish(file: File) {
+        val message = runCatching { saveToGallery(context, file) }
+            .fold({ "Tersimpan di Movies/IasMotion" }, { "Gagal menyimpan: ${it.message}" })
+        job.clean()
+        onDone(message)
+    }
+
+    fun fail(reason: String) {
+        job.clean()
+        onDone("Ekspor gagal: $reason")
+    }
+
+    fun run(composition: Composition, output: File, next: () -> Unit) {
+        val transformer = Transformer.Builder(context)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .setEncoderFactory(
+                DefaultEncoderFactory.Builder(context)
+                    .setRequestedVideoEncoderSettings(
+                        VideoEncoderSettings.Builder()
+                            .setBitrate(s.bitrateMbps * 1_000_000)
+                            .build()
+                    )
+                    .build()
+            )
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    next()
+                }
+
+                override fun onError(
+                    composition: Composition,
+                    exportResult: ExportResult,
+                    exportException: ExportException,
+                ) {
+                    val detail = generateSequence(exportException.cause) { it.cause }
+                        .take(4)
+                        .joinToString("\n") { "${it.javaClass.simpleName}: ${it.message.orEmpty().take(200)}" }
+                    fail("${exportException.errorCodeName}\n$detail")
+                }
+            })
+            .build()
+        job.current = transformer
+        runCatching { transformer.start(composition, output.absolutePath) }
+            .onFailure { fail(it.message.orEmpty()) }
+    }
+
+    fun join() {
+        onProgress("Menyambung klip...")
+        val items = parts.map {
+            EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build()
+        }
+        val composition = Composition.Builder(EditedMediaItemSequence.Builder(items).build())
+            .setTransmuxVideo(true)
+            .build()
+        run(composition, result) { finish(result) }
+    }
+
+    fun renderClip(index: Int) {
+        onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
+        val item = EditedMediaItem.Builder(clips[index].toMediaItem())
             .setRemoveAudio(s.mute)
             .setEffects(Effects(emptyList(), effects))
             .build()
+        // klip tanpa suara diisi hening agar bisa disambung dengan klip bersuara
+        val sequence = EditedMediaItemSequence.Builder(listOf(item))
+            .experimentalSetForceAudioTrack(!s.mute)
+            .build()
+        val composition = Composition.Builder(sequence)
+            // video HDR diubah ke SDR; video SDR tidak terpengaruh
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            .build()
+        run(composition, parts[index]) {
+            when {
+                index < clips.lastIndex -> renderClip(index + 1)
+                clips.size > 1 -> join()
+                else -> finish(parts[index])
+            }
+        }
     }
-    // klip tanpa suara diisi hening agar bisa digabung dengan klip bersuara
-    val sequence = EditedMediaItemSequence.Builder(items)
-        .experimentalSetForceAudioTrack(!s.mute)
-        .build()
-    val composition = Composition.Builder(sequence)
-        // video HDR diubah ke SDR; video SDR tidak terpengaruh
-        .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
-        .build()
 
-    val temp = File(context.cacheDir, "export.mp4").apply { delete() }
-
-    val transformer = Transformer.Builder(context)
-        .setVideoMimeType(MimeTypes.VIDEO_H264)
-        .setAudioMimeType(MimeTypes.AUDIO_AAC)
-        .setEncoderFactory(
-            DefaultEncoderFactory.Builder(context)
-                .setRequestedVideoEncoderSettings(
-                    VideoEncoderSettings.Builder()
-                        .setBitrate(s.bitrateMbps * 1_000_000)
-                        .build()
-                )
-                .build()
-        )
-        .addListener(object : Transformer.Listener {
-            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                val message = runCatching { saveToGallery(context, temp) }
-                    .fold({ "Tersimpan di Movies/IasMotion" }, { "Gagal menyimpan: ${it.message}" })
-                temp.delete()
-                onDone(message)
-            }
-
-            override fun onError(
-                composition: Composition,
-                exportResult: ExportResult,
-                exportException: ExportException,
-            ) {
-                temp.delete()
-                val detail = generateSequence(exportException.cause) { it.cause }
-                    .take(4)
-                    .joinToString("\n") { "${it.javaClass.simpleName}: ${it.message.orEmpty().take(200)}" }
-                onDone("Ekspor gagal: ${exportException.errorCodeName}\n$detail")
-            }
-        })
-        .build()
-
-    transformer.start(composition, temp.absolutePath)
-    return transformer
+    renderClip(0)
+    return job
 }
 
 private fun saveToGallery(context: Context, file: File) {

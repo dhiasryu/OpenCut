@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.media3.transformer.Transformer
 import kotlin.math.roundToInt
 
 private val resolutions = listOf(480, 540, 720, 1080)
@@ -26,7 +25,7 @@ fun ExportScreen(project: Project, onClose: () -> Unit) {
     var fps by remember { mutableIntStateOf(30) }
     var bitrate by remember { mutableIntStateOf(13) }
     var status by remember { mutableStateOf("") }
-    var job by remember { mutableStateOf<Transformer?>(null) }
+    var job by remember { mutableStateOf<ExportJob?>(null) }
 
     val view = LocalView.current
     DisposableEffect(job != null) {
@@ -78,8 +77,8 @@ fun ExportScreen(project: Project, onClose: () -> Unit) {
                     project.crop, fps, bitrate, project.mute, project.text,
                 )
                 status = "Mengekspor..."
-                runCatching { exportVideo(context, clips, settings) { status = it; job = null } }
-                    .onSuccess { job = it }
+                runCatching { exportVideo(context, clips, settings, { status = it }) { status = it; job = null } }
+                    .onSuccess { if (!status.startsWith("Ekspor gagal")) job = it }
                     .onFailure { status = "Ekspor gagal: ${it.message}" }
             },
         ) { Text("Ekspor") }
