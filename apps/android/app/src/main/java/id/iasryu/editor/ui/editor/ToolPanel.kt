@@ -20,8 +20,16 @@ import id.iasryu.editor.domain.MIN_CLIP_MS
 internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> Unit, onDone: () -> Unit) {
     val project = editor.project
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        val perClip = tool in listOf(Tool.FILL, Tool.TEXT, Tool.VOLUME, Tool.EFFECT)
+        val clip0 = project.clips.getOrNull(project.selectedIndex) ?: return@Column
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tool.label, Modifier.weight(1f))
+            Text(
+                if (perClip) "${tool.label}: klip ${project.selectedIndex + 1}" else tool.label,
+                Modifier.weight(1f),
+            )
+            if (perClip && project.clips.size > 1) {
+                TextButton(onClick = { editor.applyToAll() }) { Text("Samakan semua") }
+            }
             TextButton(onClick = onDone) { Text("✓") }
         }
         when (tool) {
@@ -51,22 +59,22 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> U
                 }
             }
             Tool.FILL -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!project.crop, { editor.setCrop(false) }, label = { Text("Muat utuh") })
-                FilterChip(project.crop, { editor.setCrop(true) }, label = { Text("Penuhi bingkai") })
+                FilterChip(!clip0.crop, { editor.setCrop(false) }, label = { Text("Muat utuh") })
+                FilterChip(clip0.crop, { editor.setCrop(true) }, label = { Text("Penuhi bingkai") })
             }
             Tool.TEXT -> OutlinedTextField(
-                project.text, { editor.setText(it) },
+                clip0.text, { editor.setText(it) },
                 label = { Text("Teks di tengah video") },
                 modifier = Modifier.fillMaxWidth(),
             )
             Tool.VOLUME -> {
-                Text("Volume video: ${(project.videoVolume * 100).roundToInt()}%", fontSize = 12.sp)
-                Slider(project.videoVolume, { editor.setVideoVolume(it) })
+                Text("Volume video: ${(clip0.volume * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(clip0.volume, { editor.setVideoVolume(it) })
             }
             Tool.MUSIC -> MusicPanel(editor, onPickMusic)
             Tool.EFFECT -> {
-                TransitionRow("Masuk", project.intro) { editor.setIntro(it) }
-                TransitionRow("Keluar", project.outro) { editor.setOutro(it) }
+                TransitionRow("Masuk", clip0.intro) { editor.setIntro(it) }
+                TransitionRow("Keluar", clip0.outro) { editor.setOutro(it) }
             }
         }
     }

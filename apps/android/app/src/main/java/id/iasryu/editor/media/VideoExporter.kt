@@ -27,21 +27,15 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.Music
-import id.iasryu.editor.domain.Transition
 import java.io.File
 
 data class ExportSettings(
     val width: Int,
     val height: Int,
-    val crop: Boolean,
     val fps: Int,
     val bitrateMbps: Int,
-    val videoVolume: Float,
     val music: Music?,
     val totalMs: Long,
-    val intro: Transition,
-    val outro: Transition,
-    val text: String,
 )
 
 /** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
@@ -75,23 +69,6 @@ fun exportVideo(
     val result = File(context.cacheDir, "export.mp4")
     val job = ExportJob(parts + result)
     job.clean()
-
-    val effects = mutableListOf<Effect>()
-    effects += Presentation.createForWidthAndHeight(
-        s.width,
-        s.height,
-        if (s.crop) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT,
-    )
-    // pembatas FPS diletakkan setelah ukuran bingkai agar semua klip sudah seragam
-    effects += FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat())
-    if (s.text.isNotBlank()) {
-        val span = SpannableString(s.text)
-        span.setSpan(
-            AbsoluteSizeSpan(minOf(s.width, s.height) / 18),
-            0, span.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE,
-        )
-        effects += OverlayEffect(listOf<TextureOverlay>(TextOverlay.createStaticTextOverlay(span)))
-    }
 
     fun finish(file: File) {
         val message = runCatching { saveToGallery(context, file) }
@@ -153,23 +130,40 @@ fun exportVideo(
         run(composition, result) { finish(result) }
     }
 
-    // efek masuk/keluar diletakkan sebelum teks agar teks tidak ikut bergerak
-    fun videoEffects(index: Int): List<Effect> {
-        val offset = clips.take(index).sumOf { it.lengthMs }
-        val list = effects.toMutableList()
-        list.addAll(2, transitionEffects(s.intro, s.outro, offset, s.totalMs))
+    // urutan: ukuran bingkai, pembatas FPS, efek, lalu teks agar teks tidak ikut bergerak
+    fun videoEffects(clip: Clip): List<Effect> {
+        val list = mutableListOf<Effect>(
+            Presentation.createForWidthAndHeight(
+                s.width,
+                s.height,
+                if (clip.crop) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT,
+            ),
+            FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat()),
+        )
+        list += transitionEffects(clip.intro, clip.outro, 0L, clip.lengthMs)
+        if (clip.text.isNotBlank()) {
+            val span = SpannableString(clip.text)
+            span.setSpan(
+                AbsoluteSizeSpan(minOf(s.width, s.height) / 18),
+                0, span.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE,
+            )
+            list += OverlayEffect(listOf<TextureOverlay>(TextOverlay.createStaticTextOverlay(span)))
+        }
         return list
     }
 
     fun renderClip(index: Int) {
         onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
         // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
-        val silent = s.videoVolume == 0f && s.music == null
+        // semua klip harus sama-sama punya atau tidak punya jalur suara
+        val silent = clips.all { it.volume == 0f } && s.music == null
+        val clip = clips[index]
+        val volume = clip.volume
         val processors: List<AudioProcessor> =
-            if (s.videoVolume < 1f) listOf(GainProcessor { s.videoVolume }) else emptyList()
+            if (volume < 1f) listOf(GainProcessor { volume }) else emptyList()
         val item = EditedMediaItem.Builder(clips[index].toMediaItem())
             .setRemoveAudio(silent)
-            .setEffects(Effects(processors, videoEffects(index)))
+            .setEffects(Effects(processors, videoEffects(clip)))
             .build()
         // klip tanpa suara diisi hening agar bisa disambung dengan klip bersuara
         val sequence = EditedMediaItemSequence.Builder(listOf(item))

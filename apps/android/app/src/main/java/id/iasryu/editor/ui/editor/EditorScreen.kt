@@ -29,7 +29,12 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
     var playing by remember { mutableStateOf(false) }
 
     LaunchedEffect(player) {
+        var current = -1
         while (true) {
+            if (player.currentMediaItemIndex != current) {
+                current = player.currentMediaItemIndex
+                editor.follow(current)
+            }
             position = editor.project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
             playing = player.isPlaying
             editor.syncMusic(position)

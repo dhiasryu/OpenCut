@@ -76,13 +76,20 @@ internal fun Timeline(
                     if (music == null) TrackColor else Color(0xFF1F5C4A),
                     onPickMusic,
                 )
-                Track(
-                    total,
-                    R.drawable.ic_text,
-                    project.text.ifBlank { "Tambah teks" },
-                    if (project.text.isBlank()) TrackColor else Color(0xFF5A3F7A),
-                    onText,
-                )
+                // satu kotak teks untuk tiap klip
+                Row {
+                    project.clips.forEachIndexed { index, clip ->
+                        Track(
+                            widthOf(clip.lengthMs),
+                            R.drawable.ic_text,
+                            clip.text.ifBlank { "Tambah teks" },
+                            if (clip.text.isBlank()) TrackColor else Color(0xFF5A3F7A),
+                        ) {
+                            editor.select(index, 0L)
+                            onText()
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     project.clips.forEachIndexed { index, clip ->
                         val border = if (index == project.selectedIndex) Color(0xFFFFC928) else Color.Transparent

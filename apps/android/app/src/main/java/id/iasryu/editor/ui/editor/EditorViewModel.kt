@@ -66,7 +66,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Menyelaraskan pemutar musik dengan posisi video saat pratinjau. */
     fun syncMusic(positionMs: Long) {
-        player.volume = project.videoVolume
+        val volume = project.clips.getOrNull(player.currentMediaItemIndex)?.volume ?: 1f
+        if (player.volume != volume) player.volume = volume
         val music = project.music ?: return
         val audible = player.isPlaying && positionMs < music.playMs(project.totalMs)
         if (!audible) {
@@ -126,21 +127,32 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun seek(positionMs: Long) = player.seekToTimeline(project, positionMs)
 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
-    fun setCrop(crop: Boolean) { project = project.copy(crop = crop) }
-    fun setText(text: String) { project = project.copy(text = text) }
+    // pengaturan di bawah hanya berlaku untuk klip terpilih
+    fun setCrop(crop: Boolean) { project = project.updateSelected { it.copy(crop = crop) } }
+    fun setText(text: String) { project = project.updateSelected { it.copy(text = text) } }
+    fun setVideoVolume(volume: Float) { project = project.updateSelected { it.copy(volume = volume) } }
+
     fun setIntro(value: Transition) {
-        project = project.copy(intro = value)
-        player.seekToTimeline(project, 0L)
+        project = project.updateSelected { it.copy(intro = value) }
+        seek(project.offsetOf(project.selectedIndex))
         player.play()
     }
 
     fun setOutro(value: Transition) {
-        project = project.copy(outro = value)
-        player.seekToTimeline(project, (project.totalMs - 1500).coerceAtLeast(0L))
+        project = project.updateSelected { it.copy(outro = value) }
+        val index = project.selectedIndex
+        seek(project.offsetOf(index) + (project.clips[index].lengthMs - 1500).coerceAtLeast(0L))
         player.play()
     }
 
-    fun setVideoVolume(volume: Float) { project = project.copy(videoVolume = volume) }
+    fun applyToAll() { project = project.applySelectedToAll() }
+
+    /** Klip terpilih mengikuti klip yang sedang berada di garis putar. */
+    fun follow(index: Int) {
+        if (index != project.selected && index in project.clips.indices) {
+            project = project.copy(selected = index)
+        }
+    }
 
     override fun onCleared() {
         player.release()

@@ -8,7 +8,17 @@ package id.iasryu.editor.domain
 const val MIN_CLIP_MS = 500L
 
 /** Potongan dari satu video sumber, dalam milidetik. */
-data class Clip(val uri: String, val sourceMs: Long, val startMs: Long, val endMs: Long) {
+data class Clip(
+    val uri: String,
+    val sourceMs: Long,
+    val startMs: Long,
+    val endMs: Long,
+    val volume: Float = 1f,
+    val crop: Boolean = false,
+    val text: String = "",
+    val intro: Transition = Transition.NONE,
+    val outro: Transition = Transition.NONE,
+) {
     val lengthMs get() = endMs - startMs
 }
 
@@ -49,12 +59,7 @@ data class Project(
     val clips: List<Clip> = emptyList(),
     val selected: Int = 0,
     val ratio: AspectRatio = AspectRatio.PORTRAIT,
-    val crop: Boolean = false,
-    val videoVolume: Float = 1f,
     val music: Music? = null,
-    val intro: Transition = Transition.NONE,
-    val outro: Transition = Transition.NONE,
-    val text: String = "",
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }
     val selectedIndex get() = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
@@ -86,9 +91,26 @@ data class Project(
         val clip = clips[at]
         val point = clip.startMs + inside
         val list = clips.toMutableList()
-        list[at] = clip.copy(endMs = point)
-        list.add(at + 1, clip.copy(startMs = point))
+        // efek masuk tetap di bagian awal, efek keluar di bagian akhir
+        list[at] = clip.copy(endMs = point, outro = Transition.NONE)
+        list.add(at + 1, clip.copy(startMs = point, intro = Transition.NONE))
         return copy(clips = list, selected = at + 1)
+    }
+
+    fun updateSelected(change: (Clip) -> Clip): Project {
+        if (clips.isEmpty()) return this
+        return copy(clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) change(clip) else clip })
+    }
+
+    /** Menyalin volume, bingkai, teks, dan efek klip terpilih ke semua klip. */
+    fun applySelectedToAll(): Project {
+        val source = clips.getOrNull(selectedIndex) ?: return this
+        return copy(clips = clips.map {
+            it.copy(
+                volume = source.volume, crop = source.crop, text = source.text,
+                intro = source.intro, outro = source.outro,
+            )
+        })
     }
 
     fun removeSelected(): Project {

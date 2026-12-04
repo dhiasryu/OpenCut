@@ -42,6 +42,13 @@ class ProjectTest {
         assertEquals(0f, music.gainAt(8000, 20000), 0.001f)
     }
 
+    @Test fun pengaturanHanyaUntukKlipTerpilih() {
+        val result = project.copy(selected = 1).updateSelected { it.copy(text = "halo", volume = 0.5f) }
+        assertEquals("", result.clips[0].text)
+        assertEquals("halo", result.clips[1].text)
+        assertEquals(listOf("halo", "halo"), result.applySelectedToAll().clips.map { it.text })
+    }
+
     @Test fun potongDibatasiPanjangSumber() {
         assertEquals(3000L, project.trim(0, 1000, 9000).clips[0].lengthMs)
         assertEquals(project, project.trim(0, 1000, 1200))

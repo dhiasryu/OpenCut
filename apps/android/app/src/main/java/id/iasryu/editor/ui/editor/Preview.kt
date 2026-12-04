@@ -28,7 +28,11 @@ import id.iasryu.editor.domain.Project
 @Composable
 internal fun Preview(project: Project, player: Player, position: () -> Long, modifier: Modifier) {
     // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
-    fun look() = frameLook(project.intro, project.outro, position(), project.totalMs)
+    val index by remember(project.clips) { derivedStateOf { project.locate(position()).first } }
+    val clip = project.clips.getOrNull(index) ?: return
+    fun look() = frameLook(
+        clip.intro, clip.outro, position() - project.offsetOf(index), clip.lengthMs,
+    )
     val (w, h) = project.ratio.width to project.ratio.height
     Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
@@ -42,7 +46,7 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
                         .apply { this.player = player }
                 },
                 update = {
-                    it.resizeMode = if (project.crop) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    it.resizeMode = if (clip.crop) AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     else AspectRatioFrameLayout.RESIZE_MODE_FIT
                 },
                 onRelease = { it.player = null },
@@ -54,9 +58,9 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
                 },
             )
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
-            if (project.text.isNotBlank()) {
+            if (clip.text.isNotBlank()) {
                 val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 18).toSp() }
-                Text(project.text, fontSize = size, color = Color.White, textAlign = TextAlign.Center)
+                Text(clip.text, fontSize = size, color = Color.White, textAlign = TextAlign.Center)
             }
         }
     }
