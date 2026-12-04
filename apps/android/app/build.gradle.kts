@@ -21,7 +21,7 @@ android {
         signingConfigs.getByName("debug") {
             storeFile = file(keystore)
             storePassword = System.getenv("KEYSTORE_PASSWORD")
-            keyAlias = "freecut"
+            keyAlias = "iasmotion"
             keyPassword = System.getenv("KEYSTORE_PASSWORD")
         }
     }
