@@ -27,6 +27,6 @@ jobs:
         working-directory: apps/android
       - uses: actions/upload-artifact@v4
         with:
-          name: opencut-android-arm64-v8a
+          name: freecut-arm64-v8a
           path: apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

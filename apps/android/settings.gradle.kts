@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "OpenCutAndroid"
+rootProject.name = "FreeCut"
 include(":app")
