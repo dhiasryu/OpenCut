@@ -45,12 +45,13 @@ fun exportVideo(
     onDone: (String) -> Unit,
 ): Transformer {
     val effects = mutableListOf<Effect>()
-    effects += FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat())
     effects += Presentation.createForWidthAndHeight(
         s.width,
         s.height,
         if (s.crop) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT,
     )
+    // pembatas FPS diletakkan setelah ukuran bingkai agar semua klip sudah seragam
+    effects += FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat())
     if (s.text.isNotBlank()) {
         val span = SpannableString(s.text)
         span.setSpan(
@@ -70,7 +71,10 @@ fun exportVideo(
     val sequence = EditedMediaItemSequence.Builder(items)
         .experimentalSetForceAudioTrack(!s.mute)
         .build()
-    val composition = Composition.Builder(sequence).build()
+    val composition = Composition.Builder(sequence)
+        // video HDR diubah ke SDR; video SDR tidak terpengaruh
+        .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+        .build()
 
     val temp = File(context.cacheDir, "export.mp4").apply { delete() }
 
@@ -100,7 +104,10 @@ fun exportVideo(
                 exportException: ExportException,
             ) {
                 temp.delete()
-                onDone("Ekspor gagal: ${exportException.errorCodeName}")
+                val detail = generateSequence(exportException.cause) { it.cause }
+                    .take(4)
+                    .joinToString("\n") { "${it.javaClass.simpleName}: ${it.message.orEmpty().take(200)}" }
+                onDone("Ekspor gagal: ${exportException.errorCodeName}\n$detail")
             }
         })
         .build()
