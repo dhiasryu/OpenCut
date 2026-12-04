@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "FreeCut"
+rootProject.name = "IasMotion"
 include(":app")

@@ -21,12 +21,12 @@ fun SplashScreen() {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
                 painterResource(R.drawable.logo),
-                contentDescription = "Logo FreeCut",
+                contentDescription = "Logo Ias Motion",
                 modifier = Modifier.size(160.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop,
             )
             Spacer(Modifier.height(20.dp))
-            Text("FreeCut", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("Ias Motion", fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(24.dp))
             CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
         }

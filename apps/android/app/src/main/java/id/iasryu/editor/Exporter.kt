@@ -89,7 +89,7 @@ fun exportVideo(
         .addListener(object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                 val message = runCatching { saveToGallery(context, temp) }
-                    .fold({ "Tersimpan di Movies/FreeCut" }, { "Gagal menyimpan: ${it.message}" })
+                    .fold({ "Tersimpan di Movies/IasMotion" }, { "Gagal menyimpan: ${it.message}" })
                 temp.delete()
                 onDone(message)
             }
@@ -114,7 +114,7 @@ private fun saveToGallery(context: Context, file: File) {
     val values = ContentValues().apply {
         put(MediaStore.Video.Media.DISPLAY_NAME, "edit_${System.currentTimeMillis()}.mp4")
         put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-        put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/FreeCut")
+        put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/IasMotion")
         put(MediaStore.Video.Media.IS_PENDING, 1)
     }
     val uri = checkNotNull(resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values))

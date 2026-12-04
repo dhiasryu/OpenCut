@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun HomeScreen(onNewVideo: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("FreeCut", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Ias Motion", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Column(
             Modifier
                 .fillMaxWidth()

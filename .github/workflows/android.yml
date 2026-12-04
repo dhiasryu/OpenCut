@@ -39,6 +39,6 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
-          name: freecut-arm64-v8a
+          name: ias-motion-arm64-v8a
           path: apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
