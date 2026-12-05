@@ -31,7 +31,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
         val settings = ExportSettings(
             (project.ratio.width * unit).roundToInt() / 2 * 2,
             (project.ratio.height * unit).roundToInt() / 2 * 2,
-            fps, bitrate, project.music, project.totalMs,
+            fps, bitrate, project.music, project.totalMs, project.texts,
         )
         status = "Mengekspor..."
         running = true

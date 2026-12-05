@@ -24,7 +24,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Music
 import id.iasryu.editor.domain.Project
-import id.iasryu.editor.domain.SettingGroup
+import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.addText
+import id.iasryu.editor.domain.duplicateText
+import id.iasryu.editor.domain.moveText
+import id.iasryu.editor.domain.removeText
+import id.iasryu.editor.domain.setTextEnd
+import id.iasryu.editor.domain.setTextStart
+import id.iasryu.editor.domain.splitText
+import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.updateText
 import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
@@ -36,6 +46,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
+
+/** Item yang sedang dipilih; menentukan isi menu bawah. */
+enum class Selection { NONE, CLIP, TEXT, MUSIC }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -59,6 +72,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var saved by mutableStateOf(store.list())
         private set
     private var projectId = ""
+
+    var selection by mutableStateOf(Selection.NONE)
+        private set
+    var selectedText by mutableStateOf<Long?>(null)
+        private set
+    /** Panel pengaturan yang sedang terbuka di atas menu bawah. */
+    internal var tool by mutableStateOf<Tool?>(null)
+        private set
     private var projectName = ""
     private var lastSaved = Project()
 
@@ -126,6 +147,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun show(item: SavedProject) {
         message = ""
+        clearSelection()
         updateMusic(null)
         projectId = item.id
         projectName = item.name
@@ -200,6 +222,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun updateMusic(music: Music?) {
         project = project.copy(music = music)
         if (music == null) {
+            if (selection == Selection.MUSIC) clearSelection()
             musicPlayer.stop()
             musicPlayer.clearMediaItems()
         }
@@ -240,6 +263,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 return@launch
             }
             message = ""
+            clearSelection()
             if (newProject) {
                 save()
                 updateMusic(null)
@@ -260,8 +284,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun split(positionMs: Long) = reload(project.split(positionMs))
-    fun removeSelected() = reload(project.removeSelected())
+    fun duplicateClip() = reload(project.duplicateSelected())
     fun moveSelected(step: Int) = reload(project.moveSelected(step))
+    fun removeSelected() {
+        clearSelection()
+        reload(project.removeSelected())
+    }
 
     fun trim(index: Int, startMs: Long, endMs: Long) {
         project = project.trim(index, startMs, endMs)
@@ -269,9 +297,68 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         player.load(getApplication(), project, project.offsetOf(index))
     }
 
-    fun select(index: Int, insideMs: Long) {
+    fun clearSelection() {
+        selection = Selection.NONE
+        selectedText = null
+        tool = null
+    }
+
+    internal fun toggleTool(value: Tool) { tool = if (tool == value) null else value }
+    fun closeTool() { tool = null }
+
+    /** Memilih klip. Garis putar hanya dipindah bila sedang berada di luar klip itu. */
+    fun selectClip(index: Int, positionMs: Long) {
+        clearSelection()
+        selection = Selection.CLIP
         project = project.copy(selected = index)
-        seek(project.offsetOf(index) + insideMs)
+        if (project.locate(positionMs).first != index) seek(project.offsetOf(index))
+    }
+
+    fun selectText(id: Long, positionMs: Long) {
+        val item = project.text(id) ?: return
+        if (selection != Selection.TEXT || selectedText != id) clearSelection()
+        selection = Selection.TEXT
+        selectedText = id
+        pause()
+        if (!item.visibleAt(positionMs)) seek(item.startMs)
+    }
+
+    fun selectMusic() {
+        clearSelection()
+        selection = Selection.MUSIC
+    }
+
+    fun addText(positionMs: Long) {
+        val next = project.addText(positionMs, "Teks baru")
+        if (next == project) return
+        project = next
+        val id = next.texts.last().id
+        selectText(id, positionMs)
+        tool = Tool.TEXT_EDIT
+    }
+
+    fun updateText(change: (TextItem) -> TextItem) {
+        selectedText?.let { project = project.updateText(it, change) }
+    }
+
+    fun moveText(id: Long, startMs: Long) { project = project.moveText(id, startMs) }
+    fun setTextStart(id: Long, startMs: Long) { project = project.setTextStart(id, startMs) }
+    fun setTextEnd(id: Long, endMs: Long) { project = project.setTextEnd(id, endMs) }
+
+    fun splitText(positionMs: Long) {
+        selectedText?.let { project = project.splitText(it, positionMs) }
+    }
+
+    fun duplicateText() {
+        val id = selectedText ?: return
+        project = project.duplicateText(id)
+        selectedText = project.texts.last().id
+    }
+
+    fun removeText() {
+        val id = selectedText ?: return
+        clearSelection()
+        project = project.removeText(id)
     }
 
     fun seek(positionMs: Long) {
@@ -280,29 +367,33 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
-    // pengaturan di bawah hanya berlaku untuk klip terpilih
-    fun setCrop(crop: Boolean) { project = project.updateSelected { it.copy(crop = crop) } }
-    fun setText(text: String) { project = project.updateSelected { it.copy(text = text) } }
-    fun setVideoVolume(volume: Float) { project = project.updateSelected { it.copy(volume = volume) } }
+    /** Klip terpilih bila menu klip terbuka; selain itu pengaturan berlaku ke semua klip. */
+    private fun updateClips(change: (Clip) -> Clip) {
+        project = if (selection == Selection.CLIP) project.updateSelected(change) else project.updateAll(change)
+    }
+
+    private fun previewStart() = if (selection == Selection.CLIP) project.selectedIndex else 0
+
+    fun setCrop(crop: Boolean) = updateClips { it.copy(crop = crop) }
+    fun setVideoVolume(volume: Float) = updateClips { it.copy(volume = volume) }
 
     fun setIntro(value: Transition) {
-        project = project.updateSelected { it.copy(intro = value) }
-        seek(project.offsetOf(project.selectedIndex))
+        updateClips { it.copy(intro = value) }
+        seek(project.offsetOf(previewStart()))
         player.play()
     }
 
     fun setOutro(value: Transition) {
-        project = project.updateSelected { it.copy(outro = value) }
-        val index = project.selectedIndex
+        updateClips { it.copy(outro = value) }
+        val index = previewStart()
         seek(project.offsetOf(index) + (project.clips[index].lengthMs - 1500).coerceAtLeast(0L))
         player.play()
     }
 
-    fun applyToAll(group: SettingGroup) { project = project.applySelectedToAll(group) }
-
     /** Klip terpilih mengikuti klip yang sedang berada di garis putar. */
     fun follow(index: Int) {
-        if (index != project.selected && index in project.clips.indices) {
+        // klip yang dipilih pengguna tidak berpindah sendiri
+        if (selection != Selection.CLIP && index != project.selected && index in project.clips.indices) {
             project = project.copy(selected = index)
         }
     }

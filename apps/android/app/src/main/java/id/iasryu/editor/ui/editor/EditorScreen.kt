@@ -1,5 +1,6 @@
 package id.iasryu.editor.ui.editor
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +23,6 @@ internal val PanelColor = Color(0xFF1C1C21)
 fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> Unit) {
     val project = editor.project
     val player = editor.player
-    var tool by remember { mutableStateOf<Tool?>(null) }
     val positionState = remember { mutableLongStateOf(0L) }
     var position by positionState
     val position0 = remember { { positionState.longValue } }
@@ -57,9 +57,14 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
         }
     }
 
+    // tombol kembali menutup panel atau pilihan dulu sebelum keluar dari editor
+    BackHandler(editor.selection != Selection.NONE || editor.tool != null) {
+        if (editor.tool != null) editor.closeTool() else editor.clearSelection()
+    }
+
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
-        Preview(project, player, position0, Modifier.weight(1f).fillMaxWidth())
+        Preview(project, player, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -76,13 +81,10 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
                 }
             }
 
-            Timeline(editor, position0, onAdd, onPickMusic) { tool = Tool.TEXT }
+            Timeline(editor, position0, onAdd, onPickMusic)
 
-            val current = tool
-            if (current != null) {
-                ToolPanel(current, editor, onPickMusic) { tool = null }
-            }
-            Toolbar(editor, position0, tool, onAdd) { tool = if (tool == it) null else it }
+            editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
+            Toolbar(editor, position0, onAdd, onPickMusic)
         }
     }
 }

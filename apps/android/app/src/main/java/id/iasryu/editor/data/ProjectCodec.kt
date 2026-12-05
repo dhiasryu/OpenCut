@@ -4,6 +4,8 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.Music
 import id.iasryu.editor.domain.Project
+import id.iasryu.editor.domain.TEXT_WHITE
+import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Transition
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,7 +14,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -22,7 +24,7 @@ object ProjectCodec {
                 JSONObject()
                     .put("uri", c.uri).put("sourceMs", c.sourceMs)
                     .put("startMs", c.startMs).put("endMs", c.endMs)
-                    .put("volume", c.volume.toDouble()).put("crop", c.crop).put("text", c.text)
+                    .put("volume", c.volume.toDouble()).put("crop", c.crop)
                     .put("intro", c.intro.name).put("outro", c.outro.name)
                     .put("isImage", c.isImage).put("mime", c.mime)
             )
@@ -30,6 +32,17 @@ object ProjectCodec {
         val json = JSONObject()
             .put("version", VERSION).put("id", saved.id).put("name", saved.name)
             .put("updatedAt", saved.updatedAt).put("ratio", p.ratio.name).put("clips", clips)
+        val texts = JSONArray()
+        p.texts.forEach { t ->
+            texts.put(
+                JSONObject()
+                    .put("id", t.id).put("content", t.content)
+                    .put("startMs", t.startMs).put("endMs", t.endMs)
+                    .put("color", t.color).put("size", t.size.toDouble())
+                    .put("x", t.x.toDouble()).put("y", t.y.toDouble())
+            )
+        }
+        json.put("texts", texts)
         p.music?.let { m ->
             json.put(
                 "music",
@@ -53,7 +66,6 @@ object ProjectCodec {
                 endMs = c.getLong("endMs"),
                 volume = c.optDouble("volume", 1.0).toFloat(),
                 crop = c.optBoolean("crop"),
-                text = c.optString("text"),
                 intro = transition(c.optString("intro")),
                 outro = transition(c.optString("outro")),
                 isImage = c.optBoolean("isImage"),
@@ -75,8 +87,36 @@ object ProjectCodec {
             json.getString("id"),
             json.optString("name", "Proyek"),
             json.optLong("updatedAt"),
-            Project(clips = clips, ratio = ratio, music = music),
+            Project(clips = clips, ratio = ratio, music = music, texts = texts(json, array, clips)),
         )
+    }
+
+    /** Berkas versi 1 menyimpan teks di dalam klip; diubah menjadi teks bebas selama klip itu. */
+    private fun texts(json: JSONObject, rawClips: JSONArray, clips: List<Clip>): List<TextItem> {
+        val array = json.optJSONArray("texts")
+        if (array == null) {
+            var offset = 0L
+            var id = 0L
+            return clips.mapIndexedNotNull { i, clip ->
+                val start = offset
+                offset += clip.lengthMs
+                val content = rawClips.getJSONObject(i).optString("text")
+                if (content.isBlank()) null else TextItem(++id, content, start, offset)
+            }
+        }
+        return (0 until array.length()).map { i ->
+            val t = array.getJSONObject(i)
+            TextItem(
+                id = t.getLong("id"),
+                content = t.optString("content"),
+                startMs = t.getLong("startMs"),
+                endMs = t.getLong("endMs"),
+                color = t.optInt("color", TEXT_WHITE),
+                size = t.optDouble("size", 1.0).toFloat(),
+                x = t.optDouble("x", 0.5).toFloat(),
+                y = t.optDouble("y", 0.5).toFloat(),
+            )
+        }
     }
 
     private fun transition(name: String) = Transition.entries.firstOrNull { it.name == name } ?: Transition.NONE

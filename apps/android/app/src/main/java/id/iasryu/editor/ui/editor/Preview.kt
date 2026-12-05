@@ -3,7 +3,6 @@ package id.iasryu.editor.ui.editor
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,8 +10,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
@@ -86,10 +83,7 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
                 }
             }
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
-            if (clip.text.isNotBlank()) {
-                val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 18).toSp() }
-                Text(clip.text, fontSize = size, color = Color.White, textAlign = TextAlign.Center)
-            }
+            TextLayer(project.texts, position, minOf(maxWidth, maxHeight))
         }
     }
 }

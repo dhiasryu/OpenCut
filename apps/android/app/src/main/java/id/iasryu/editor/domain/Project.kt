@@ -17,7 +17,6 @@ data class Clip(
     val endMs: Long,
     val volume: Float = 1f,
     val crop: Boolean = false,
-    val text: String = "",
     val intro: Transition = Transition.NONE,
     val outro: Transition = Transition.NONE,
     val isImage: Boolean = false,
@@ -27,8 +26,6 @@ data class Clip(
 }
 
 const val FADE_MS = 1500L
-
-enum class SettingGroup { FILL, TEXT, VOLUME, EFFECT }
 
 /** Musik latar. startMs adalah titik mulai di dalam berkas musik. */
 data class Music(
@@ -66,6 +63,7 @@ data class Project(
     val selected: Int = 0,
     val ratio: AspectRatio = AspectRatio.PORTRAIT,
     val music: Music? = null,
+    val texts: List<TextItem> = emptyList(),
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }
     val selectedIndex get() = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
@@ -108,23 +106,20 @@ data class Project(
         return copy(clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) change(clip) else clip })
     }
 
-    /** Menyalin satu kelompok pengaturan klip terpilih ke semua klip. */
-    fun applySelectedToAll(group: SettingGroup): Project {
-        val source = clips.getOrNull(selectedIndex) ?: return this
-        return copy(clips = clips.map {
-            when (group) {
-                SettingGroup.FILL -> it.copy(crop = source.crop)
-                SettingGroup.TEXT -> it.copy(text = source.text)
-                SettingGroup.VOLUME -> it.copy(volume = source.volume)
-                SettingGroup.EFFECT -> it.copy(intro = source.intro, outro = source.outro)
-            }
-        })
+    /** Pengaturan dari menu umum berlaku ke semua klip. */
+    fun updateAll(change: (Clip) -> Clip) = copy(clips = clips.map(change))
+
+    fun duplicateSelected(): Project {
+        val clip = clips.getOrNull(selectedIndex) ?: return this
+        val list = clips.toMutableList()
+        list.add(selectedIndex + 1, clip)
+        return copy(clips = list, selected = selectedIndex + 1)
     }
 
     fun removeSelected(): Project {
         if (clips.size <= 1) return this
         val list = clips.filterIndexed { i, _ -> i != selectedIndex }
-        return copy(clips = list, selected = selectedIndex.coerceAtMost(list.lastIndex))
+        return copy(clips = list, selected = selectedIndex.coerceAtMost(list.lastIndex)).keepTextsReachable()
     }
 
     /** Menukar klip terpilih dengan tetangganya (step -1 atau 1). */
@@ -144,6 +139,6 @@ data class Project(
         if (end - start < MIN_CLIP_MS) return this
         val list = clips.toMutableList()
         list[index] = clip.copy(startMs = start, endMs = end)
-        return copy(clips = list)
+        return copy(clips = list).keepTextsReachable()
     }
 }

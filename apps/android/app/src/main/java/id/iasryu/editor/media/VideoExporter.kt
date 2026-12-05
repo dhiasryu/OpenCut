@@ -2,9 +2,6 @@ package id.iasryu.editor.media
 
 import android.content.Context
 import android.net.Uri
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
@@ -14,8 +11,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
-import androidx.media3.effect.TextOverlay
-import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -27,6 +22,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.Music
+import id.iasryu.editor.domain.TextItem
 import java.io.File
 
 data class ExportSettings(
@@ -36,6 +32,7 @@ data class ExportSettings(
     val bitrateMbps: Int,
     val music: Music?,
     val totalMs: Long,
+    val texts: List<TextItem> = emptyList(),
 )
 
 /** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
@@ -131,7 +128,9 @@ fun exportVideo(
     }
 
     // urutan: ukuran bingkai, pembatas FPS, efek, lalu teks agar teks tidak ikut bergerak
-    fun videoEffects(clip: Clip): List<Effect> {
+    fun videoEffects(index: Int): List<Effect> {
+        val clip = clips[index]
+        val offset = clips.take(index).sumOf { it.lengthMs }
         val list = mutableListOf<Effect>(
             Presentation.createForWidthAndHeight(
                 s.width,
@@ -141,14 +140,7 @@ fun exportVideo(
             FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat()),
         )
         list += transitionEffects(clip.intro, clip.outro, 0L, clip.lengthMs)
-        if (clip.text.isNotBlank()) {
-            val span = SpannableString(clip.text)
-            span.setSpan(
-                AbsoluteSizeSpan(minOf(s.width, s.height) / 18),
-                0, span.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE,
-            )
-            list += OverlayEffect(listOf<TextureOverlay>(TextOverlay.createStaticTextOverlay(span)))
-        }
+        list += textEffects(s.texts, offset, clip.lengthMs, minOf(s.width, s.height))
         return list
     }
 
@@ -165,7 +157,7 @@ fun exportVideo(
         if (clip.isImage) builder.setFrameRate(s.fps)
         val item = builder
             .setRemoveAudio(silent)
-            .setEffects(Effects(processors, videoEffects(clip)))
+            .setEffects(Effects(processors, videoEffects(index)))
             .build()
         // klip tanpa suara diisi hening agar bisa disambung dengan klip bersuara
         val sequence = EditedMediaItemSequence.Builder(listOf(item))

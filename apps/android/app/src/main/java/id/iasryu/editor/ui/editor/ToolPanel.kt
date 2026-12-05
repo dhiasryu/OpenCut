@@ -10,7 +10,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import id.iasryu.editor.domain.AspectRatio
-import id.iasryu.editor.domain.SettingGroup
+import id.iasryu.editor.domain.text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import id.iasryu.editor.domain.Transition
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -19,25 +25,26 @@ import id.iasryu.editor.domain.IMAGE_MAX_MS
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> Unit, onDone: () -> Unit) {
+internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) {
     val project = editor.project
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        val group = when (tool) {
-            Tool.FILL -> SettingGroup.FILL
-            Tool.TEXT -> SettingGroup.TEXT
-            Tool.VOLUME -> SettingGroup.VOLUME
-            Tool.EFFECT -> SettingGroup.EFFECT
-            else -> null
-        }
         val clip0 = project.clips.getOrNull(project.selectedIndex) ?: return@Column
+        val item = project.text(editor.selectedText)
+        val single = editor.selection == Selection.CLIP
+        // di menu umum, nilai hanya ditandai bila semua klip sama
+        val crop = if (single) clip0.crop else project.clips.map { it.crop }.distinct().singleOrNull()
+        val intro = if (single) clip0.intro else project.clips.map { it.intro }.distinct().singleOrNull()
+        val outro = if (single) clip0.outro else project.clips.map { it.outro }.distinct().singleOrNull()
+        val clipSetting = tool == Tool.FILL || tool == Tool.EFFECT || tool == Tool.VOLUME
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (group != null) "${tool.label}: klip ${project.selectedIndex + 1}" else tool.label,
+                when {
+                    !clipSetting -> tool.label
+                    single -> "${tool.label}: klip ${project.selectedIndex + 1}"
+                    else -> "${tool.label}: semua klip"
+                },
                 Modifier.weight(1f),
             )
-            if (group != null && project.clips.size > 1) {
-                TextButton(onClick = { editor.applyToAll(group) }) { Text("Samakan ${tool.label.lowercase()}") }
-            }
             TextButton(onClick = onDone) { Text("✓") }
         }
         when (tool) {
@@ -78,29 +85,73 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> U
                 }
             }
             Tool.FILL -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!clip0.crop, { editor.setCrop(false) }, label = { Text("Muat utuh") })
-                FilterChip(clip0.crop, { editor.setCrop(true) }, label = { Text("Penuhi bingkai") })
+                FilterChip(crop == false, { editor.setCrop(false) }, label = { Text("Muat utuh") })
+                FilterChip(crop == true, { editor.setCrop(true) }, label = { Text("Penuhi bingkai") })
             }
-            Tool.TEXT -> OutlinedTextField(
-                clip0.text, { editor.setText(it) },
-                label = { Text("Teks di tengah video") },
-                modifier = Modifier.fillMaxWidth(),
-            )
             Tool.VOLUME -> {
-                Text("Volume video: ${(clip0.volume * 100).roundToInt()}%", fontSize = 12.sp)
+                val mixed = !single && project.clips.map { it.volume }.distinct().size > 1
+                Text(
+                    if (mixed) "Volume video: berbeda-beda" else "Volume video: ${(clip0.volume * 100).roundToInt()}%",
+                    fontSize = 12.sp,
+                )
                 Slider(clip0.volume, { editor.setVideoVolume(it) })
             }
-            Tool.MUSIC -> MusicPanel(editor, onPickMusic)
+            Tool.MUSIC -> MusicPanel(editor)
             Tool.EFFECT -> {
-                TransitionRow("Masuk", clip0.intro) { editor.setIntro(it) }
-                TransitionRow("Keluar", clip0.outro) { editor.setOutro(it) }
+                TransitionRow("Masuk", intro) { editor.setIntro(it) }
+                TransitionRow("Keluar", outro) { editor.setOutro(it) }
+            }
+            Tool.TEXT_EDIT -> item?.let {
+                OutlinedTextField(
+                    it.content, { value -> editor.updateText { old -> old.copy(content = value) } },
+                    label = { Text("Isi teks") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Tool.TEXT_COLOR -> item?.let {
+                ColorRow(it.color) { value -> editor.updateText { old -> old.copy(color = value) } }
+            }
+            Tool.TEXT_SIZE -> item?.let {
+                Text("Ukuran: ${(it.size * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(it.size, { value -> editor.updateText { old -> old.copy(size = value) } }, valueRange = 0.5f..4f)
+            }
+            Tool.TEXT_PLACE -> item?.let {
+                Text("Mendatar", fontSize = 12.sp)
+                Slider(it.x, { value -> editor.updateText { old -> old.copy(x = value) } })
+                Text("Tegak", fontSize = 12.sp)
+                Slider(it.y, { value -> editor.updateText { old -> old.copy(y = value) } })
             }
         }
     }
 }
 
+private val TextColors = listOf(
+    0xFFFFFFFF, 0xFF000000, 0xFFFF5252, 0xFFFFC928, 0xFF4ADE80, 0xFF22D3EE, 0xFF2F7CF6, 0xFFC084FC, 0xFFFF7AB6,
+).map { it.toInt() }
+
 @Composable
-private fun TransitionRow(label: String, selected: Transition, onSelect: (Transition) -> Unit) {
+private fun ColorRow(selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        TextColors.forEach {
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).background(Color(it))
+                    .border(
+                        if (it == selected) 3.dp else 1.dp,
+                        if (it == selected) MaterialTheme.colorScheme.primary else Color.Gray,
+                        CircleShape,
+                    )
+                    .clickable { onSelect(it) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransitionRow(label: String, selected: Transition?, onSelect: (Transition) -> Unit) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -115,14 +166,8 @@ private fun TransitionRow(label: String, selected: Transition, onSelect: (Transi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MusicPanel(editor: EditorViewModel, onPickMusic: () -> Unit) {
-    val music = editor.project.music
-    Row {
-        TextButton(onClick = onPickMusic) { Text(if (music == null) "Pilih musik" else "Ganti musik") }
-        if (music != null) TextButton(onClick = { editor.updateMusic(null) }) { Text("Hapus musik") }
-    }
-    if (music == null) return
-
+private fun MusicPanel(editor: EditorViewModel) {
+    val music = editor.project.music ?: return
     Text("Volume musik: ${(music.volume * 100).roundToInt()}%", fontSize = 12.sp)
     Slider(music.volume, { editor.updateMusic(music.copy(volume = it)) })
     Text("Musik mulai dari ${time(music.startMs)}", fontSize = 12.sp)
