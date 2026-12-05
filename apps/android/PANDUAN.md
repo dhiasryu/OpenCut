@@ -43,7 +43,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
    - "Samakan semua" hanya menyalin pengaturan dari menu yang sedang dibuka (efek saja, teks saja, dan seterusnya).
    - Data: daftar teks dan daftar audio di Project; berkas proyek lama harus tetap terbaca.
    - Menu bawah mengikuti pilihan: tanpa pilihan = menu umum (berlaku untuk semua klip/proyek); pilih klip, teks, audio, atau jenis lain = menu khusus jenis itu. Sentuh area kosong atau tombol kembali untuk melepas pilihan.
-   - Urutan: (a) Samakan semua per menu [selesai], (b) model data, teks bebas, dan menu bawah kontekstual [selesai di 0.9.0, belum diuji di perangkat], (c) beberapa audio [selesai di 0.10.0, belum diuji di perangkat], (d) pegangan panjang klip.
+   - Urutan: (a) Samakan semua per menu [selesai], (b) model data, teks bebas, dan menu bawah kontekstual [selesai di 0.9.0, belum diuji di perangkat], (c) beberapa audio [selesai di 0.10.0, belum diuji di perangkat], (d) pegangan panjang klip [selesai di 0.11.0, belum diuji di perangkat].
 
 ## Build dan uji
 `gradle :app:testDebugUnitTest :app:assembleRelease` (Gradle 8.14.3, JDK 17).
