@@ -8,18 +8,25 @@ package id.iasryu.editor.domain
 const val TEXT_DEFAULT_MS = 3000L
 const val TEXT_WHITE = 0xFFFFFFFF.toInt()
 
+/** Item yang menempati rentang waktu pada timeline. */
+interface Timed {
+    val id: Long
+    val startMs: Long
+    val endMs: Long
+}
+
 data class TextItem(
-    val id: Long,
+    override val id: Long,
     val content: String,
-    val startMs: Long,
-    val endMs: Long,
+    override val startMs: Long,
+    override val endMs: Long,
     val color: Int = TEXT_WHITE,
     /** Pengali ukuran dasar (sisi terpendek bingkai / 18). */
     val size: Float = 1f,
     /** Titik tengah teks, 0..1 dari kiri dan dari atas. */
     val x: Float = 0.5f,
     val y: Float = 0.5f,
-) {
+) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
 }
@@ -75,19 +82,25 @@ fun Project.duplicateText(id: Long): Project {
     return copy(texts = texts + item.copy(id = nextTextId(), y = (item.y + 0.1f).coerceAtMost(1f)))
 }
 
-/** Teks yang tertinggal di luar video setelah klip diperpendek ditarik kembali agar terjangkau. */
-fun Project.keepTextsReachable(): Project {
+/** Teks dan audio yang tertinggal di luar video setelah klip diperpendek ditarik kembali agar terjangkau. */
+fun Project.keepItemsReachable(): Project {
     val latest = (totalMs - MIN_CLIP_MS).coerceAtLeast(0L)
-    return copy(texts = texts.map {
-        if (it.startMs <= latest) it
-        else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
-    })
+    return copy(
+        texts = texts.map {
+            if (it.startMs <= latest) it
+            else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
+        },
+        audios = audios.map {
+            if (it.startMs <= latest) it
+            else it.copy(startMs = latest, endMs = latest + (it.endMs - it.startMs))
+        },
+    )
 }
 
-/** Membagi teks ke baris-baris timeline agar yang waktunya bertumpuk tidak saling menutupi. */
-fun textLanes(texts: List<TextItem>): Map<Long, Int> {
+/** Membagi item ke baris-baris timeline agar yang waktunya bertumpuk tidak saling menutupi. */
+fun lanesOf(items: List<Timed>): Map<Long, Int> {
     val ends = mutableListOf<Long>()
-    return texts.sortedWith(compareBy({ it.startMs }, { it.id })).associate { item ->
+    return items.sortedWith(compareBy<Timed>({ it.startMs }, { it.id })).associate { item ->
         var lane = ends.indexOfFirst { it <= item.startMs }
         if (lane < 0) {
             ends.add(item.endMs)

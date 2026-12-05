@@ -20,7 +20,7 @@ import id.iasryu.editor.domain.PlayClock
 internal val PanelColor = Color(0xFF1C1C21)
 
 @Composable
-fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> Unit) {
+fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
     val project = editor.project
     val player = editor.player
     val positionState = remember { mutableLongStateOf(0L) }
@@ -53,7 +53,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
                 endMs = offset + (clip?.lengthMs ?: 0L),
             )
             playing = player.isPlaying
-            editor.syncMusic(position)
+            editor.syncAudio(position)
         }
     }
 
@@ -81,10 +81,10 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
                 }
             }
 
-            Timeline(editor, position0, onAdd, onPickMusic)
+            Timeline(editor, position0, onAdd, onPickAudio)
 
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
-            Toolbar(editor, position0, onAdd, onPickMusic)
+            Toolbar(editor, position0, onAdd, onPickAudio)
         }
     }
 }

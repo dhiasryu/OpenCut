@@ -25,31 +25,6 @@ data class Clip(
     val lengthMs get() = endMs - startMs
 }
 
-const val FADE_MS = 1500L
-
-/** Musik latar. startMs adalah titik mulai di dalam berkas musik. */
-data class Music(
-    val uri: String,
-    val sourceMs: Long,
-    val startMs: Long = 0L,
-    val volume: Float = 0.8f,
-    val fadeIn: Boolean = false,
-    val fadeOut: Boolean = false,
-) {
-    /** Lama musik terdengar pada video sepanjang videoMs. */
-    fun playMs(videoMs: Long) = minOf(sourceMs - startMs, videoMs).coerceAtLeast(0L)
-
-    /** Volume pada posisi video tertentu, termasuk fade. */
-    fun gainAt(positionMs: Long, videoMs: Long): Float {
-        val length = playMs(videoMs)
-        if (positionMs < 0 || positionMs >= length) return 0f
-        var gain = volume
-        if (fadeIn) gain *= (positionMs.toFloat() / FADE_MS).coerceAtMost(1f)
-        if (fadeOut) gain *= ((length - positionMs).toFloat() / FADE_MS).coerceAtMost(1f)
-        return gain
-    }
-}
-
 enum class AspectRatio(val label: String, val width: Int, val height: Int) {
     PORTRAIT("9:16", 9, 16),
     FEED("4:5", 4, 5),
@@ -62,8 +37,8 @@ data class Project(
     val clips: List<Clip> = emptyList(),
     val selected: Int = 0,
     val ratio: AspectRatio = AspectRatio.PORTRAIT,
-    val music: Music? = null,
     val texts: List<TextItem> = emptyList(),
+    val audios: List<AudioItem> = emptyList(),
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }
     val selectedIndex get() = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
@@ -119,7 +94,7 @@ data class Project(
     fun removeSelected(): Project {
         if (clips.size <= 1) return this
         val list = clips.filterIndexed { i, _ -> i != selectedIndex }
-        return copy(clips = list, selected = selectedIndex.coerceAtMost(list.lastIndex)).keepTextsReachable()
+        return copy(clips = list, selected = selectedIndex.coerceAtMost(list.lastIndex)).keepItemsReachable()
     }
 
     /** Menukar klip terpilih dengan tetangganya (step -1 atau 1). */
@@ -139,6 +114,6 @@ data class Project(
         if (end - start < MIN_CLIP_MS) return this
         val list = clips.toMutableList()
         list[index] = clip.copy(startMs = start, endMs = end)
-        return copy(clips = list).keepTextsReachable()
+        return copy(clips = list).keepItemsReachable()
     }
 }

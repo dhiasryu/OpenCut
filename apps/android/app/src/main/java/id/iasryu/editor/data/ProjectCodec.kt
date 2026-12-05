@@ -2,7 +2,7 @@ package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.Music
+import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextItem
@@ -14,7 +14,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 2
+    private const val VERSION = 3
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -43,14 +43,16 @@ object ProjectCodec {
             )
         }
         json.put("texts", texts)
-        p.music?.let { m ->
-            json.put(
-                "music",
+        val audios = JSONArray()
+        p.audios.forEach { a ->
+            audios.put(
                 JSONObject()
-                    .put("uri", m.uri).put("sourceMs", m.sourceMs).put("startMs", m.startMs)
-                    .put("volume", m.volume.toDouble()).put("fadeIn", m.fadeIn).put("fadeOut", m.fadeOut)
+                    .put("id", a.id).put("uri", a.uri).put("sourceMs", a.sourceMs)
+                    .put("startMs", a.startMs).put("endMs", a.endMs).put("offsetMs", a.offsetMs)
+                    .put("volume", a.volume.toDouble()).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut)
             )
         }
+        json.put("audios", audios)
         return json.toString()
     }
 
@@ -72,22 +74,12 @@ object ProjectCodec {
                 mime = c.optString("mime"),
             )
         }
-        val music = json.optJSONObject("music")?.let { m ->
-            Music(
-                uri = m.getString("uri"),
-                sourceMs = m.getLong("sourceMs"),
-                startMs = m.optLong("startMs"),
-                volume = m.optDouble("volume", 0.8).toFloat(),
-                fadeIn = m.optBoolean("fadeIn"),
-                fadeOut = m.optBoolean("fadeOut"),
-            )
-        }
         val ratio = AspectRatio.entries.firstOrNull { it.name == json.optString("ratio") } ?: AspectRatio.PORTRAIT
         return SavedProject(
             json.getString("id"),
             json.optString("name", "Proyek"),
             json.optLong("updatedAt"),
-            Project(clips = clips, ratio = ratio, music = music, texts = texts(json, array, clips)),
+            Project(clips = clips, ratio = ratio, texts = texts(json, array, clips), audios = audios(json)),
         )
     }
 
@@ -115,6 +107,33 @@ object ProjectCodec {
                 size = t.optDouble("size", 1.0).toFloat(),
                 x = t.optDouble("x", 0.5).toFloat(),
                 y = t.optDouble("y", 0.5).toFloat(),
+            )
+        }
+    }
+
+    /** Berkas versi 1 dan 2 hanya punya satu musik, mulai dari awal video. */
+    private fun audios(json: JSONObject): List<AudioItem> {
+        val array = json.optJSONArray("audios")
+        if (array == null) {
+            val m = json.optJSONObject("music") ?: return emptyList()
+            val source = m.getLong("sourceMs")
+            val offset = m.optLong("startMs")
+            return listOf(
+                AudioItem(
+                    id = 1, uri = m.getString("uri"), sourceMs = source,
+                    startMs = 0L, endMs = source - offset, offsetMs = offset,
+                    volume = m.optDouble("volume", 0.8).toFloat(),
+                    fadeIn = m.optBoolean("fadeIn"), fadeOut = m.optBoolean("fadeOut"),
+                )
+            )
+        }
+        return (0 until array.length()).map { i ->
+            val a = array.getJSONObject(i)
+            AudioItem(
+                id = a.getLong("id"), uri = a.getString("uri"), sourceMs = a.getLong("sourceMs"),
+                startMs = a.getLong("startMs"), endMs = a.getLong("endMs"), offsetMs = a.optLong("offsetMs"),
+                volume = a.optDouble("volume", 0.8).toFloat(),
+                fadeIn = a.optBoolean("fadeIn"), fadeOut = a.optBoolean("fadeOut"),
             )
         }
     }

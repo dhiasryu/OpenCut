@@ -14,7 +14,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.MIN_CLIP_MS
-import id.iasryu.editor.domain.Music
 
 fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull { uri ->
     val mime = context.contentResolver.getType(uri).orEmpty()
@@ -48,12 +47,13 @@ suspend fun loadPreview(context: Context, uri: String): Bitmap? = previewCache.g
     ?: withContext(Dispatchers.IO) { loadPicture(context, Uri.parse(uri), 1080) }
         ?.also { previewCache.put(uri, it) }
 
-fun readMusic(context: Context, uri: Uri): Music? {
+/** Lama berkas audio dalam milidetik, atau null bila tidak bisa dipakai. */
+fun readAudioDuration(context: Context, uri: Uri): Long? {
     val retriever = MediaMetadataRetriever()
     return try {
         retriever.setDataSource(context, uri)
-        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-        if (ms != null && ms >= MIN_CLIP_MS) Music(uri.toString(), ms) else null
+        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            ?.takeIf { it >= MIN_CLIP_MS }
     } catch (e: RuntimeException) {
         null
     } finally {

@@ -21,25 +21,68 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import id.iasryu.editor.domain.TextItem
-import id.iasryu.editor.domain.textLanes
+import id.iasryu.editor.domain.Timed
+import id.iasryu.editor.domain.lanesOf
 import kotlin.math.roundToLong
 
 internal val LANE = 32.dp
 private val TextColor = Color(0xFF5A3F7A)
+private val AudioColor = Color(0xFF1F5C4A)
 
-/** Baris-baris teks. Teks terpilih bisa digeser dan ditarik sisi kiri-kanannya. */
+/** Jumlah baris yang ditampilkan; selebihnya digulir tegak. */
+internal fun visibleRows(items: List<Timed>) = ((lanesOf(items).values.maxOrNull() ?: 0) + 1).coerceAtMost(2)
+
+private class Block(
+    override val id: Long,
+    override val startMs: Long,
+    override val endMs: Long,
+    val label: String,
+) : Timed
+
+private class BlockActions(
+    val select: (Long) -> Unit,
+    val move: (Long, Long) -> Unit,
+    val start: (Long, Long) -> Unit,
+    val end: (Long, Long) -> Unit,
+)
+
 @Composable
 internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
-    val texts = editor.project.texts
-    val lanes = textLanes(texts)
+    val blocks = editor.project.texts.map { Block(it.id, it.startMs, it.endMs, it.content.ifBlank { "Teks" }) }
+    Lanes(
+        blocks, width, TextColor,
+        chosen = editor.selectedText.takeIf { editor.selection == Selection.TEXT },
+        BlockActions(
+            { editor.selectText(it, position()) }, editor::moveText, editor::setTextStart, editor::setTextEnd,
+        ),
+    )
+}
+
+@Composable
+internal fun AudioTracks(editor: EditorViewModel, width: Dp) {
+    val total = editor.project.totalMs
+    // bagian setelah akhir video tidak ditampilkan karena tidak terdengar
+    val blocks = editor.project.audios.mapIndexed { i, it ->
+        Block(it.id, it.startMs, it.endIn(total), "Audio ${i + 1}")
+    }
+    Lanes(
+        blocks, width, AudioColor,
+        chosen = editor.selectedAudio.takeIf { editor.selection == Selection.AUDIO },
+        BlockActions(editor::selectAudio, editor::moveAudio, editor::setAudioStart, editor::setAudioEnd),
+    )
+}
+
+/** Baris-baris item. Item terpilih bisa digeser dan ditarik sisi kiri-kanannya. */
+@Composable
+private fun Lanes(blocks: List<Block>, width: Dp, color: Color, chosen: Long?, actions: BlockActions) {
+    val lanes = lanesOf(blocks)
     val count = (lanes.values.maxOrNull() ?: 0) + 1
-    Box(Modifier.width(width).height(LANE * minOf(count, 3)).verticalScroll(rememberScrollState())) {
+    Box(Modifier.width(width).height(LANE * visibleRows(blocks)).verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(LANE * count)) {
-            texts.forEach { item ->
-                // satu induk untuk semua teks agar geseran tidak terputus saat pindah baris
-                key(item.id) {
-                    TextBlock(editor, item, lanes.getValue(item.id), position)
+            blocks.forEach { block ->
+                // satu induk untuk semua item agar geseran tidak terputus saat pindah baris
+                key(block.id) {
+                    ItemBlock(block, lanes.getValue(block.id), color, block.id == chosen, actions)
                 }
             }
         }
@@ -47,35 +90,34 @@ internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp
 }
 
 @Composable
-private fun TextBlock(editor: EditorViewModel, item: TextItem, lane: Int, position: () -> Long) {
-    val chosen = editor.selection == Selection.TEXT && editor.selectedText == item.id
-    val width = widthOf(item.lengthMs)
+private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, actions: BlockActions) {
+    val width = widthOf(block.endMs - block.startMs)
     val shape = RoundedCornerShape(4.dp)
     Box(
         Modifier
-            .offset(x = widthOf(item.startMs), y = LANE * lane)
+            .offset(x = widthOf(block.startMs), y = LANE * lane)
             .width(width).height(LANE - 2.dp)
-            .clip(shape).background(TextColor)
+            .clip(shape).background(color)
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
-            .clickable { editor.selectText(item.id, position()) }
+            .clickable { actions.select(block.id) }
             .then(
-                if (chosen) Modifier.dragTime(item.id, { item.startMs }) { editor.moveText(item.id, it) }
+                if (chosen) Modifier.dragTime(block.id, { block.startMs }) { actions.move(block.id, it) }
                 else Modifier
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            item.content.ifBlank { "Teks" },
+            block.label,
             Modifier.padding(horizontal = if (chosen) 18.dp else 6.dp),
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         if (chosen) {
             val handle = min(16.dp, width / 3)
-            Handle(handle, Alignment.CenterStart, Modifier.dragTime(item.id, { item.startMs }) {
-                editor.setTextStart(item.id, it)
+            Handle(handle, Alignment.CenterStart, Modifier.dragTime(block.id, { block.startMs }) {
+                actions.start(block.id, it)
             })
-            Handle(handle, Alignment.CenterEnd, Modifier.dragTime(item.id, { item.endMs }) {
-                editor.setTextEnd(item.id, it)
+            Handle(handle, Alignment.CenterEnd, Modifier.dragTime(block.id, { block.endMs }) {
+                actions.end(block.id, it)
             })
         }
     }

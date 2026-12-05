@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.textLanes
 import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
 import kotlinx.coroutines.currentCoroutineContext
@@ -41,14 +40,14 @@ internal fun Timeline(
     editor: EditorViewModel,
     position: () -> Long,
     onAdd: () -> Unit,
-    onPickMusic: () -> Unit,
+    onPickAudio: (Long, Long?) -> Unit,
 ) {
     val project = editor.project
     val scroll = rememberScrollState()
     val pxPerMs = with(LocalDensity.current) { SECOND.toPx() } / 1000f
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     var byUser by remember { mutableStateOf(false) }
-    val lanes = (textLanes(project.texts).values.maxOrNull() ?: 0) + 1
+    val rows = visibleRows(project.audios) + visibleRows(project.texts)
 
     LaunchedEffect(dragged, scroll.isScrollInProgress) {
         if (dragged) {
@@ -75,22 +74,21 @@ internal fun Timeline(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxWidth().height(110.dp + LANE * lanes.coerceIn(1, 3)).tapToClear(editor)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(78.dp + LANE * rows).tapToClear(editor)) {
         val half = maxWidth / 2
         Row(Modifier.horizontalScroll(scroll)) {
             Spacer(Modifier.width(half))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val total = widthOf(project.totalMs)
-                val music = project.music
-                Track(
-                    if (music == null) total else widthOf(music.playMs(project.totalMs)),
-                    R.drawable.ic_music,
-                    if (music == null) "Ketuk untuk menambahkan musik" else "Musik",
-                    if (music == null) TrackColor else Color(0xFF1F5C4A),
-                    if (editor.selection == Selection.MUSIC) SelectedColor else Color.Transparent,
-                ) { if (music == null) onPickMusic() else editor.selectMusic() }
+                if (project.audios.isEmpty()) {
+                    Track(total, R.drawable.ic_music, "Ketuk untuk menambahkan audio", TrackColor) {
+                        onPickAudio(position(), null)
+                    }
+                } else {
+                    AudioTracks(editor, total)
+                }
                 if (project.texts.isEmpty()) {
-                    Track(total, R.drawable.ic_text, "Ketuk untuk menambahkan teks", TrackColor, Color.Transparent) {
+                    Track(total, R.drawable.ic_text, "Ketuk untuk menambahkan teks", TrackColor) {
                         editor.addText(position())
                     }
                 } else {
@@ -131,10 +129,9 @@ internal fun Timeline(
 }
 
 @Composable
-private fun Track(width: Dp, icon: Int, label: String, color: Color, border: Color, onClick: () -> Unit) {
+private fun Track(width: Dp, icon: Int, label: String, color: Color, onClick: () -> Unit) {
     Row(
         Modifier.width(width).height(32.dp).clip(RoundedCornerShape(4.dp)).background(color)
-            .border(2.dp, border, RoundedCornerShape(4.dp))
             .clickable(onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

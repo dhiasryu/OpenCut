@@ -28,7 +28,7 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
     PauseOnStop(editor)
 
     val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) editor.addMusic(uri)
+        if (uri != null) editor.onAudioPicked(uri)
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when (editor.screen) {
@@ -58,8 +58,8 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
                     onAdd = {
                         editor.openGallery(newProject = false)
                     },
-                    onPickMusic = {
-                        editor.pause()
+                    onPickAudio = { positionMs, replaces ->
+                        editor.prepareAudioPick(positionMs, replaces)
                         musicPicker.launch(arrayOf("audio/*"))
                     },
                 )

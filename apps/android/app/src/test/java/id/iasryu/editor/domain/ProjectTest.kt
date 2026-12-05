@@ -33,15 +33,6 @@ class ProjectTest {
         assertEquals(project, project.moveSelected(-1))
     }
 
-    @Test fun volumeMusikMengikutiFade() {
-        val music = Music("m", 10000, startMs = 2000, volume = 1f, fadeIn = true, fadeOut = true)
-        assertEquals(7000L, music.playMs(7000))
-        assertEquals(0.5f, music.gainAt(750, 7000), 0.001f)
-        assertEquals(1f, music.gainAt(3000, 7000), 0.001f)
-        assertEquals(0.5f, music.gainAt(6250, 7000), 0.001f)
-        assertEquals(0f, music.gainAt(8000, 20000), 0.001f)
-    }
-
     @Test fun pengaturanKlipTerpilihDanSemuaKlip() {
         val one = project.copy(selected = 1).updateSelected { it.copy(volume = 0.5f) }
         assertEquals(listOf(1f, 0.5f), one.clips.map { it.volume })

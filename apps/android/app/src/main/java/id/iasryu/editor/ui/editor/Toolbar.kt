@@ -13,12 +13,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.canSplitAudio
 import id.iasryu.editor.domain.canSplitText
 
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
 internal enum class Tool(val label: String, val icon: Int) {
     TRIM("Potong", R.drawable.ic_trim),
-    MUSIC("Atur audio", R.drawable.ic_music),
+    AUDIO("Atur", R.drawable.ic_volume),
     TEXT_EDIT("Ubah teks", R.drawable.ic_text),
     TEXT_COLOR("Warna", R.drawable.ic_effect),
     TEXT_SIZE("Ukuran", R.drawable.ic_fill),
@@ -31,7 +32,7 @@ internal enum class Tool(val label: String, val icon: Int) {
 
 /** Menu bawah mengikuti item yang dipilih. */
 @Composable
-internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickMusic: () -> Unit) {
+internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
     // tiap jenis menu punya posisi gulir sendiri
     key(editor.selection) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
@@ -39,22 +40,20 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
                 Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
             }
             when (editor.selection) {
-                Selection.NONE -> GeneralItems(editor, position, onAdd, onPickMusic)
+                Selection.NONE -> GeneralItems(editor, position, onAdd, onPickAudio)
                 Selection.CLIP -> ClipItems(editor, position)
                 Selection.TEXT -> TextItems(editor, position)
-                Selection.MUSIC -> MusicItems(editor, onPickMusic)
+                Selection.AUDIO -> AudioItems(editor, position, onPickAudio)
             }
         }
     }
 }
 
 @Composable
-private fun GeneralItems(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickMusic: () -> Unit) {
+private fun GeneralItems(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
     Item("Tambah klip", R.drawable.ic_plus, onClick = onAdd)
     Item("Teks", R.drawable.ic_text) { editor.addText(position()) }
-    Item("Audio", R.drawable.ic_music) {
-        if (editor.project.music == null) onPickMusic() else editor.selectMusic()
-    }
+    Item("Audio", R.drawable.ic_music) { onPickAudio(position(), null) }
     ToolItems(editor, Tool.RATIO, Tool.FILL, Tool.EFFECT, Tool.VOLUME)
 }
 
@@ -94,10 +93,15 @@ private fun TextItems(editor: EditorViewModel, position: () -> Long) {
 }
 
 @Composable
-private fun MusicItems(editor: EditorViewModel, onPickMusic: () -> Unit) {
-    ToolItems(editor, Tool.MUSIC)
-    Item("Ganti", R.drawable.ic_music, onClick = onPickMusic)
-    Item("Hapus", R.drawable.ic_delete) { editor.updateMusic(null) }
+private fun AudioItems(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
+    ToolItems(editor, Tool.AUDIO)
+    val canSplit by remember {
+        derivedStateOf { editor.selectedAudio?.let { editor.project.canSplitAudio(it, position()) } == true }
+    }
+    Item("Split", R.drawable.ic_split, canSplit) { editor.splitAudio(position()) }
+    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateAudio() }
+    Item("Ganti", R.drawable.ic_music) { onPickAudio(position(), editor.selectedAudio) }
+    Item("Hapus", R.drawable.ic_delete) { editor.removeAudio() }
 }
 
 @Composable

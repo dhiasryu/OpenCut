@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.audio
 import id.iasryu.editor.domain.text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,7 +97,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 )
                 Slider(clip0.volume, { editor.setVideoVolume(it) })
             }
-            Tool.MUSIC -> MusicPanel(editor)
+            Tool.AUDIO -> AudioPanel(editor)
             Tool.EFFECT -> {
                 TransitionRow("Masuk", intro) { editor.setIntro(it) }
                 TransitionRow("Keluar", outro) { editor.setOutro(it) }
@@ -164,20 +165,19 @@ private fun TransitionRow(label: String, selected: Transition?, onSelect: (Trans
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MusicPanel(editor: EditorViewModel) {
-    val music = editor.project.music ?: return
-    Text("Volume musik: ${(music.volume * 100).roundToInt()}%", fontSize = 12.sp)
-    Slider(music.volume, { editor.updateMusic(music.copy(volume = it)) })
-    Text("Musik mulai dari ${time(music.startMs)}", fontSize = 12.sp)
+private fun AudioPanel(editor: EditorViewModel) {
+    val audio = editor.project.audio(editor.selectedAudio) ?: return
+    Text("Volume: ${(audio.volume * 100).roundToInt()}%", fontSize = 12.sp)
+    Slider(audio.volume, { value -> editor.updateAudio { it.copy(volume = value) } })
+    Text("Mulai dari ${time(audio.offsetMs)} pada berkas", fontSize = 12.sp)
     Slider(
-        value = music.startMs.toFloat(),
-        onValueChange = { editor.updateMusic(music.copy(startMs = it.toLong())) },
-        valueRange = 0f..(music.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
+        value = audio.offsetMs.toFloat(),
+        onValueChange = { editor.setAudioOffset(it.toLong()) },
+        valueRange = 0f..(audio.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(music.fadeIn, { editor.updateMusic(music.copy(fadeIn = !music.fadeIn)) }, label = { Text("Fade in") })
-        FilterChip(music.fadeOut, { editor.updateMusic(music.copy(fadeOut = !music.fadeOut)) }, label = { Text("Fade out") })
+        FilterChip(audio.fadeIn, { editor.updateAudio { it.copy(fadeIn = !it.fadeIn) } }, label = { Text("Fade in") })
+        FilterChip(audio.fadeOut, { editor.updateAudio { it.copy(fadeOut = !it.fadeOut) } }, label = { Text("Fade out") })
     }
 }

@@ -3,6 +3,7 @@ package id.iasryu.editor.media
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -21,7 +22,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.Music
+import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.TextItem
 import java.io.File
 
@@ -30,7 +31,7 @@ data class ExportSettings(
     val height: Int,
     val fps: Int,
     val bitrateMbps: Int,
-    val music: Music?,
+    val audios: List<AudioItem>,
     val totalMs: Long,
     val texts: List<TextItem> = emptyList(),
 )
@@ -62,6 +63,8 @@ fun exportVideo(
     onProgress: (String) -> Unit,
     onDone: (String) -> Unit,
 ): ExportJob {
+    // audio yang seluruhnya berada setelah akhir video diabaikan
+    val audios = s.audios.filter { it.endIn(s.totalMs) > it.startMs }
     val parts = clips.indices.map { File(context.cacheDir, "part$it.mp4") }
     val result = File(context.cacheDir, "export.mp4")
     val job = ExportJob(parts + result)
@@ -115,12 +118,12 @@ fun exportVideo(
     }
 
     fun join() {
-        onProgress(if (s.music == null) "Menyambung klip..." else "Mencampur musik...")
+        onProgress(if (audios.isEmpty()) "Menyambung klip..." else "Mencampur audio...")
         val items = parts.map {
             EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build()
         }
         val sequences = mutableListOf(EditedMediaItemSequence.Builder(items).build())
-        s.music?.let { sequences += musicSequence(it, s.totalMs) }
+        audios.forEach { sequences += audioSequence(it, s.totalMs) }
         val composition = Composition.Builder(sequences)
             .setTransmuxVideo(true)
             .build()
@@ -148,7 +151,7 @@ fun exportVideo(
         onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
         // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
         // semua klip harus sama-sama punya atau tidak punya jalur suara
-        val silent = clips.all { it.isImage || it.volume == 0f } && s.music == null
+        val silent = clips.all { it.isImage || it.volume == 0f } && audios.isEmpty()
         val clip = clips[index]
         val volume = clip.volume
         val processors: List<AudioProcessor> =
@@ -170,7 +173,7 @@ fun exportVideo(
         run(composition, parts[index]) {
             when {
                 index < clips.lastIndex -> renderClip(index + 1)
-                clips.size > 1 || s.music != null -> join()
+                clips.size > 1 || audios.isNotEmpty() -> join()
                 else -> finish(parts[index])
             }
         }
@@ -180,20 +183,23 @@ fun exportVideo(
     return job
 }
 
+/** Satu urutan per audio: jeda hening sampai waktu mulainya, lalu potongan berkasnya. */
 @OptIn(UnstableApi::class)
-private fun musicSequence(music: Music, videoMs: Long): EditedMediaItemSequence {
+private fun audioSequence(audio: AudioItem, videoMs: Long): EditedMediaItemSequence {
     val media = MediaItem.Builder()
-        .setUri(Uri.parse(music.uri))
+        .setUri(Uri.parse(audio.uri))
         .setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder()
-                .setStartPositionMs(music.startMs)
-                .setEndPositionMs(music.startMs + music.playMs(videoMs))
+                .setStartPositionMs(audio.offsetMs)
+                .setEndPositionMs(audio.offsetMs + (audio.endIn(videoMs) - audio.startMs))
                 .build()
         )
         .build()
     val item = EditedMediaItem.Builder(media)
         .setRemoveVideo(true)
-        .setEffects(Effects(listOf(GainProcessor { music.gainAt(it, videoMs) }), emptyList()))
+        .setEffects(Effects(listOf(GainProcessor { audio.gainAt(audio.startMs + it, videoMs) }), emptyList()))
         .build()
-    return EditedMediaItemSequence.Builder(listOf(item)).build()
+    val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+    if (audio.startMs > 0) sequence.addGap(audio.startMs * 1000)
+    return sequence.addItem(item).build()
 }

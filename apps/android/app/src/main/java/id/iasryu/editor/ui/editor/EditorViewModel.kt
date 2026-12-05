@@ -18,11 +18,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
-import id.iasryu.editor.domain.Music
+import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.addAudio
+import id.iasryu.editor.domain.duplicateAudio
+import id.iasryu.editor.domain.moveAudio
+import id.iasryu.editor.domain.removeAudio
+import id.iasryu.editor.domain.replaceAudio
+import id.iasryu.editor.domain.setAudioEnd
+import id.iasryu.editor.domain.setAudioOffset
+import id.iasryu.editor.domain.setAudioStart
+import id.iasryu.editor.domain.splitAudio
+import id.iasryu.editor.domain.updateAudio
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.TextItem
@@ -38,17 +47,17 @@ import id.iasryu.editor.domain.updateText
 import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
-import id.iasryu.editor.media.readMusic
+import id.iasryu.editor.media.AudioPreview
+import id.iasryu.editor.media.readAudioDuration
 import id.iasryu.editor.media.seekToTimeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
 
 enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
 
 /** Item yang sedang dipilih; menentukan isi menu bawah. */
-enum class Selection { NONE, CLIP, TEXT, MUSIC }
+enum class Selection { NONE, CLIP, TEXT, AUDIO }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -56,7 +65,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     val player = ExoPlayer.Builder(application).build().apply {
         preloadConfiguration = ExoPlayer.PreloadConfiguration(5_000_000L)
     }
-    private val musicPlayer = ExoPlayer.Builder(application).build()
+    private val audioPreview = AudioPreview(application)
 
     var project by mutableStateOf(Project())
         private set
@@ -77,6 +86,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var selectedText by mutableStateOf<Long?>(null)
         private set
+    var selectedAudio by mutableStateOf<Long?>(null)
+        private set
+    // tujuan berkas audio yang sedang dipilih lewat pemilih sistem
+    private var pickAt = 0L
+    private var pickReplaces: Long? = null
     /** Panel pengaturan yang sedang terbuka di atas menu bawah. */
     internal var tool by mutableStateOf<Tool?>(null)
         private set
@@ -111,7 +125,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun openProject(item: SavedProject) {
         viewModelScope.launch {
             val missing = withContext(Dispatchers.IO) {
-                val uris = item.project.clips.map { it.uri } + listOfNotNull(item.project.music?.uri)
+                val uris = item.project.clips.map { it.uri } + item.project.audios.map { it.uri }
                 uris.distinct().filterNot { readable(it) }.toSet()
             }
             if (missing.isEmpty()) {
@@ -120,7 +134,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             }
             val usable = item.project.copy(
                 clips = item.project.clips.filterNot { it.uri in missing },
-                music = item.project.music?.takeUnless { it.uri in missing },
+                audios = item.project.audios.filterNot { it.uri in missing },
             )
             if (usable.clips.isEmpty()) {
                 message = "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut"
@@ -148,12 +162,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     private fun show(item: SavedProject) {
         message = ""
         clearSelection()
-        updateMusic(null)
+        audioPreview.release()
         projectId = item.id
         projectName = item.name
         lastSaved = item.project
         reload(item.project)
-        item.project.music?.let { loadMusic(Uri.parse(it.uri)) }
         screen = Screen.EDITOR
     }
 
@@ -182,11 +195,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun loadMusic(uri: Uri) {
-        musicPlayer.setMediaItem(MediaItem.fromUri(uri))
-        musicPlayer.prepare()
-    }
-
     /** true bila galeri dibuka untuk membuat proyek baru. */
     var picksNewProject = true
         private set
@@ -207,50 +215,74 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun pause() {
         player.pause()
-        musicPlayer.pause()
+        audioPreview.pause()
     }
 
-    fun addMusic(uri: Uri) {
+    /** Dipanggil sebelum membuka pemilih berkas audio. */
+    fun prepareAudioPick(positionMs: Long, replaces: Long?) {
+        pause()
+        pickAt = positionMs
+        pickReplaces = replaces
+    }
+
+    fun onAudioPicked(uri: Uri) {
         keepAccess(uri)
+        val replaces = pickReplaces
+        val at = pickAt
         viewModelScope.launch {
-            val music = withContext(Dispatchers.IO) { readMusic(getApplication(), uri) } ?: return@launch
-            project = project.copy(music = music)
-            loadMusic(uri)
+            val duration = withContext(Dispatchers.IO) { readAudioDuration(getApplication(), uri) }
+            if (duration == null) {
+                message = "Berkas audio tidak bisa dibaca"
+                return@launch
+            }
+            if (replaces != null) {
+                project = project.replaceAudio(replaces, uri.toString(), duration)
+            } else {
+                project = project.addAudio(uri.toString(), duration, at)
+                selectAudio(project.audios.last().id)
+            }
         }
     }
 
-    fun updateMusic(music: Music?) {
-        project = project.copy(music = music)
-        if (music == null) {
-            if (selection == Selection.MUSIC) clearSelection()
-            musicPlayer.stop()
-            musicPlayer.clearMediaItems()
-        }
+    fun selectAudio(id: Long) {
+        if (selection != Selection.AUDIO || selectedAudio != id) clearSelection()
+        selection = Selection.AUDIO
+        selectedAudio = id
     }
 
-    /** Menyelaraskan pemutar musik dengan posisi video saat pratinjau. */
-    fun syncMusic(positionMs: Long) {
+    fun updateAudio(change: (AudioItem) -> AudioItem) {
+        selectedAudio?.let { project = project.updateAudio(it, change) }
+    }
+
+    fun setAudioOffset(offsetMs: Long) {
+        selectedAudio?.let { project = project.setAudioOffset(it, offsetMs) }
+    }
+
+    fun moveAudio(id: Long, startMs: Long) { project = project.moveAudio(id, startMs) }
+    fun setAudioStart(id: Long, startMs: Long) { project = project.setAudioStart(id, startMs) }
+    fun setAudioEnd(id: Long, endMs: Long) { project = project.setAudioEnd(id, endMs) }
+
+    fun splitAudio(positionMs: Long) {
+        selectedAudio?.let { project = project.splitAudio(it, positionMs) }
+    }
+
+    fun duplicateAudio() {
+        val id = selectedAudio ?: return
+        project = project.duplicateAudio(id)
+        selectedAudio = project.audios.last().id
+    }
+
+    fun removeAudio() {
+        val id = selectedAudio ?: return
+        clearSelection()
+        project = project.removeAudio(id)
+    }
+
+    /** Menyelaraskan suara klip dan audio tambahan dengan posisi pratinjau. */
+    fun syncAudio(positionMs: Long) {
         val volume = project.clips.getOrNull(player.currentMediaItemIndex)?.volume ?: 1f
         if (player.volume != volume) player.volume = volume
-        val music = project.music ?: return
-        val audible = player.isPlaying && positionMs < music.playMs(project.totalMs)
-        if (!audible) {
-            if (musicPlayer.playWhenReady) musicPlayer.pause()
-            return
-        }
-        val target = music.startMs + positionMs
-        // Lompat hanya saat mulai memutar atau melenceng jauh. Saat masih memuat,
-        // jangan melompat lagi karena itu membuat suara patah-patah.
-        if (!musicPlayer.playWhenReady) {
-            musicPlayer.seekTo(target)
-            musicPlayer.play()
-        } else if (musicPlayer.playbackState == Player.STATE_READY &&
-            abs(musicPlayer.currentPosition - target) > 1000
-        ) {
-            musicPlayer.seekTo(target)
-        }
-        val gain = music.gainAt(positionMs, project.totalMs)
-        if (abs(musicPlayer.volume - gain) > 0.02f) musicPlayer.volume = gain
+        audioPreview.sync(project.audios, positionMs, project.totalMs, player.isPlaying)
     }
 
     fun addVideos(uris: List<Uri>, newProject: Boolean) {
@@ -266,7 +298,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             clearSelection()
             if (newProject) {
                 save()
-                updateMusic(null)
+                audioPreview.release()
                 projectId = UUID.randomUUID().toString()
                 projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
                 lastSaved = Project()
@@ -300,6 +332,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun clearSelection() {
         selection = Selection.NONE
         selectedText = null
+        selectedAudio = null
         tool = null
     }
 
@@ -321,11 +354,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selectedText = id
         pause()
         if (!item.visibleAt(positionMs)) seek(item.startMs)
-    }
-
-    fun selectMusic() {
-        clearSelection()
-        selection = Selection.MUSIC
     }
 
     fun addText(positionMs: Long) {
@@ -401,6 +429,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         save()
         player.release()
-        musicPlayer.release()
+        audioPreview.release()
     }
 }

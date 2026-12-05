@@ -61,7 +61,7 @@ fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClos
         )
 
         val seconds = project.totalMs / 1000f
-        val audio = if (project.clips.all { it.isImage || it.volume == 0f } && project.music == null) 0f else 0.128f
+        val audio = if (project.clips.all { it.isImage || it.volume == 0f } && project.audios.isEmpty()) 0f else 0.128f
         Text("Perkiraan ukuran file: %.1f MB".format((export.bitrate + audio) * seconds / 8))
 
         Button(
