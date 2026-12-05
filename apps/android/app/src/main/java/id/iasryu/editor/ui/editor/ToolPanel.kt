@@ -115,7 +115,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
             }
             Tool.TEXT_SIZE -> item?.let {
                 Text("Ukuran: ${(it.size * 100).roundToInt()}%", fontSize = 12.sp)
-                Slider(it.size, { value -> editor.updateText { old -> old.copy(size = value) } }, valueRange = 0.5f..4f)
+                Slider(it.size, { value -> editor.updateText { old -> old.copy(size = value) } }, valueRange = TEXT_SIZE_RANGE)
             }
             Tool.TEXT_PLACE -> item?.let {
                 Text("Mendatar", fontSize = 12.sp)

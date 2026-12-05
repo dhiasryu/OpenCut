@@ -72,7 +72,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
 
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
-        Preview(project, player, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
+        Preview(editor, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
             Divider { extra = (extra - it).coerceIn(-60f, 220f) }

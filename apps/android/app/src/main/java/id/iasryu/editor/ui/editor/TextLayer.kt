@@ -1,6 +1,10 @@
 package id.iasryu.editor.ui.editor
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -16,7 +20,14 @@ import kotlin.math.roundToInt
 
 /** Teks pada pratinjau. Tata letaknya mengikuti hasil ekspor: berpusat di (x, y), tanpa lipat baris. */
 @Composable
-internal fun TextLayer(texts: List<TextItem>, position: () -> Long, shortSide: Dp) {
+internal fun TextLayer(
+    texts: List<TextItem>,
+    position: () -> Long,
+    shortSide: Dp,
+    selected: Long?,
+    /** Diisi ukuran tiap teks agar bisa disentuh. */
+    sizes: MutableMap<Long, IntSize>,
+) {
     val latest by rememberUpdatedState(texts)
     val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) } } }
     visible.forEach { item ->
@@ -33,7 +44,9 @@ internal fun TextLayer(texts: List<TextItem>, position: () -> Long, shortSide: D
                                 (constraints.maxHeight * item.y - text.height / 2f).roundToInt(),
                             )
                         }
-                    },
+                    }
+                        .onSizeChanged { sizes[item.id] = it }
+                        .border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
                     color = Color(item.color),
                     fontSize = size,
                     lineHeight = size * 1.17f,

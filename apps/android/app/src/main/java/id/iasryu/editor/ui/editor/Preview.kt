@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
@@ -30,7 +31,10 @@ import id.iasryu.editor.domain.Project
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun Preview(project: Project, player: Player, position: () -> Long, modifier: Modifier) {
+internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Modifier) {
+    val project = editor.project
+    val player = editor.player
+    val textSizes = remember { mutableStateMapOf<Long, IntSize>() }
     // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
     val index by remember(project.clips) { derivedStateOf { project.locate(position()).first } }
     val clip = project.clips.getOrNull(index) ?: return
@@ -44,7 +48,8 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
     val (w, h) = project.ratio.width to project.ratio.height
     Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
-            Modifier.aspectRatio(w.toFloat() / h).background(Color.Black).clipToBounds(),
+            Modifier.aspectRatio(w.toFloat() / h).background(Color.Black).clipToBounds()
+                .textGestures(editor, position, textSizes),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
@@ -83,7 +88,11 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
                 }
             }
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
-            TextLayer(project.texts, position, minOf(maxWidth, maxHeight))
+            TextLayer(
+                project.texts, position, minOf(maxWidth, maxHeight),
+                selected = editor.selectedText.takeIf { editor.selection == Selection.TEXT },
+                sizes = textSizes,
+            )
         }
     }
 }
