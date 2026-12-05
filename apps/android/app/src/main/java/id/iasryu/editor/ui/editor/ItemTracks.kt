@@ -124,7 +124,7 @@ private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, ac
 }
 
 @Composable
-private fun BoxScope.Handle(width: Dp, side: Alignment, drag: Modifier) {
+internal fun BoxScope.Handle(width: Dp, side: Alignment, drag: Modifier) {
     Box(
         Modifier.align(side).width(width).fillMaxHeight().then(drag).background(SelectedColor),
         contentAlignment = Alignment.Center,
@@ -135,10 +135,16 @@ private fun BoxScope.Handle(width: Dp, side: Alignment, drag: Modifier) {
 
 /** Geseran mendatar yang diubah menjadi waktu, dihitung dari nilai saat jari mulai menyentuh. */
 @Composable
-private fun Modifier.dragTime(key: Any, from: () -> Long, onTime: (Long) -> Unit): Modifier {
+internal fun Modifier.dragTime(
+    key: Any,
+    from: () -> Long,
+    onDone: () -> Unit = {},
+    onTime: (Long) -> Unit,
+): Modifier {
     val pxPerMs = with(LocalDensity.current) { SECOND.toPx() } / 1000f
     val start by rememberUpdatedState(from)
     val apply by rememberUpdatedState(onTime)
+    val finish by rememberUpdatedState(onDone)
     return pointerInput(key, pxPerMs) {
         var origin = 0L
         var moved = 0f
@@ -147,6 +153,8 @@ private fun Modifier.dragTime(key: Any, from: () -> Long, onTime: (Long) -> Unit
                 origin = start()
                 moved = 0f
             },
+            onDragEnd = { finish() },
+            onDragCancel = { finish() },
         ) { change, amount ->
             change.consume()
             moved += amount

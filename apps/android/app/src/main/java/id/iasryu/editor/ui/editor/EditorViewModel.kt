@@ -329,6 +329,16 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         player.load(getApplication(), project, project.offsetOf(index))
     }
 
+    /** Menerapkan hasil tarikan pegangan, lalu menampilkan titik potong yang baru. */
+    fun trimByHandle(index: Int, result: Clip, fromLeft: Boolean) {
+        if (project.clips.getOrNull(index) == result) return
+        trim(index, result.startMs, result.endMs)
+        if (!fromLeft) {
+            val length = project.clips[index].lengthMs
+            seek(project.offsetOf(index) + (length - 100).coerceAtLeast(0L))
+        }
+    }
+
     fun clearSelection() {
         selection = Selection.NONE
         selectedText = null

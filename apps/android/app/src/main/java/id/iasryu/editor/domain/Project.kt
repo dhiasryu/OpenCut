@@ -23,6 +23,19 @@ data class Clip(
     val mime: String = "",
 ) {
     val lengthMs get() = endMs - startMs
+
+    /** Hasil menarik pegangan kiri sejauh deltaMs (positif = ke kanan). */
+    fun dragStart(deltaMs: Long): Clip =
+        if (isImage) resizeImage(lengthMs - deltaMs)
+        else copy(startMs = (startMs + deltaMs).coerceIn(0L, (endMs - MIN_CLIP_MS).coerceAtLeast(0L)))
+
+    /** Hasil menarik pegangan kanan sejauh deltaMs. */
+    fun dragEnd(deltaMs: Long): Clip =
+        if (isImage) resizeImage(lengthMs + deltaMs)
+        else copy(endMs = (endMs + deltaMs).coerceIn(startMs + MIN_CLIP_MS, maxOf(sourceMs, startMs + MIN_CLIP_MS)))
+
+    // foto tidak punya posisi sumber, hanya lama tampil
+    private fun resizeImage(length: Long) = copy(startMs = 0L, endMs = length.coerceIn(MIN_CLIP_MS, sourceMs))
 }
 
 enum class AspectRatio(val label: String, val width: Int, val height: Int) {

@@ -47,6 +47,17 @@ class ProjectTest {
         assertEquals(1, result.selected)
     }
 
+    @Test fun tarikPeganganKlip() {
+        val video = Clip("v", 10000, 2000, 6000)
+        assertEquals(0L to 6000L, video.dragStart(-9000).let { it.startMs to it.endMs })
+        assertEquals(5500L to 6000L, video.dragStart(9000).let { it.startMs to it.endMs })
+        assertEquals(2000L to 10000L, video.dragEnd(9000).let { it.startMs to it.endMs })
+        assertEquals(2000L to 2500L, video.dragEnd(-9000).let { it.startMs to it.endMs })
+        val photo = Clip("p", IMAGE_MAX_MS, 1000, 4000, isImage = true)
+        assertEquals(0L to 5000L, photo.dragStart(-2000).let { it.startMs to it.endMs })
+        assertEquals(0L to 4000L, photo.dragEnd(1000).let { it.startMs to it.endMs })
+    }
+
     @Test fun durasiFotoBisaDipanjangkan() {
         val photo = Clip("p", IMAGE_MAX_MS, 0, IMAGE_DEFAULT_MS, isImage = true)
         val result = Project().append(listOf(photo)).trim(0, 0, 8000)

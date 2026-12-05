@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
@@ -47,6 +48,8 @@ internal fun Timeline(
     val pxPerMs = with(LocalDensity.current) { SECOND.toPx() } / 1000f
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     var byUser by remember { mutableStateOf(false) }
+    // klip yang sedang ditarik; diterapkan saat jari dilepas agar pemutar tidak dimuat terus-menerus
+    var draft by remember { mutableStateOf<Draft?>(null) }
     val rows = visibleRows(project.audios) + visibleRows(project.texts)
 
     LaunchedEffect(dragged, scroll.isScrollInProgress) {
@@ -94,12 +97,22 @@ internal fun Timeline(
                 } else {
                     TextTracks(editor, position, total)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // saat pegangan kiri ditarik, sisi kanan klip dibuat tetap di tempat
+                val shift = draft?.takeIf { it.fromLeft }?.let {
+                    widthOf(project.clips[it.index].lengthMs) - widthOf(it.clip.lengthMs)
+                } ?: 0.dp
+                Row(Modifier.offset(x = shift), verticalAlignment = Alignment.CenterVertically) {
                     project.clips.forEachIndexed { index, clip ->
                         val chosen = editor.selection == Selection.CLIP && index == project.selectedIndex
+                        val shown = draft?.takeIf { it.index == index }?.clip ?: clip
+                        val width = widthOf(shown.lengthMs)
+                        val release = {
+                            draft?.let { editor.trimByHandle(it.index, it.clip, it.fromLeft) }
+                            draft = null
+                        }
                         Box(
                             Modifier
-                                .width(widthOf(clip.lengthMs))
+                                .width(width)
                                 .height(54.dp)
                                 .background(TrackColor)
                                 .clickable { editor.selectClip(index, position()) },
@@ -107,11 +120,23 @@ internal fun Timeline(
                             Thumbnails(clip)
                             Box(Modifier.fillMaxSize().border(2.dp, if (chosen) SelectedColor else Color.Transparent))
                             Text(
-                                "%.1f".format(clip.lengthMs / 1000f),
-                                Modifier.align(Alignment.BottomStart).background(Color(0x99000000)).padding(horizontal = 4.dp),
+                                "%.1f".format(shown.lengthMs / 1000f),
+                                Modifier.align(if (chosen) Alignment.BottomCenter else Alignment.BottomStart)
+                                    .background(Color(0x99000000)).padding(horizontal = 4.dp),
                                 fontSize = 9.sp,
                                 color = Color.White,
                             )
+                            if (chosen) {
+                                val handle = min(18.dp, width / 3)
+                                Handle(handle, Alignment.CenterStart, Modifier.dragTime("left$index", { 0L }, release) {
+                                    editor.pause()
+                                    draft = Draft(index, clip.dragStart(it), fromLeft = true)
+                                })
+                                Handle(handle, Alignment.CenterEnd, Modifier.dragTime("right$index", { 0L }, release) {
+                                    editor.pause()
+                                    draft = Draft(index, clip.dragEnd(it), fromLeft = false)
+                                })
+                            }
                         }
                     }
                     Spacer(Modifier.width(8.dp))
@@ -127,6 +152,8 @@ internal fun Timeline(
         Box(Modifier.align(Alignment.Center).width(2.dp).fillMaxHeight().background(Color.White))
     }
 }
+
+private data class Draft(val index: Int, val clip: Clip, val fromLeft: Boolean)
 
 @Composable
 private fun Track(width: Dp, icon: Int, label: String, color: Color, onClick: () -> Unit) {
