@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,9 +30,6 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
     val positionState = remember { mutableLongStateOf(0L) }
     var position by positionState
     val position0 = remember { { positionState.longValue } }
-    // tinggi tambahan area edit, diatur dengan menggeser pembatas
-    var extra by rememberSaveable { mutableFloatStateOf(0f) }
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var playing by remember { mutableStateOf(false) }
 
     LaunchedEffect(player) {
@@ -75,7 +71,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
         Preview(editor, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
-            Divider { extra = (extra - it).coerceIn(-60f, 220f) }
+            Divider { editor.extraHeight = (editor.extraHeight - it).coerceIn(-60f, 220f) }
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 TimeLabel(position0, project.totalMs, Modifier.align(Alignment.CenterStart))
                 Row(Modifier.align(Alignment.CenterEnd)) {
@@ -94,8 +90,8 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 }
             }
 
-            TimeRuler(position0, BASE_SECOND * zoom, project.totalMs)
-            Timeline(editor, position0, onAdd, onPickAudio, extra.dp, zoom) { zoom = zoomed(zoom, it) }
+            TimeRuler(position0, BASE_SECOND * editor.zoom, project.totalMs)
+            Timeline(editor, position0, onAdd, onPickAudio, editor.extraHeight.dp, editor.zoom) { editor.zoom = zoomed(editor.zoom, it) }
 
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
             Toolbar(editor, position0, { onAdd(null, null) }, onPickAudio)

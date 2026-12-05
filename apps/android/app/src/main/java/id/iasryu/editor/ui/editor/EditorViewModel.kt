@@ -14,6 +14,7 @@ import java.util.Locale
 import java.util.UUID
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -25,6 +26,11 @@ import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.History
 import id.iasryu.editor.domain.Track
 import id.iasryu.editor.domain.audio
+import id.iasryu.editor.domain.audibleAudios
+import id.iasryu.editor.domain.clipVolume
+import id.iasryu.editor.domain.toggleAudioHidden
+import id.iasryu.editor.domain.toggleClipHidden
+import id.iasryu.editor.domain.toggleTextHidden
 import id.iasryu.editor.domain.insert
 import id.iasryu.editor.domain.replaceClip
 import id.iasryu.editor.domain.setAudioLane
@@ -182,6 +188,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     private fun show(item: SavedProject) {
         message = ""
         clearSelection()
+        resetView()
         audioPreview.release()
         projectId = item.id
         projectName = item.name
@@ -309,10 +316,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Menyelaraskan suara klip dan audio tambahan dengan posisi pratinjau. */
     fun syncAudio(positionMs: Long) {
-        val volume = project.clips.getOrNull(player.currentMediaItemIndex)?.volume ?: 1f
+        val volume = project.clipVolume(player.currentMediaItemIndex)
         if (player.volume != volume) player.volume = volume
-        val audios = if (Track.AUDIO in project.hidden) emptyList() else project.audios
-        audioPreview.sync(audios, positionMs, project.totalMs, player.isPlaying)
+        audioPreview.sync(project.audibleAudios(), positionMs, project.totalMs, player.isPlaying)
     }
 
     fun addVideos(uris: List<Uri>, newProject: Boolean) {
@@ -328,12 +334,15 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             clearSelection()
             if (newProject) {
                 save()
+                resetView()
                 audioPreview.release()
                 projectId = UUID.randomUUID().toString()
                 projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
                 lastSaved = Project()
             }
             val base = if (newProject) Project() else project
+            val before = if (newProject) null
+            else project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
             val replace = replaceAt
             val insert = insertAt
             reload(
@@ -344,6 +353,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 }
             )
             if (newProject) history = History(content())
+            before?.let { seek(it.coerceIn(0L, project.totalMs)) }
             screen = Screen.EDITOR
         }
     }
@@ -455,6 +465,34 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun editText() {
         closeQuickMenu()
         tool = Tool.TEXT_EDIT
+    }
+
+    val selectionHidden: Boolean
+        get() = when (selection) {
+            Selection.CLIP -> project.clips.getOrNull(project.selectedIndex)?.hidden == true
+            Selection.TEXT -> project.text(selectedText)?.hidden == true
+            Selection.AUDIO -> project.audio(selectedAudio)?.hidden == true
+            Selection.NONE -> false
+        }
+
+    fun toggleSelectionHidden() {
+        when (selection) {
+            Selection.CLIP -> project = project.toggleClipHidden()
+            Selection.TEXT -> selectedText?.let { project = project.toggleTextHidden(it) }
+            Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioHidden(it) }
+            Selection.NONE -> Unit
+        }
+    }
+
+    // susunan tampilan editor; bertahan saat pindah ke galeri atau ekspor
+    var zoom by mutableFloatStateOf(1f)
+    var extraHeight by mutableFloatStateOf(0f)
+    var trackScroll = 0
+
+    private fun resetView() {
+        zoom = 1f
+        extraHeight = 0f
+        trackScroll = 0
     }
 
     fun toggleHidden(track: Track) { project = project.toggleHidden(track) }

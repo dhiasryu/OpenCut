@@ -76,6 +76,7 @@ private fun ClipItems(editor: EditorViewModel, position: () -> Long) {
     if (!image) ToolItems(editor, Tool.VOLUME)
     ToolItems(editor, Tool.FILL, Tool.EFFECT)
     Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
+    VisibilityItem(editor)
     Item("Duplikat", R.drawable.ic_plus) { editor.duplicateClip() }
     Item("Ke kiri", R.drawable.ic_left, index > 0) { editor.moveSelected(-1) }
     Item("Ke kanan", R.drawable.ic_right, index < project.clips.lastIndex) { editor.moveSelected(1) }
@@ -90,6 +91,7 @@ private fun TextItems(editor: EditorViewModel, position: () -> Long) {
     }
     Item("Split", R.drawable.ic_split, canSplit) { editor.splitText(position()) }
     Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
+    VisibilityItem(editor)
     Item("Duplikat", R.drawable.ic_plus) { editor.duplicateText() }
     Item("Hapus", R.drawable.ic_delete) { editor.removeText() }
 }
@@ -102,9 +104,18 @@ private fun AudioItems(editor: EditorViewModel, position: () -> Long, onPickAudi
     }
     Item("Split", R.drawable.ic_split, canSplit) { editor.splitAudio(position()) }
     Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
+    VisibilityItem(editor)
     Item("Duplikat", R.drawable.ic_plus) { editor.duplicateAudio() }
     Item("Ganti", R.drawable.ic_music) { onPickAudio(position(), editor.selectedAudio) }
     Item("Hapus", R.drawable.ic_delete) { editor.removeAudio() }
+}
+
+@Composable
+private fun VisibilityItem(editor: EditorViewModel) {
+    val hidden = editor.selectionHidden
+    Item(if (hidden) "Tampilkan" else "Sembunyi", if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye) {
+        editor.toggleSelectionHidden()
+    }
 }
 
 @Composable

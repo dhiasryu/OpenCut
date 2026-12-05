@@ -9,8 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.util.UnstableApi
 import id.iasryu.editor.domain.Project
-import id.iasryu.editor.domain.Track
-import id.iasryu.editor.domain.textsInDrawOrder
+import id.iasryu.editor.domain.audibleAudios
+import id.iasryu.editor.domain.clipVolume
+import id.iasryu.editor.domain.pictureHidden
+import id.iasryu.editor.domain.visibleTexts
 import id.iasryu.editor.media.ExportJob
 import id.iasryu.editor.media.ExportSettings
 import id.iasryu.editor.media.exportVideo
@@ -34,15 +36,18 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
             (project.ratio.width * unit).roundToInt() / 2 * 2,
             (project.ratio.height * unit).roundToInt() / 2 * 2,
             fps, bitrate,
-            if (Track.AUDIO in project.hidden) emptyList() else project.audios,
+            project.audibleAudios(),
             project.totalMs,
-            if (Track.TEXT in project.hidden) emptyList() else project.textsInDrawOrder(),
-            hidePicture = Track.VIDEO in project.hidden,
+            project.visibleTexts(),
         )
         status = "Mengekspor..."
         running = true
         runCatching {
-            exportVideo(getApplication(), project.clips, settings, { status = it }) {
+            // klip tersembunyi diekspor gelap dan bisu
+            val clips = project.clips.mapIndexed { i, clip ->
+                clip.copy(hidden = project.pictureHidden(i), volume = project.clipVolume(i))
+            }
+            exportVideo(getApplication(), clips, settings, { status = it }) {
                 status = it
                 running = false
             }

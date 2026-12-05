@@ -32,6 +32,16 @@ class ArrangeTest {
         assertEquals(listOf(false, true), clip.updateAll { it.copy(crop = true) }.clips.map { it.crop })
     }
 
+    @Test fun sembunyikanPerObjekDanPerArea() {
+        val p = project.addText(0, "a").addAudio("m", 3000, 0)
+        val clip = p.copy(selected = 0).toggleClipHidden()
+        assertEquals(listOf(0f, 1f), listOf(clip.clipVolume(0), clip.clipVolume(1)))
+        assertEquals(0f, p.toggleHidden(Track.VIDEO).clipVolume(1), 0f)
+        assertEquals(0, p.toggleTextHidden(1).visibleTexts().size)
+        assertEquals(0, p.toggleAudioHidden(1).audibleAudios().size)
+        assertEquals(1, p.audibleAudios().size)
+    }
+
     @Test fun sisipGantiDanSambungan() {
         val c = Clip("c", 2000, 0, 2000)
         assertEquals(listOf("a", "c", "b"), project.insert(1, listOf(c)).clips.map { it.uri })

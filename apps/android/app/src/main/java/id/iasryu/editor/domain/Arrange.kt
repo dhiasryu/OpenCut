@@ -86,6 +86,29 @@ fun Project.toggleClipLock() = copy(
     clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(locked = !clip.locked) else clip }
 )
 
+// tampil/sembunyi tetap bisa diubah walau objek terkunci
+fun Project.toggleTextHidden(id: Long) =
+    copy(texts = texts.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
+
+fun Project.toggleAudioHidden(id: Long) =
+    copy(audios = audios.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
+
+fun Project.toggleClipHidden() = copy(
+    clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(hidden = !clip.hidden) else clip }
+)
+
+/* Apa yang benar-benar tampil dan terdengar, dipakai bersama oleh pratinjau dan ekspor. */
+
+fun Project.pictureHidden(index: Int) = Track.VIDEO in hidden || clips.getOrNull(index)?.hidden == true
+
+fun Project.clipVolume(index: Int) =
+    if (pictureHidden(index)) 0f else clips.getOrNull(index)?.volume ?: 1f
+
+fun Project.audibleAudios() = if (Track.AUDIO in hidden) emptyList() else audios.filterNot { it.hidden }
+
+fun Project.visibleTexts() =
+    if (Track.TEXT in hidden) emptyList() else textsInDrawOrder().filterNot { it.hidden }
+
 fun Project.toggleHidden(track: Track) =
     copy(hidden = if (track in hidden) hidden - track else hidden + track)
 
@@ -102,7 +125,7 @@ fun Project.replaceClip(index: Int, source: Clip): Project {
     val length = minOf(old.lengthMs, source.sourceMs)
     val next = source.copy(
         startMs = 0L, endMs = length,
-        volume = old.volume, crop = old.crop, intro = old.intro, outro = old.outro,
+        volume = old.volume, hidden = old.hidden, crop = old.crop, intro = old.intro, outro = old.outro,
     )
     return copy(clips = clips.mapIndexed { i, clip -> if (i == index) next else clip }).keepItemsReachable()
 }

@@ -41,6 +41,7 @@ internal class Span(
     override val lane: Int,
     val label: String = "",
     val locked: Boolean = false,
+    val hidden: Boolean = false,
 ) : Timed
 
 private class BlockActions(
@@ -56,7 +57,7 @@ private class BlockActions(
 @Composable
 internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
     val blocks = editor.project.texts.map {
-        Span(it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked)
+        Span(it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden)
     }
     Lanes(
         blocks, width, TextColor,
@@ -83,7 +84,7 @@ internal fun AudioTracks(
     val total = editor.project.totalMs
     // bagian setelah akhir video tidak ditampilkan karena tidak terdengar
     val blocks = editor.project.audios.mapIndexed { i, it ->
-        Span(it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked)
+        Span(it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden)
     }
     Lanes(
         blocks, width, AudioColor,
@@ -129,7 +130,9 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             .zIndex(if (chosen) 1f else 0f)
             .offset(x = widthOf(block.startMs), y = LANE * lane + with(LocalDensity.current) { lift.toDp() })
             .width(width).height(LANE - 2.dp)
-            .clip(shape).background(color.copy(alpha = if (block.locked) 0.6f else 1f))
+            .clip(shape).background(
+                color.copy(alpha = if (block.hidden) 0.3f else if (block.locked) 0.6f else 1f)
+            )
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
             .combinedClickable(onClick = { actions.select(block.id) }, onLongClick = { actions.hold(block.id) })
             .then(
@@ -148,7 +151,7 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            block.label,
+            if (block.hidden) "${block.label} (tersembunyi)" else block.label,
             Modifier.padding(horizontal = if (movable) 18.dp else 6.dp),
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )

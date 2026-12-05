@@ -21,6 +21,7 @@ data class TextItem(
     val y: Float = 0.5f,
     override val lane: Int = 0,
     val locked: Boolean = false,
+    val hidden: Boolean = false,
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs

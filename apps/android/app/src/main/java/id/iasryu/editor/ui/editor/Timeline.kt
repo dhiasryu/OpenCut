@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.Track
+import id.iasryu.editor.domain.pictureHidden
 import androidx.compose.ui.draw.clipToBounds
 import kotlin.math.ceil
 import id.iasryu.editor.media.loadThumbnails
@@ -45,6 +45,8 @@ private const val MAX_ZOOM = 4f
 internal val SelectedColor = Color(0xFFFFC928)
 private val TrackColor = Color(0xFF2A2A31)
 internal val AREA_GAP = 4.dp
+/** Sedikit lebih tinggi dari baris teks dan audio agar mudah dibedakan. */
+private val CLIP_HEIGHT = 42.dp
 
 @Composable
 internal fun widthOf(ms: Long): Dp = LocalSecond.current * (ms / 1000f)
@@ -93,9 +95,10 @@ private fun Tracks(
     // banyaknya baris tidak dibatasi; area digulir tegak bila tidak muat
     val audioRows = rowsOf(project.audios.map { Span(it.id, it.startMs, it.endIn(project.totalMs), it.lane) })
     val textRows = rowsOf(project.texts)
-    val natural = 78.dp + LANE * (minOf(audioRows, 2) + minOf(textRows, 2))
-    val clipHeight = 54.dp + extra.coerceIn((-18).dp, 40.dp)
-    val vertical = rememberScrollState()
+    val clipHeight = CLIP_HEIGHT
+    val natural = 24.dp + CLIP_HEIGHT + LANE * (minOf(audioRows, 2) + minOf(textRows, 2))
+    val vertical = remember { ScrollState(editor.trackScroll) }
+    DisposableEffect(vertical) { onDispose { editor.trackScroll = vertical.value } }
 
     LaunchedEffect(dragged, scroll.isScrollInProgress) {
         if (zooming) {
@@ -205,7 +208,12 @@ private fun Tracks(
                                 ),
                         ) {
                             Thumbnails(clip, clipHeight)
-                            if (Track.VIDEO in project.hidden) Box(Modifier.fillMaxSize().background(Color(0xAA000000)))
+                            if (project.pictureHidden(index)) Box(Modifier.fillMaxSize().background(Color(0xAA000000))) {
+                                Icon(
+                                    painterResource(R.drawable.ic_eye_off), "Tersembunyi",
+                                    Modifier.align(Alignment.Center).size(18.dp), tint = Color.White,
+                                )
+                            }
                             if (clip.locked) LockBadge(Modifier.align(Alignment.TopCenter))
                             if (chosen && editor.quickMenu) QuickMenu(editor, position) { onAdd(null, index) }
                             Box(Modifier.fillMaxSize().border(2.dp, if (chosen) SelectedColor else Color.Transparent))

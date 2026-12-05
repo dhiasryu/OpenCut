@@ -13,8 +13,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.text
-import id.iasryu.editor.domain.Track
-import id.iasryu.editor.domain.textsInDrawOrder
+import id.iasryu.editor.domain.visibleTexts
 import kotlin.math.max
 
 /** Batas ukuran teks, sama untuk penggeser dan cubitan. */
@@ -31,8 +30,7 @@ internal fun Modifier.textGestures(
 ) = pointerInput(editor) {
     val minTouch = 48.dp.toPx()
 
-    fun hit(point: Offset): TextItem? = editor.project.takeUnless { Track.TEXT in it.hidden }
-        ?.textsInDrawOrder().orEmpty().lastOrNull { item ->
+    fun hit(point: Offset): TextItem? = editor.project.visibleTexts().lastOrNull { item ->
         val measured = sizes[item.id] ?: return@lastOrNull false
         if (!item.visibleAt(position())) return@lastOrNull false
         // teks kecil tetap punya area sentuh yang cukup

@@ -23,6 +23,8 @@ data class Clip(
     val mime: String = "",
     /** Terkunci: tidak bisa diubah, dipindah, atau dihapus sampai dibuka. */
     val locked: Boolean = false,
+    /** Disembunyikan: tanpa gambar dan suara, tetapi tetap menempati waktunya. */
+    val hidden: Boolean = false,
 ) {
     val lengthMs get() = endMs - startMs
 

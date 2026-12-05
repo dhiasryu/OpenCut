@@ -27,7 +27,7 @@ object ProjectCodec {
                     .put("startMs", c.startMs).put("endMs", c.endMs)
                     .put("volume", c.volume.toDouble()).put("crop", c.crop)
                     .put("intro", c.intro.name).put("outro", c.outro.name)
-                    .put("isImage", c.isImage).put("mime", c.mime).put("locked", c.locked)
+                    .put("isImage", c.isImage).put("mime", c.mime).put("locked", c.locked).put("hidden", c.hidden)
             )
         }
         val json = JSONObject()
@@ -40,7 +40,7 @@ object ProjectCodec {
                     .put("id", t.id).put("content", t.content)
                     .put("startMs", t.startMs).put("endMs", t.endMs)
                     .put("color", t.color).put("size", t.size.toDouble())
-                    .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked)
+                    .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked).put("hidden", t.hidden)
             )
         }
         json.put("texts", texts)
@@ -50,7 +50,7 @@ object ProjectCodec {
                 JSONObject()
                     .put("id", a.id).put("uri", a.uri).put("sourceMs", a.sourceMs)
                     .put("startMs", a.startMs).put("endMs", a.endMs).put("offsetMs", a.offsetMs)
-                    .put("volume", a.volume.toDouble()).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut).put("lane", a.lane).put("locked", a.locked)
+                    .put("volume", a.volume.toDouble()).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut).put("lane", a.lane).put("locked", a.locked).put("hidden", a.hidden)
             )
         }
         json.put("audios", audios)
@@ -75,6 +75,7 @@ object ProjectCodec {
                 isImage = c.optBoolean("isImage"),
                 mime = c.optString("mime"),
                 locked = c.optBoolean("locked"),
+                hidden = c.optBoolean("hidden"),
             )
         }
         val ratio = AspectRatio.entries.firstOrNull { it.name == json.optString("ratio") } ?: AspectRatio.PORTRAIT
@@ -112,6 +113,7 @@ object ProjectCodec {
                 y = t.optDouble("y", 0.5).toFloat(),
                 lane = t.optInt("lane"),
                 locked = t.optBoolean("locked"),
+                hidden = t.optBoolean("hidden"),
             )
         }
     }
@@ -139,7 +141,7 @@ object ProjectCodec {
                 startMs = a.getLong("startMs"), endMs = a.getLong("endMs"), offsetMs = a.optLong("offsetMs"),
                 volume = a.optDouble("volume", 0.8).toFloat(),
                 fadeIn = a.optBoolean("fadeIn"), fadeOut = a.optBoolean("fadeOut"),
-                lane = a.optInt("lane"), locked = a.optBoolean("locked"),
+                lane = a.optInt("lane"), locked = a.optBoolean("locked"), hidden = a.optBoolean("hidden"),
             )
         }
     }
