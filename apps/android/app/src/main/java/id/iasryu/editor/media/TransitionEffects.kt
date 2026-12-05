@@ -33,3 +33,9 @@ fun transitionEffects(intro: Transition, outro: Transition, offsetMs: Long, tota
     }
     return listOf(move, fade)
 }
+
+/** Gambar video disembunyikan; teks yang digambar setelahnya tetap tampil. */
+@OptIn(UnstableApi::class)
+fun blackPicture(): Effect = RgbMatrix { _, _ ->
+    floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f)
+}

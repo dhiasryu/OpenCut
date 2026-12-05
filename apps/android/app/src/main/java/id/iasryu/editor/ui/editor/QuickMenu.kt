@@ -43,7 +43,7 @@ private object AboveAnchor : PopupPositionProvider {
 
 /** Menu alternatif saat item ditahan: hanya aksi yang paling sering dipakai. */
 @Composable
-internal fun QuickMenu(editor: EditorViewModel, position: () -> Long) {
+internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace: () -> Unit) {
     Popup(AboveAnchor, onDismissRequest = { editor.closeQuickMenu() }, properties = PopupProperties(focusable = true)) {
         Surface(color = Color(0xFF3A3A42), shape = RoundedCornerShape(10.dp), shadowElevation = 6.dp) {
             Row(Modifier.padding(horizontal = 4.dp)) {
@@ -55,7 +55,8 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long) {
                     Selection.AUDIO -> editor.selectedAudio?.let { project.canSplitAudio(it, position()) } == true
                     Selection.NONE -> false
                 }
-                val canDelete = editor.selection != Selection.CLIP || project.clips.size > 1
+                val locked = editor.selectionLocked
+                val canDelete = !locked && (editor.selection != Selection.CLIP || project.clips.size > 1)
                 Action("Split", R.drawable.ic_split, canSplit) {
                     when (editor.selection) {
                         Selection.CLIP -> editor.split(position())
@@ -63,6 +64,19 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long) {
                         Selection.AUDIO -> editor.splitAudio(position())
                         Selection.NONE -> Unit
                     }
+                    editor.closeQuickMenu()
+                }
+                val isText = editor.selection == Selection.TEXT
+                Action(if (isText) "Edit" else "Ganti", if (isText) R.drawable.ic_text else R.drawable.ic_replace, !locked) {
+                    if (isText) {
+                        editor.editText()
+                    } else {
+                        editor.closeQuickMenu()
+                        onReplace()
+                    }
+                }
+                Action(if (locked) "Buka" else "Kunci", R.drawable.ic_lock, true) {
+                    editor.toggleLock()
                     editor.closeQuickMenu()
                 }
                 Action("Duplikat", R.drawable.ic_plus, true) {
@@ -92,7 +106,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long) {
 private fun Action(label: String, icon: Int, enabled: Boolean, onClick: () -> Unit) {
     val color = if (enabled) Color.White else Color(0xFF7A7A82)
     Column(
-        Modifier.clickable(enabled = enabled, onClick = onClick).width(60.dp).padding(vertical = 6.dp),
+        Modifier.clickable(enabled = enabled, onClick = onClick).width(56.dp).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = color)

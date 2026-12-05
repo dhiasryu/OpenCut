@@ -60,6 +60,8 @@ Nomor 1, 5, dan 6 selesai di 0.14.0 (belum diuji di perangkat).
 Magnet detik juga berlaku pada pegangan dan geseran klip, teks, audio sejak 0.14.1.
 Nomor 4 untuk teks selesai di 0.15.0 (belum diuji di perangkat); video/foto belum.
 Perbaikan kecil tertunda: penggaris waktu memantul/tertinggal saat timeline digeser (kosmetik); sebaiknya mengikuti guliran langsung.
+0.16.0 (belum diuji di perangkat): thumbnail berukuran tetap, area per jenis berwarna tipis dan bisa digulir tegak, kolom ikon tambah + mata di kiri, geser item antar baris (baris atas tampil di depan), kunci, ganti klip/audio, tombol + di awal/sambungan/akhir.
+Berikutnya: lapisan foto (area baru di timeline, X/Y/Z, ukuran, transparansi).
 Undo/redo selesai di 0.12.0 (riwayat 50 langkah, tidak disimpan setelah proyek ditutup).
 
 ## Build dan uji

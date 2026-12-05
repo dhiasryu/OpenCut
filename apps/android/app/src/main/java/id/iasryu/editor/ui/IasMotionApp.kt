@@ -55,8 +55,8 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
                 BackHandler { editor.open(Screen.HOME) }
                 EditorScreen(
                     editor,
-                    onAdd = {
-                        editor.openGallery(newProject = false)
+                    onAdd = { insert, replace ->
+                        editor.openGallery(newProject = false, insert = insert, replace = replace)
                     },
                     onPickAudio = { positionMs, replaces ->
                         editor.prepareAudioPick(positionMs, replaces)

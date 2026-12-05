@@ -23,6 +23,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.History
+import id.iasryu.editor.domain.Track
+import id.iasryu.editor.domain.audio
+import id.iasryu.editor.domain.insert
+import id.iasryu.editor.domain.replaceClip
+import id.iasryu.editor.domain.setAudioLane
+import id.iasryu.editor.domain.setBoundary
+import id.iasryu.editor.domain.setTextLane
+import id.iasryu.editor.domain.toggleAudioLock
+import id.iasryu.editor.domain.toggleClipLock
+import id.iasryu.editor.domain.toggleHidden
+import id.iasryu.editor.domain.toggleTextLock
 import id.iasryu.editor.domain.addAudio
 import id.iasryu.editor.domain.duplicateAudio
 import id.iasryu.editor.domain.moveAudio
@@ -209,7 +220,13 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var picksNewProject = true
         private set
 
-    fun openGallery(newProject: Boolean) {
+    // tujuan klip dari galeri: disisipkan di insertAt, atau menggantikan replaceAt
+    private var insertAt: Int? = null
+    private var replaceAt: Int? = null
+
+    fun openGallery(newProject: Boolean, insert: Int? = null, replace: Int? = null) {
+        insertAt = insert
+        replaceAt = replace
         picksNewProject = newProject
         message = ""
         open(Screen.GALLERY)
@@ -285,6 +302,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun removeAudio() {
         val id = selectedAudio ?: return
+        if (project.audio(id)?.locked == true) return
         clearSelection()
         project = project.removeAudio(id)
     }
@@ -293,7 +311,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun syncAudio(positionMs: Long) {
         val volume = project.clips.getOrNull(player.currentMediaItemIndex)?.volume ?: 1f
         if (player.volume != volume) player.volume = volume
-        audioPreview.sync(project.audios, positionMs, project.totalMs, player.isPlaying)
+        val audios = if (Track.AUDIO in project.hidden) emptyList() else project.audios
+        audioPreview.sync(audios, positionMs, project.totalMs, player.isPlaying)
     }
 
     fun addVideos(uris: List<Uri>, newProject: Boolean) {
@@ -315,7 +334,15 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 lastSaved = Project()
             }
             val base = if (newProject) Project() else project
-            reload(base.append(added))
+            val replace = replaceAt
+            val insert = insertAt
+            reload(
+                when {
+                    !newProject && replace != null -> base.replaceClip(replace, added.first())
+                    !newProject && insert != null -> base.insert(insert, added)
+                    else -> base.append(added)
+                }
+            )
             if (newProject) history = History(content())
             screen = Screen.EDITOR
         }
@@ -331,6 +358,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun duplicateClip() = reload(project.duplicateSelected())
     fun moveSelected(step: Int) = reload(project.moveSelected(step))
     fun removeSelected() {
+        if (project.clips.getOrNull(project.selectedIndex)?.locked == true) return
         clearSelection()
         reload(project.removeSelected())
     }
@@ -406,6 +434,40 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun closeQuickMenu() { quickMenu = false }
 
+    val selectionLocked: Boolean
+        get() = when (selection) {
+            Selection.CLIP -> project.clips.getOrNull(project.selectedIndex)?.locked == true
+            Selection.TEXT -> project.text(selectedText)?.locked == true
+            Selection.AUDIO -> project.audio(selectedAudio)?.locked == true
+            Selection.NONE -> false
+        }
+
+    fun toggleLock() {
+        when (selection) {
+            Selection.CLIP -> project = project.toggleClipLock()
+            Selection.TEXT -> selectedText?.let { project = project.toggleTextLock(it) }
+            Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioLock(it) }
+            Selection.NONE -> Unit
+        }
+    }
+
+    /** Membuka panel pengubah isi untuk teks terpilih. */
+    fun editText() {
+        closeQuickMenu()
+        tool = Tool.TEXT_EDIT
+    }
+
+    fun toggleHidden(track: Track) { project = project.toggleHidden(track) }
+    fun setTextLane(id: Long, lane: Int) { project = project.setTextLane(id, lane) }
+    fun setAudioLane(id: Long, lane: Int) { project = project.setAudioLane(id, lane) }
+
+    fun setBoundary(boundary: Int, value: Transition) {
+        project = project.setBoundary(boundary, value)
+        // putar sedikit sebelum sambungan agar efeknya terlihat
+        seek((project.offsetOf(boundary) - 900).coerceAtLeast(0L))
+        player.play()
+    }
+
     fun clearSelection() {
         quickMenu = false
         selection = Selection.NONE
@@ -463,6 +525,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun removeText() {
         val id = selectedText ?: return
+        if (project.text(id)?.locked == true) return
         clearSelection()
         project = project.removeText(id)
     }

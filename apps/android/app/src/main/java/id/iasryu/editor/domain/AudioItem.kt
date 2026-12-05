@@ -18,6 +18,8 @@ data class AudioItem(
     val volume: Float = 0.8f,
     val fadeIn: Boolean = false,
     val fadeOut: Boolean = false,
+    override val lane: Int = 0,
+    val locked: Boolean = false,
 ) : Timed {
     /** Akhir yang benar-benar terdengar pada video sepanjang videoMs. */
     fun endIn(videoMs: Long) = minOf(endMs, videoMs).coerceAtLeast(startMs)
@@ -45,9 +47,9 @@ fun Project.addAudio(uri: String, sourceMs: Long, positionMs: Long): Project {
 }
 
 fun Project.updateAudio(id: Long, change: (AudioItem) -> AudioItem) =
-    copy(audios = audios.map { if (it.id == id) change(it) else it })
+    copy(audios = audios.map { if (it.id == id && !it.locked) change(it) else it })
 
-fun Project.removeAudio(id: Long) = copy(audios = audios.filterNot { it.id == id })
+fun Project.removeAudio(id: Long) = copy(audios = audios.filterNot { it.id == id && !it.locked })
 
 /** Mengganti berkas; posisi dan pengaturan tetap. */
 fun Project.replaceAudio(id: Long, uri: String, sourceMs: Long) = updateAudio(id) {
@@ -86,6 +88,7 @@ fun Project.setAudioOffset(id: Long, offsetMs: Long) = updateAudio(id) {
 
 fun Project.canSplitAudio(id: Long, positionMs: Long): Boolean {
     val item = audio(id) ?: return false
+    if (item.locked) return false
     return positionMs - item.startMs >= MIN_CLIP_MS && item.endIn(totalMs) - positionMs >= MIN_CLIP_MS
 }
 
@@ -109,5 +112,5 @@ fun Project.duplicateAudio(id: Long): Project {
     val length = item.endMs - item.startMs
     val after = item.endIn(totalMs)
     val start = if (after <= latestStart()) after else item.startMs
-    return copy(audios = audios + item.copy(id = nextAudioId(), startMs = start, endMs = start + length))
+    return copy(audios = audios + item.copy(id = nextAudioId(), startMs = start, endMs = start + length, locked = false))
 }

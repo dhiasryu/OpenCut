@@ -1,0 +1,123 @@
+package id.iasryu.editor.domain
+
+/*
+ * Susunan baris, kunci, visibilitas, serta sisip/ganti klip.
+ */
+
+/** Item yang menempati rentang waktu pada timeline. */
+interface Timed {
+    val id: Long
+    val startMs: Long
+    val endMs: Long
+    /** Baris yang diinginkan; 0 paling atas. */
+    val lane: Int get() = 0
+}
+
+/** Jenis area pada timeline. */
+enum class Track { AUDIO, TEXT, VIDEO }
+
+/**
+ * Menentukan baris tiap item: sedekat mungkin dengan baris yang diinginkan tanpa saling menutupi.
+ * Item priority ditempatkan lebih dulu. Baris kosong dirapatkan.
+ */
+fun lanesOf(items: List<Timed>, priority: Long? = null): Map<Long, Int> {
+    val placed = mutableMapOf<Int, MutableList<Timed>>()
+    val result = mutableMapOf<Long, Int>()
+    items.sortedWith(compareBy<Timed>({ it.id != priority }, { it.lane }, { it.startMs }, { it.id })).forEach { item ->
+        var lane = item.lane
+        while (placed[lane].orEmpty().any { it.startMs < item.endMs && item.startMs < it.endMs }) lane++
+        placed.getOrPut(lane) { mutableListOf() }.add(item)
+        result[item.id] = lane
+    }
+    val used = result.values.distinct().sorted()
+    return result.mapValues { used.indexOf(it.value) }
+}
+
+private class Spot(
+    override val id: Long,
+    override val startMs: Long,
+    override val endMs: Long,
+    override val lane: Int,
+) : Timed
+
+/** Memindahkan item ke baris target; item yang tertimpa bertukar ke baris asalnya. */
+fun placeInLane(items: List<Timed>, id: Long, target: Int): Map<Long, Int> {
+    val now = lanesOf(items)
+    val moving = items.firstOrNull { it.id == id } ?: return now
+    val from = now.getValue(id)
+    val wanted = target.coerceAtLeast(0)
+    val spots = items.map {
+        val lane = when {
+            it.id == id -> wanted
+            now.getValue(it.id) == wanted && it.startMs < moving.endMs && moving.startMs < it.endMs -> from
+            else -> now.getValue(it.id)
+        }
+        Spot(it.id, it.startMs, it.endMs, lane)
+    }
+    return lanesOf(spots, id)
+}
+
+fun Project.setTextLane(id: Long, lane: Int): Project {
+    if (text(id)?.locked != false) return this
+    val lanes = placeInLane(texts, id, lane)
+    return copy(texts = texts.map { it.copy(lane = lanes.getValue(it.id)) })
+}
+
+fun Project.setAudioLane(id: Long, lane: Int): Project {
+    if (audio(id)?.locked != false) return this
+    // yang dibandingkan adalah rentang yang tampil, yaitu sampai akhir video
+    val lanes = placeInLane(audios.map { Spot(it.id, it.startMs, it.endIn(totalMs), it.lane) }, id, lane)
+    return copy(audios = audios.map { it.copy(lane = lanes.getValue(it.id)) })
+}
+
+/** Urutan menggambar teks: baris paling atas di timeline tampil paling depan. */
+fun Project.textsInDrawOrder(): List<TextItem> {
+    val lanes = lanesOf(texts)
+    return texts.sortedByDescending { lanes.getValue(it.id) }
+}
+
+fun Project.toggleTextLock(id: Long) =
+    copy(texts = texts.map { if (it.id == id) it.copy(locked = !it.locked) else it })
+
+fun Project.toggleAudioLock(id: Long) =
+    copy(audios = audios.map { if (it.id == id) it.copy(locked = !it.locked) else it })
+
+fun Project.toggleClipLock() = copy(
+    clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(locked = !clip.locked) else clip }
+)
+
+fun Project.toggleHidden(track: Track) =
+    copy(hidden = if (track in hidden) hidden - track else hidden + track)
+
+/** Menyisipkan klip sebelum posisi index. */
+fun Project.insert(index: Int, added: List<Clip>): Project {
+    val at = index.coerceIn(0, clips.size)
+    return copy(clips = clips.take(at) + added + clips.drop(at), selected = at)
+}
+
+/** Mengganti sumber klip; pengaturan dan sebisanya lama klip dipertahankan. */
+fun Project.replaceClip(index: Int, source: Clip): Project {
+    val old = clips.getOrNull(index) ?: return this
+    if (old.locked) return this
+    val length = minOf(old.lengthMs, source.sourceMs)
+    val next = source.copy(
+        startMs = 0L, endMs = length,
+        volume = old.volume, crop = old.crop, intro = old.intro, outro = old.outro,
+    )
+    return copy(clips = clips.mapIndexed { i, clip -> if (i == index) next else clip }).keepItemsReachable()
+}
+
+/**
+ * Efek pada sambungan sebelum klip boundary (0 = awal video, clips.size = akhir).
+ * Di tengah, efek diterapkan sebagai keluar klip kiri dan masuk klip kanan.
+ */
+fun Project.setBoundary(boundary: Int, value: Transition) = copy(
+    clips = clips.mapIndexed { i, clip ->
+        when {
+            clip.locked -> clip
+            i == boundary - 1 -> clip.copy(outro = value)
+            i == boundary -> clip.copy(intro = value)
+            else -> clip
+        }
+    }
+)

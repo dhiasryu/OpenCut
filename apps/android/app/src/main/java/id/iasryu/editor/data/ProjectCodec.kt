@@ -6,6 +6,7 @@ import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.Track
 import id.iasryu.editor.domain.Transition
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,7 +15,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 3
+    private const val VERSION = 4
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -26,7 +27,7 @@ object ProjectCodec {
                     .put("startMs", c.startMs).put("endMs", c.endMs)
                     .put("volume", c.volume.toDouble()).put("crop", c.crop)
                     .put("intro", c.intro.name).put("outro", c.outro.name)
-                    .put("isImage", c.isImage).put("mime", c.mime)
+                    .put("isImage", c.isImage).put("mime", c.mime).put("locked", c.locked)
             )
         }
         val json = JSONObject()
@@ -39,7 +40,7 @@ object ProjectCodec {
                     .put("id", t.id).put("content", t.content)
                     .put("startMs", t.startMs).put("endMs", t.endMs)
                     .put("color", t.color).put("size", t.size.toDouble())
-                    .put("x", t.x.toDouble()).put("y", t.y.toDouble())
+                    .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked)
             )
         }
         json.put("texts", texts)
@@ -49,10 +50,11 @@ object ProjectCodec {
                 JSONObject()
                     .put("id", a.id).put("uri", a.uri).put("sourceMs", a.sourceMs)
                     .put("startMs", a.startMs).put("endMs", a.endMs).put("offsetMs", a.offsetMs)
-                    .put("volume", a.volume.toDouble()).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut)
+                    .put("volume", a.volume.toDouble()).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut).put("lane", a.lane).put("locked", a.locked)
             )
         }
         json.put("audios", audios)
+        json.put("hidden", JSONArray(p.hidden.map { it.name }))
         return json.toString()
     }
 
@@ -72,6 +74,7 @@ object ProjectCodec {
                 outro = transition(c.optString("outro")),
                 isImage = c.optBoolean("isImage"),
                 mime = c.optString("mime"),
+                locked = c.optBoolean("locked"),
             )
         }
         val ratio = AspectRatio.entries.firstOrNull { it.name == json.optString("ratio") } ?: AspectRatio.PORTRAIT
@@ -79,7 +82,7 @@ object ProjectCodec {
             json.getString("id"),
             json.optString("name", "Proyek"),
             json.optLong("updatedAt"),
-            Project(clips = clips, ratio = ratio, texts = texts(json, array, clips), audios = audios(json)),
+            Project(clips = clips, ratio = ratio, texts = texts(json, array, clips), audios = audios(json), hidden = hidden(json)),
         )
     }
 
@@ -107,6 +110,8 @@ object ProjectCodec {
                 size = t.optDouble("size", 1.0).toFloat(),
                 x = t.optDouble("x", 0.5).toFloat(),
                 y = t.optDouble("y", 0.5).toFloat(),
+                lane = t.optInt("lane"),
+                locked = t.optBoolean("locked"),
             )
         }
     }
@@ -134,8 +139,15 @@ object ProjectCodec {
                 startMs = a.getLong("startMs"), endMs = a.getLong("endMs"), offsetMs = a.optLong("offsetMs"),
                 volume = a.optDouble("volume", 0.8).toFloat(),
                 fadeIn = a.optBoolean("fadeIn"), fadeOut = a.optBoolean("fadeOut"),
+                lane = a.optInt("lane"), locked = a.optBoolean("locked"),
             )
         }
+    }
+
+    private fun hidden(json: JSONObject): Set<Track> {
+        val array = json.optJSONArray("hidden") ?: return emptySet()
+        val names = (0 until array.length()).map { array.optString(it) }
+        return Track.entries.filter { it.name in names }.toSet()
     }
 
     private fun transition(name: String) = Transition.entries.firstOrNull { it.name == name } ?: Transition.NONE

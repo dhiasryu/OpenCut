@@ -8,13 +8,6 @@ package id.iasryu.editor.domain
 const val TEXT_DEFAULT_MS = 3000L
 const val TEXT_WHITE = 0xFFFFFFFF.toInt()
 
-/** Item yang menempati rentang waktu pada timeline. */
-interface Timed {
-    val id: Long
-    val startMs: Long
-    val endMs: Long
-}
-
 data class TextItem(
     override val id: Long,
     val content: String,
@@ -26,6 +19,8 @@ data class TextItem(
     /** Titik tengah teks, 0..1 dari kiri dan dari atas. */
     val x: Float = 0.5f,
     val y: Float = 0.5f,
+    override val lane: Int = 0,
+    val locked: Boolean = false,
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
@@ -43,9 +38,9 @@ fun Project.addText(positionMs: Long, content: String): Project {
 }
 
 fun Project.updateText(id: Long, change: (TextItem) -> TextItem) =
-    copy(texts = texts.map { if (it.id == id) change(it) else it })
+    copy(texts = texts.map { if (it.id == id && !it.locked) change(it) else it })
 
-fun Project.removeText(id: Long) = copy(texts = texts.filterNot { it.id == id })
+fun Project.removeText(id: Long) = copy(texts = texts.filterNot { it.id == id && !it.locked })
 
 /** Menggeser teks tanpa mengubah lamanya. */
 fun Project.moveText(id: Long, startMs: Long) = updateText(id) {
@@ -66,6 +61,7 @@ fun Project.setTextEnd(id: Long, endMs: Long) = updateText(id) {
 
 fun Project.canSplitText(id: Long, positionMs: Long): Boolean {
     val item = text(id) ?: return false
+    if (item.locked) return false
     return positionMs - item.startMs >= MIN_CLIP_MS && item.endMs - positionMs >= MIN_CLIP_MS
 }
 
@@ -79,7 +75,7 @@ fun Project.splitText(id: Long, positionMs: Long): Project {
 /** Salinan diletakkan sedikit di bawah aslinya agar terlihat. Id salinan = id terbesar. */
 fun Project.duplicateText(id: Long): Project {
     val item = text(id) ?: return this
-    return copy(texts = texts + item.copy(id = nextTextId(), y = (item.y + 0.1f).coerceAtMost(1f)))
+    return copy(texts = texts + item.copy(id = nextTextId(), y = (item.y + 0.1f).coerceAtMost(1f), locked = false))
 }
 
 /** Teks dan audio yang tertinggal di luar video setelah klip diperpendek ditarik kembali agar terjangkau. */
@@ -95,19 +91,4 @@ fun Project.keepItemsReachable(): Project {
             else it.copy(startMs = latest, endMs = latest + (it.endMs - it.startMs))
         },
     )
-}
-
-/** Membagi item ke baris-baris timeline agar yang waktunya bertumpuk tidak saling menutupi. */
-fun lanesOf(items: List<Timed>): Map<Long, Int> {
-    val ends = mutableListOf<Long>()
-    return items.sortedWith(compareBy<Timed>({ it.startMs }, { it.id })).associate { item ->
-        var lane = ends.indexOfFirst { it <= item.startMs }
-        if (lane < 0) {
-            ends.add(item.endMs)
-            lane = ends.lastIndex
-        } else {
-            ends[lane] = item.endMs
-        }
-        item.id to lane
-    }
 }

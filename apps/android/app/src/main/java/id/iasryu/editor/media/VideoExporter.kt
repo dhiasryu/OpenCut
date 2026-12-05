@@ -34,6 +34,7 @@ data class ExportSettings(
     val audios: List<AudioItem>,
     val totalMs: Long,
     val texts: List<TextItem> = emptyList(),
+    val hidePicture: Boolean = false,
 )
 
 /** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
@@ -143,6 +144,7 @@ fun exportVideo(
             FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat()),
         )
         list += transitionEffects(clip.intro, clip.outro, 0L, clip.lengthMs)
+        if (s.hidePicture) list += blackPicture()
         list += textEffects(s.texts, offset, clip.lengthMs, minOf(s.width, s.height))
         return list
     }

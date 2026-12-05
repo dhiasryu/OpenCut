@@ -27,7 +27,8 @@ import id.iasryu.editor.media.cachedPreview
 import id.iasryu.editor.media.loadPreview
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.frameLook
-import id.iasryu.editor.domain.Project
+import id.iasryu.editor.domain.Track
+import id.iasryu.editor.domain.textsInDrawOrder
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -88,8 +89,9 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Mo
                 }
             }
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
+            if (Track.VIDEO in project.hidden) Box(Modifier.fillMaxSize().background(Color.Black))
             TextLayer(
-                project.texts, position, minOf(maxWidth, maxHeight),
+                if (Track.TEXT in project.hidden) emptyList() else project.textsInDrawOrder(), position, minOf(maxWidth, maxHeight),
                 selected = editor.selectedText.takeIf { editor.selection == Selection.TEXT },
                 sizes = textSizes,
             )

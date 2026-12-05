@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.util.UnstableApi
 import id.iasryu.editor.domain.Project
+import id.iasryu.editor.domain.Track
+import id.iasryu.editor.domain.textsInDrawOrder
 import id.iasryu.editor.media.ExportJob
 import id.iasryu.editor.media.ExportSettings
 import id.iasryu.editor.media.exportVideo
@@ -31,7 +33,11 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
         val settings = ExportSettings(
             (project.ratio.width * unit).roundToInt() / 2 * 2,
             (project.ratio.height * unit).roundToInt() / 2 * 2,
-            fps, bitrate, project.audios, project.totalMs, project.texts,
+            fps, bitrate,
+            if (Track.AUDIO in project.hidden) emptyList() else project.audios,
+            project.totalMs,
+            if (Track.TEXT in project.hidden) emptyList() else project.textsInDrawOrder(),
+            hidePicture = Track.VIDEO in project.hidden,
         )
         status = "Mengekspor..."
         running = true

@@ -21,6 +21,8 @@ data class Clip(
     val outro: Transition = Transition.NONE,
     val isImage: Boolean = false,
     val mime: String = "",
+    /** Terkunci: tidak bisa diubah, dipindah, atau dihapus sampai dibuka. */
+    val locked: Boolean = false,
 ) {
     val lengthMs get() = endMs - startMs
 
@@ -52,6 +54,7 @@ data class Project(
     val ratio: AspectRatio = AspectRatio.PORTRAIT,
     val texts: List<TextItem> = emptyList(),
     val audios: List<AudioItem> = emptyList(),
+    val hidden: Set<Track> = emptySet(),
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }
     val selectedIndex get() = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
@@ -74,6 +77,7 @@ data class Project(
     fun canSplit(positionMs: Long): Boolean {
         if (clips.isEmpty()) return false
         val (at, inside) = locate(positionMs)
+        if (clips[at].locked) return false
         return inside >= MIN_CLIP_MS && clips[at].lengthMs - inside >= MIN_CLIP_MS
     }
 
@@ -91,21 +95,21 @@ data class Project(
 
     fun updateSelected(change: (Clip) -> Clip): Project {
         if (clips.isEmpty()) return this
-        return copy(clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) change(clip) else clip })
+        return copy(clips = clips.mapIndexed { i, clip -> if (i == selectedIndex && !clip.locked) change(clip) else clip })
     }
 
     /** Pengaturan dari menu umum berlaku ke semua klip. */
-    fun updateAll(change: (Clip) -> Clip) = copy(clips = clips.map(change))
+    fun updateAll(change: (Clip) -> Clip) = copy(clips = clips.map { if (it.locked) it else change(it) })
 
     fun duplicateSelected(): Project {
         val clip = clips.getOrNull(selectedIndex) ?: return this
         val list = clips.toMutableList()
-        list.add(selectedIndex + 1, clip)
+        list.add(selectedIndex + 1, clip.copy(locked = false))
         return copy(clips = list, selected = selectedIndex + 1)
     }
 
     fun removeSelected(): Project {
-        if (clips.size <= 1) return this
+        if (clips.size <= 1 || clips[selectedIndex].locked) return this
         val list = clips.filterIndexed { i, _ -> i != selectedIndex }
         return copy(clips = list, selected = selectedIndex.coerceAtMost(list.lastIndex)).keepItemsReachable()
     }
@@ -115,6 +119,7 @@ data class Project(
         val from = selectedIndex
         val to = from + step
         if (from !in clips.indices || to !in clips.indices) return this
+        if (clips[from].locked || clips[to].locked) return this
         val list = clips.toMutableList()
         list[from] = list[to].also { list[to] = list[from] }
         return copy(clips = list, selected = to)
@@ -122,6 +127,7 @@ data class Project(
 
     fun trim(index: Int, startMs: Long, endMs: Long): Project {
         val clip = clips.getOrNull(index) ?: return this
+        if (clip.locked) return this
         val start = startMs.coerceAtLeast(0L)
         val end = endMs.coerceAtMost(clip.sourceMs)
         if (end - start < MIN_CLIP_MS) return this

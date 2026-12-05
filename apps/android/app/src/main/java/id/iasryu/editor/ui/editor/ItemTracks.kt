@@ -1,14 +1,13 @@
 package id.iasryu.editor.ui.editor
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,77 +21,94 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import id.iasryu.editor.domain.Timed
 import id.iasryu.editor.domain.lanesOf
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 internal val LANE = 32.dp
-private val TextColor = Color(0xFF5A3F7A)
-private val AudioColor = Color(0xFF1F5C4A)
+internal val TextColor = Color(0xFF8A5CC2)
+internal val AudioColor = Color(0xFF2E9B7A)
+internal val VideoColor = Color(0xFF3D7BD9)
 
-/** Jumlah baris yang ditampilkan; selebihnya digulir tegak. */
-internal fun visibleRows(items: List<Timed>, cap: Int) = ((lanesOf(items).values.maxOrNull() ?: 0) + 1).coerceAtMost(cap)
+internal fun rowsOf(items: List<Timed>) = (lanesOf(items).values.maxOrNull() ?: 0) + 1
 
-private class Block(
+internal class Span(
     override val id: Long,
     override val startMs: Long,
     override val endMs: Long,
-    val label: String,
+    override val lane: Int,
+    val label: String = "",
+    val locked: Boolean = false,
 ) : Timed
 
 private class BlockActions(
     val select: (Long) -> Unit,
     val hold: (Long) -> Unit,
-    val menu: @Composable () -> Unit,
+    val menu: @Composable (Long) -> Unit,
     val move: (Long, Long) -> Unit,
+    val lane: (Long, Int) -> Unit,
     val start: (Long, Long) -> Unit,
     val end: (Long, Long) -> Unit,
 )
 
 @Composable
-internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp, cap: Int) {
-    val blocks = editor.project.texts.map { Block(it.id, it.startMs, it.endMs, it.content.ifBlank { "Teks" }) }
+internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
+    val blocks = editor.project.texts.map {
+        Span(it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked)
+    }
     Lanes(
-        blocks, width, cap, TextColor,
+        blocks, width, TextColor,
         chosen = editor.selectedText.takeIf { editor.selection == Selection.TEXT },
         BlockActions(
-            { editor.selectText(it, position()) }, editor::holdText,
-            { if (editor.quickMenu) QuickMenu(editor, position) },
-            editor::moveText, editor::setTextStart, editor::setTextEnd,
+            select = { editor.selectText(it, position()) },
+            hold = editor::holdText,
+            menu = { if (editor.quickMenu) QuickMenu(editor, position) {} },
+            move = editor::moveText,
+            lane = editor::setTextLane,
+            start = editor::setTextStart,
+            end = editor::setTextEnd,
         ),
     )
 }
 
 @Composable
-internal fun AudioTracks(editor: EditorViewModel, position: () -> Long, width: Dp, cap: Int) {
+internal fun AudioTracks(
+    editor: EditorViewModel,
+    position: () -> Long,
+    width: Dp,
+    onPickAudio: (Long, Long?) -> Unit,
+) {
     val total = editor.project.totalMs
     // bagian setelah akhir video tidak ditampilkan karena tidak terdengar
     val blocks = editor.project.audios.mapIndexed { i, it ->
-        Block(it.id, it.startMs, it.endIn(total), "Audio ${i + 1}")
+        Span(it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked)
     }
     Lanes(
-        blocks, width, cap, AudioColor,
+        blocks, width, AudioColor,
         chosen = editor.selectedAudio.takeIf { editor.selection == Selection.AUDIO },
         BlockActions(
-            editor::selectAudio, editor::holdAudio,
-            { if (editor.quickMenu) QuickMenu(editor, position) },
-            editor::moveAudio, editor::setAudioStart, editor::setAudioEnd,
+            select = editor::selectAudio,
+            hold = editor::holdAudio,
+            menu = { id -> if (editor.quickMenu) QuickMenu(editor, position) { onPickAudio(position(), id) } },
+            move = editor::moveAudio,
+            lane = editor::setAudioLane,
+            start = editor::setAudioStart,
+            end = editor::setAudioEnd,
         ),
     )
 }
 
-/** Baris-baris item. Item terpilih bisa digeser dan ditarik sisi kiri-kanannya. */
+/** Baris-baris item. Item terpilih bisa digeser ke segala arah dan ditarik sisi kiri-kanannya. */
 @Composable
-private fun Lanes(blocks: List<Block>, width: Dp, cap: Int, color: Color, chosen: Long?, actions: BlockActions) {
+private fun Lanes(blocks: List<Span>, width: Dp, color: Color, chosen: Long?, actions: BlockActions) {
     val lanes = lanesOf(blocks)
-    val count = (lanes.values.maxOrNull() ?: 0) + 1
-    Box(Modifier.width(width).height(LANE * visibleRows(blocks, cap)).verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth().height(LANE * count)) {
-            blocks.forEach { block ->
-                // satu induk untuk semua item agar geseran tidak terputus saat pindah baris
-                key(block.id) {
-                    ItemBlock(block, lanes.getValue(block.id), color, block.id == chosen, actions)
-                }
+    Box(Modifier.width(width).height(LANE * rowsOf(blocks))) {
+        blocks.forEach { block ->
+            // satu induk untuk semua item agar geseran tidak terputus saat pindah baris
+            key(block.id) {
+                ItemBlock(block, lanes.getValue(block.id), color, block.id == chosen, actions)
             }
         }
     }
@@ -100,30 +116,45 @@ private fun Lanes(blocks: List<Block>, width: Dp, cap: Int, color: Color, chosen
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, actions: BlockActions) {
+private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, actions: BlockActions) {
     val width = widthOf(block.endMs - block.startMs)
     val shape = RoundedCornerShape(4.dp)
     val magnet = rememberMagnet()
+    // geseran tegak ditampilkan dulu, baris baru diterapkan saat jari dilepas
+    var lift by remember { mutableFloatStateOf(0f) }
+    val laneHeight = with(LocalDensity.current) { LANE.toPx() }
+    val movable = chosen && !block.locked
     Box(
         Modifier
-            .offset(x = widthOf(block.startMs), y = LANE * lane)
+            .zIndex(if (chosen) 1f else 0f)
+            .offset(x = widthOf(block.startMs), y = LANE * lane + with(LocalDensity.current) { lift.toDp() })
             .width(width).height(LANE - 2.dp)
-            .clip(shape).background(color)
+            .clip(shape).background(color.copy(alpha = if (block.locked) 0.6f else 1f))
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
             .combinedClickable(onClick = { actions.select(block.id) }, onLongClick = { actions.hold(block.id) })
             .then(
-                if (chosen) Modifier.dragTime(block.id, { block.startMs }) { actions.move(block.id, magnet.snapMove(it, block.endMs - block.startMs)) }
-                else Modifier
+                if (movable) Modifier.dragBlock(
+                    block.id,
+                    from = { block.startMs },
+                    onTime = { actions.move(block.id, magnet.snapMove(it, block.endMs - block.startMs)) },
+                    onVertical = { lift = it },
+                    onDone = {
+                        val steps = (lift / laneHeight).roundToInt()
+                        if (steps != 0) actions.lane(block.id, lane + steps)
+                        lift = 0f
+                    },
+                ) else Modifier
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
             block.label,
-            Modifier.padding(horizontal = if (chosen) 18.dp else 6.dp),
+            Modifier.padding(horizontal = if (movable) 18.dp else 6.dp),
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (chosen) {
-            actions.menu()
+        if (block.locked) LockBadge(Modifier.align(Alignment.CenterEnd))
+        if (chosen) actions.menu(block.id)
+        if (movable) {
             val handle = min(16.dp, width / 3)
             Handle(handle, Alignment.CenterStart, Modifier.dragTime(block.id, { block.startMs }) {
                 actions.start(block.id, magnet.snap(it))
@@ -142,6 +173,43 @@ internal fun BoxScope.Handle(width: Dp, side: Alignment, drag: Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.width(2.dp).height(12.dp).background(Color.Black))
+    }
+}
+
+/** Geser item utuh: mendatar mengubah waktu, tegak mengubah baris. */
+@Composable
+private fun Modifier.dragBlock(
+    key: Any,
+    from: () -> Long,
+    onTime: (Long) -> Unit,
+    onVertical: (Float) -> Unit,
+    onDone: () -> Unit,
+): Modifier {
+    val pxPerMs = with(LocalDensity.current) { LocalSecond.current.toPx() } / 1000f
+    val start by rememberUpdatedState(from)
+    val time by rememberUpdatedState(onTime)
+    val vertical by rememberUpdatedState(onVertical)
+    val finish by rememberUpdatedState(onDone)
+    return pointerInput(key, pxPerMs) {
+        var origin = 0L
+        var movedX = 0f
+        var movedY = 0f
+        detectDragGestures(
+            onDragStart = {
+                origin = start()
+                movedX = 0f
+                movedY = 0f
+            },
+            onDragEnd = { finish() },
+            onDragCancel = { finish() },
+        ) { change, amount ->
+            change.consume()
+            // posisi lokal ikut bergeser bersama item, sehingga dihitung dari selisih tiap langkah
+            movedX += amount.x
+            movedY += amount.y
+            time(origin + (movedX / pxPerMs).roundToLong())
+            vertical(movedY)
+        }
     }
 }
 

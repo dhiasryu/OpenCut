@@ -46,6 +46,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 },
                 Modifier.weight(1f),
             )
+            if (editor.selectionLocked) Text("Terkunci", fontSize = 12.sp, color = Color.Gray)
             TextButton(onClick = onDone) { Text("✓") }
         }
         when (tool) {
