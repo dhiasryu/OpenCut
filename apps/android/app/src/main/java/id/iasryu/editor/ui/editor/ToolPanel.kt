@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.SettingGroup
 import id.iasryu.editor.domain.Transition
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -21,15 +22,21 @@ import id.iasryu.editor.domain.IMAGE_MAX_MS
 internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> Unit, onDone: () -> Unit) {
     val project = editor.project
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        val perClip = tool in listOf(Tool.FILL, Tool.TEXT, Tool.VOLUME, Tool.EFFECT)
+        val group = when (tool) {
+            Tool.FILL -> SettingGroup.FILL
+            Tool.TEXT -> SettingGroup.TEXT
+            Tool.VOLUME -> SettingGroup.VOLUME
+            Tool.EFFECT -> SettingGroup.EFFECT
+            else -> null
+        }
         val clip0 = project.clips.getOrNull(project.selectedIndex) ?: return@Column
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (perClip) "${tool.label}: klip ${project.selectedIndex + 1}" else tool.label,
+                if (group != null) "${tool.label}: klip ${project.selectedIndex + 1}" else tool.label,
                 Modifier.weight(1f),
             )
-            if (perClip && project.clips.size > 1) {
-                TextButton(onClick = { editor.applyToAll() }) { Text("Samakan semua") }
+            if (group != null && project.clips.size > 1) {
+                TextButton(onClick = { editor.applyToAll(group) }) { Text("Samakan ${tool.label.lowercase()}") }
             }
             TextButton(onClick = onDone) { Text("✓") }
         }

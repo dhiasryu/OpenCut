@@ -28,6 +28,8 @@ data class Clip(
 
 const val FADE_MS = 1500L
 
+enum class SettingGroup { FILL, TEXT, VOLUME, EFFECT }
+
 /** Musik latar. startMs adalah titik mulai di dalam berkas musik. */
 data class Music(
     val uri: String,
@@ -106,14 +108,16 @@ data class Project(
         return copy(clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) change(clip) else clip })
     }
 
-    /** Menyalin volume, bingkai, teks, dan efek klip terpilih ke semua klip. */
-    fun applySelectedToAll(): Project {
+    /** Menyalin satu kelompok pengaturan klip terpilih ke semua klip. */
+    fun applySelectedToAll(group: SettingGroup): Project {
         val source = clips.getOrNull(selectedIndex) ?: return this
         return copy(clips = clips.map {
-            it.copy(
-                volume = source.volume, crop = source.crop, text = source.text,
-                intro = source.intro, outro = source.outro,
-            )
+            when (group) {
+                SettingGroup.FILL -> it.copy(crop = source.crop)
+                SettingGroup.TEXT -> it.copy(text = source.text)
+                SettingGroup.VOLUME -> it.copy(volume = source.volume)
+                SettingGroup.EFFECT -> it.copy(intro = source.intro, outro = source.outro)
+            }
         })
     }
 

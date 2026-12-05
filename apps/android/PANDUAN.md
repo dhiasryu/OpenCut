@@ -42,7 +42,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
    - Tiap jenis punya toolbar dan pengaturan sendiri. Teks: ubah isi, huruf, ukuran, warna, gaya, animasi. Audio: volume, memudar, ganti, pisah, duplikat, hapus. Klip: potong, pisah, suara, bingkai, efek.
    - "Samakan semua" hanya menyalin pengaturan dari menu yang sedang dibuka (efek saja, teks saja, dan seterusnya).
    - Data: daftar teks dan daftar audio di Project; berkas proyek lama harus tetap terbaca.
-   - Urutan: (a) Samakan semua per menu, (b) model data dan teks bebas, (c) beberapa audio, (d) pegangan panjang klip.
+   - Urutan: (a) Samakan semua per menu [selesai], (b) model data dan teks bebas, (c) beberapa audio, (d) pegangan panjang klip.
 
 ## Build dan uji
 `gradle :app:testDebugUnitTest :app:assembleRelease` (Gradle 8.14.3, JDK 17).

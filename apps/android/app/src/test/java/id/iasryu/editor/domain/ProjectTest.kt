@@ -46,7 +46,13 @@ class ProjectTest {
         val result = project.copy(selected = 1).updateSelected { it.copy(text = "halo", volume = 0.5f) }
         assertEquals("", result.clips[0].text)
         assertEquals("halo", result.clips[1].text)
-        assertEquals(listOf("halo", "halo"), result.applySelectedToAll().clips.map { it.text })
+        val text = result.applySelectedToAll(SettingGroup.TEXT)
+        assertEquals(listOf("halo", "halo"), text.clips.map { it.text })
+        // hanya teks yang disalin, volume klip lain tetap
+        assertEquals(listOf(1f, 0.5f), text.clips.map { it.volume })
+        val volume = result.applySelectedToAll(SettingGroup.VOLUME)
+        assertEquals(listOf("", "halo"), volume.clips.map { it.text })
+        assertEquals(listOf(0.5f, 0.5f), volume.clips.map { it.volume })
     }
 
     @Test fun durasiFotoBisaDipanjangkan() {

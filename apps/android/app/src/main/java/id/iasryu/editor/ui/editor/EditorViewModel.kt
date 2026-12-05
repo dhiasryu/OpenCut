@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Music
 import id.iasryu.editor.domain.Project
+import id.iasryu.editor.domain.SettingGroup
 import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
@@ -38,7 +39,10 @@ enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
-    val player = ExoPlayer.Builder(application).build()
+    // klip berikutnya disiapkan lebih awal agar perpindahan tidak tersendat
+    val player = ExoPlayer.Builder(application).build().apply {
+        preloadConfiguration = ExoPlayer.PreloadConfiguration(5_000_000L)
+    }
     private val musicPlayer = ExoPlayer.Builder(application).build()
 
     var project by mutableStateOf(Project())
@@ -294,7 +298,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         player.play()
     }
 
-    fun applyToAll() { project = project.applySelectedToAll() }
+    fun applyToAll(group: SettingGroup) { project = project.applySelectedToAll(group) }
 
     /** Klip terpilih mengikuti klip yang sedang berada di garis putar. */
     fun follow(index: Int) {
