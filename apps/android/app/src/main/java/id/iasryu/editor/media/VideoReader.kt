@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
+import android.util.Size
+import id.iasryu.editor.domain.IMAGE_DEFAULT_MS
+import id.iasryu.editor.domain.IMAGE_MAX_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,6 +17,10 @@ import id.iasryu.editor.domain.MIN_CLIP_MS
 import id.iasryu.editor.domain.Music
 
 fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull { uri ->
+    val mime = context.contentResolver.getType(uri).orEmpty()
+    if (mime.startsWith("image/")) {
+        return@mapNotNull Clip(uri.toString(), IMAGE_MAX_MS, 0L, IMAGE_DEFAULT_MS, isImage = true, mime = mime)
+    }
     val retriever = MediaMetadataRetriever()
     try {
         retriever.setDataSource(context, uri)
@@ -25,6 +32,10 @@ fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull {
         retriever.release()
     }
 }
+
+/** Gambar ukuran kecil atau sedang; null bila berkas tidak bisa dibaca. */
+fun loadPicture(context: Context, uri: Uri, size: Int): Bitmap? =
+    runCatching { context.contentResolver.loadThumbnail(uri, Size(size, size), null) }.getOrNull()
 
 fun readMusic(context: Context, uri: Uri): Music? {
     val retriever = MediaMetadataRetriever()
@@ -52,6 +63,10 @@ suspend fun loadThumbnails(context: Context, clip: Clip): List<Bitmap> {
 }
 
 private fun readThumbnails(context: Context, clip: Clip): List<Bitmap> {
+    if (clip.isImage) {
+        val picture = loadPicture(context, Uri.parse(clip.uri), 96) ?: return emptyList()
+        return List((clip.lengthMs / 1000).toInt().coerceIn(1, 10)) { picture }
+    }
     val retriever = MediaMetadataRetriever()
     return try {
         retriever.setDataSource(context, Uri.parse(clip.uri))

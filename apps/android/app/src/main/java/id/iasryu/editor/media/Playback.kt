@@ -6,7 +6,14 @@ import androidx.media3.common.Player
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.Project
 
-fun Clip.toMediaItem(): MediaItem = MediaItem.Builder()
+fun Clip.toMediaItem(): MediaItem = if (isImage) {
+    // foto tidak punya durasi sendiri, jadi ditentukan di sini
+    MediaItem.Builder()
+        .setUri(Uri.parse(uri))
+        .setMimeType(mime)
+        .setImageDurationMs(lengthMs)
+        .build()
+} else MediaItem.Builder()
     .setUri(Uri.parse(uri))
     .setClippingConfiguration(
         MediaItem.ClippingConfiguration.Builder()

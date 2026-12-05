@@ -14,6 +14,7 @@ import id.iasryu.editor.domain.Transition
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import id.iasryu.editor.domain.MIN_CLIP_MS
+import id.iasryu.editor.domain.IMAGE_MAX_MS
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +37,17 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onPickMusic: () -> U
             Tool.TRIM -> {
                 val index = project.selectedIndex
                 val clip = project.clips[index]
+                if (clip.isImage) {
+                    var length by remember(clip) { mutableStateOf(clip.lengthMs.toFloat()) }
+                    Text("Durasi foto: %.1f detik".format(length / 1000f), fontSize = 12.sp)
+                    Slider(
+                        value = length,
+                        valueRange = MIN_CLIP_MS.toFloat()..IMAGE_MAX_MS.toFloat(),
+                        onValueChange = { length = it },
+                        onValueChangeFinished = { editor.trim(index, 0L, length.toLong()) },
+                    )
+                    return@Column
+                }
                 // nilai sementara, diterapkan saat jari dilepas
                 var range by remember(clip) {
                     mutableStateOf(clip.startMs.toFloat()..clip.endMs.toFloat())

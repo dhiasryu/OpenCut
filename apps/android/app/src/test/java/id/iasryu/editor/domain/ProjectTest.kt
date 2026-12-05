@@ -49,6 +49,12 @@ class ProjectTest {
         assertEquals(listOf("halo", "halo"), result.applySelectedToAll().clips.map { it.text })
     }
 
+    @Test fun durasiFotoBisaDipanjangkan() {
+        val photo = Clip("p", IMAGE_MAX_MS, 0, IMAGE_DEFAULT_MS, isImage = true)
+        val result = Project().append(listOf(photo)).trim(0, 0, 8000)
+        assertEquals(8000L, result.totalMs)
+    }
+
     @Test fun potongDibatasiPanjangSumber() {
         assertEquals(3000L, project.trim(0, 1000, 9000).clips[0].lengthMs)
         assertEquals(project, project.trim(0, 1000, 1200))

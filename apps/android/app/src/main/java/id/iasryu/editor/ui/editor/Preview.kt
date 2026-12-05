@@ -20,6 +20,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import android.view.LayoutInflater
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import id.iasryu.editor.media.loadPicture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.frameLook
 import id.iasryu.editor.domain.Project
@@ -57,6 +66,25 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
                     translationX = look.offsetX * size.width
                 },
             )
+            if (clip.isImage) {
+                val context = LocalContext.current
+                var picture by remember(clip.uri) { mutableStateOf<Bitmap?>(null) }
+                LaunchedEffect(clip.uri) {
+                    picture = withContext(Dispatchers.IO) { loadPicture(context, Uri.parse(clip.uri), 1080) }
+                }
+                picture?.let {
+                    Image(
+                        it.asImageBitmap(), null,
+                        Modifier.fillMaxSize().graphicsLayer {
+                            val now = look()
+                            scaleX = now.scale
+                            scaleY = now.scale
+                            translationX = now.offsetX * size.width
+                        }.background(Color.Black),
+                        contentScale = if (clip.crop) ContentScale.Crop else ContentScale.Fit,
+                    )
+                }
+            }
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
             if (clip.text.isNotBlank()) {
                 val size = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 18).toSp() }

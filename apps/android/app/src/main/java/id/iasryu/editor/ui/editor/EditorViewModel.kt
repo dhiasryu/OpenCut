@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-enum class Screen { HOME, EDITOR, EXPORT }
+enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -36,6 +36,18 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var message by mutableStateOf("")
         private set
+
+    /** true bila galeri dibuka untuk membuat proyek baru. */
+    var picksNewProject = true
+        private set
+
+    fun openGallery(newProject: Boolean) {
+        picksNewProject = newProject
+        message = ""
+        open(Screen.GALLERY)
+    }
+
+    fun closeGallery() = open(if (picksNewProject) Screen.HOME else Screen.EDITOR)
 
     fun open(target: Screen) {
         pause()
@@ -94,7 +106,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val added = withContext(Dispatchers.IO) { readClips(getApplication(), uris) }
             if (added.isEmpty()) {
-                message = "Video tidak bisa dibaca"
+                message = "Berkas tidak bisa dibaca"
                 return@launch
             }
             message = ""

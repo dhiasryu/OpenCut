@@ -156,12 +156,14 @@ fun exportVideo(
         onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
         // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
         // semua klip harus sama-sama punya atau tidak punya jalur suara
-        val silent = clips.all { it.volume == 0f } && s.music == null
+        val silent = clips.all { it.isImage || it.volume == 0f } && s.music == null
         val clip = clips[index]
         val volume = clip.volume
         val processors: List<AudioProcessor> =
             if (volume < 1f) listOf(GainProcessor { volume }) else emptyList()
-        val item = EditedMediaItem.Builder(clips[index].toMediaItem())
+        val builder = EditedMediaItem.Builder(clips[index].toMediaItem())
+        if (clip.isImage) builder.setFrameRate(s.fps)
+        val item = builder
             .setRemoveAudio(silent)
             .setEffects(Effects(processors, videoEffects(clip)))
             .build()

@@ -6,6 +6,8 @@ package id.iasryu.editor.domain
  */
 
 const val MIN_CLIP_MS = 500L
+const val IMAGE_DEFAULT_MS = 3000L
+const val IMAGE_MAX_MS = 30_000L
 
 /** Potongan dari satu video sumber, dalam milidetik. */
 data class Clip(
@@ -18,6 +20,8 @@ data class Clip(
     val text: String = "",
     val intro: Transition = Transition.NONE,
     val outro: Transition = Transition.NONE,
+    val isImage: Boolean = false,
+    val mime: String = "",
 ) {
     val lengthMs get() = endMs - startMs
 }

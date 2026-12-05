@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -20,27 +19,20 @@ import id.iasryu.editor.ui.editor.EditorScreen
 import id.iasryu.editor.ui.editor.EditorViewModel
 import id.iasryu.editor.ui.editor.Screen
 import id.iasryu.editor.ui.export.ExportScreen
+import id.iasryu.editor.ui.gallery.GalleryScreen
 import id.iasryu.editor.ui.home.HomeScreen
 
 @Composable
 fun IasMotionApp(editor: EditorViewModel = viewModel()) {
     PauseOnStop(editor)
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
-        editor.addVideos(it, newProject = true)
-    }
-    val appender = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) {
-        editor.addVideos(it, newProject = false)
-    }
     val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) editor.addMusic(uri)
     }
-    val videoOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when (editor.screen) {
             Screen.HOME -> Box {
-                HomeScreen { picker.launch(videoOnly) }
+                HomeScreen { editor.openGallery(newProject = true) }
                 Text(editor.message, Modifier.align(Alignment.BottomCenter).padding(24.dp))
             }
             Screen.EDITOR -> {
@@ -48,14 +40,20 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
                 EditorScreen(
                     editor,
                     onAdd = {
-                        editor.pause()
-                        appender.launch(videoOnly)
+                        editor.openGallery(newProject = false)
                     },
                     onPickMusic = {
                         editor.pause()
                         musicPicker.launch(arrayOf("audio/*"))
                     },
                 )
+            }
+            Screen.GALLERY -> {
+                BackHandler { editor.closeGallery() }
+                GalleryScreen(onClose = { editor.closeGallery() }) {
+                    editor.addVideos(it, editor.picksNewProject)
+                }
+                Text(editor.message, Modifier.align(Alignment.Center))
             }
             Screen.EXPORT -> ExportScreen(editor.project) { editor.open(Screen.EDITOR) }
         }

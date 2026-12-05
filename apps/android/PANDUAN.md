@@ -12,7 +12,7 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Target An
 ## Aturan
 - Tanpa FFmpeg atau pustaka besar pihak ketiga.
 - Tanpa SDK iklan/analitik dan tanpa izin INTERNET.
-- Pakai Photo Picker dan MediaStore (Scoped Storage).
+- Galeri memakai izin baca media; Photo Picker sebagai cadangan. Simpan lewat MediaStore (Scoped Storage).
 - Efek video memakai GLSL melalui `GlEffect`, bukan AGSL (butuh Android 13).
 - Frame video diolah di GPU, bukan disalin ke CPU.
 - Kunci tanda tangan tidak pernah dimasukkan ke repo.
@@ -32,9 +32,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 - Timeline: pegangan potong di tepi klip dan menu aksi klip (duplikat, hapus), undo/redo.
 
 ## Rencana berikutnya (urutan disarankan)
-1. Galeri di dalam aplikasi: tab Semua/Video/Foto, durasi, pilihan bernomor, bar pilihan + tombol Lanjut.
-   - Izin: READ_MEDIA_VIDEO/IMAGES (Android 13+, tangani akses sebagian di 14), READ_EXTERNAL_STORAGE (10-12). Photo Picker tetap jadi cadangan bila ditolak.
-   - Foto perlu dukungan klip gambar diam (durasi bisa diatur).
+1. Selesai: galeri di dalam aplikasi, klip foto, ikon aplikasi.
 2. Simpan banyak proyek: daftar di bawah tombol Video Baru, simpan otomatis, buka/duplikat/hapus. Tangani file sumber yang hilang.
 3. Teks dan musik di timeline: bisa digeser dan diubah panjangnya lewat pegangan, menu aksi (edit, duplikat, hapus, ganti), toolbar khusus.
    - Teks: gaya, huruf, ukuran, warna, animasi. Musik: volume, memudar, trim, pisah.
