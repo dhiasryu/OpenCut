@@ -45,5 +45,13 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
    - Menu bawah mengikuti pilihan: tanpa pilihan = menu umum (berlaku untuk semua klip/proyek); pilih klip, teks, audio, atau jenis lain = menu khusus jenis itu. Sentuh area kosong atau tombol kembali untuk melepas pilihan.
    - Urutan: (a) Samakan semua per menu [selesai], (b) model data, teks bebas, dan menu bawah kontekstual [selesai di 0.9.0, belum diuji di perangkat], (c) beberapa audio [selesai di 0.10.0, belum diuji di perangkat], (d) pegangan panjang klip [selesai di 0.11.0, belum diuji di perangkat].
 
+## Rencana kenyamanan edit (permintaan pengguna)
+1. Menu alternatif: tahan objek di timeline (audio, teks, klip) memunculkan menu kecil di atasnya. Isi sedikit saja: Split, Duplikat, Hapus.
+2. Pembatas pratinjau dan area edit bisa digeser naik/turun.
+3. Zoom timeline dengan cubit dua jari (perbesar/perkecil skala waktu).
+4. Manipulasi di pratinjau: sentuh untuk memilih objek, geser untuk memindahkan, cubit untuk mengubah ukuran. Teks lebih dulu; klip video/foto perlu data posisi dan skala baru (ikut dipakai saat ekspor).
+
+Undo/redo selesai di 0.12.0 (riwayat 50 langkah, tidak disimpan setelah proyek ditutup).
+
 ## Build dan uji
 `gradle :app:testDebugUnitTest :app:assembleRelease` (Gradle 8.14.3, JDK 17).

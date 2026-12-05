@@ -22,6 +22,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.History
 import id.iasryu.editor.domain.addAudio
 import id.iasryu.editor.domain.duplicateAudio
 import id.iasryu.editor.domain.moveAudio
@@ -96,6 +97,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         private set
     private var projectName = ""
     private var lastSaved = Project()
+    private var history by mutableStateOf(History(Project()))
+
+    // pilihan klip bukan bagian dari isi proyek
+    private fun content() = project.copy(selected = 0)
+    val canUndo get() = history.canUndo || content() != history.present
+    val canRedo get() = history.canRedo && content() == history.present
 
     /** Proyek yang berkasnya ada yang hilang, menunggu keputusan pengguna. */
     var incomplete by mutableStateOf<Pair<SavedProject, Int>?>(null)
@@ -105,7 +112,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         // simpan otomatis sesaat setelah perubahan berhenti
         viewModelScope.launch {
             snapshotFlow { project }.collectLatest {
+                // perubahan beruntun (geser, penggeser) dicatat sebagai satu langkah
                 delay(600)
+                history = history.push(content())
                 save()
             }
         }
@@ -167,6 +176,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         projectName = item.name
         lastSaved = item.project
         reload(item.project)
+        history = History(content())
         screen = Screen.EDITOR
     }
 
@@ -305,6 +315,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             }
             val base = if (newProject) Project() else project
             reload(base.append(added))
+            if (newProject) history = History(content())
             screen = Screen.EDITOR
         }
     }
@@ -336,6 +347,32 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         if (!fromLeft) {
             val length = project.clips[index].lengthMs
             seek(project.offsetOf(index) + (length - 100).coerceAtLeast(0L))
+        }
+    }
+
+    fun undo() {
+        history = history.push(content()).undo()
+        restore(history.present)
+    }
+
+    fun redo() {
+        if (!canRedo) return
+        history = history.redo()
+        restore(history.present)
+    }
+
+    /** Menerapkan keadaan dari riwayat tanpa memindahkan garis putar. */
+    private fun restore(target: Project) {
+        pause()
+        clearSelection()
+        val at = project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
+        val sameVideo = project.clips.map { listOf(it.uri, it.startMs, it.endMs) } ==
+            target.clips.map { listOf(it.uri, it.startMs, it.endMs) }
+        project = target.copy(selected = project.selectedIndex.coerceAtMost(target.clips.lastIndex.coerceAtLeast(0)))
+        // pemutar hanya dimuat ulang bila susunan klip berubah
+        if (!sameVideo) {
+            seekCount++
+            player.load(getApplication(), project, at.coerceIn(0L, project.totalMs))
         }
     }
 

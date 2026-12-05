@@ -69,6 +69,10 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 TimeLabel(position0, project.totalMs, Modifier.align(Alignment.CenterStart))
+                Row(Modifier.align(Alignment.CenterEnd)) {
+                    ControlButton(R.drawable.ic_undo, "Urungkan", editor.canUndo) { editor.undo() }
+                    ControlButton(R.drawable.ic_redo, "Ulangi", editor.canRedo) { editor.redo() }
+                }
                 Row(Modifier.align(Alignment.Center)) {
                     ControlButton(R.drawable.ic_start, "Ke awal") { editor.seek(0L) }
                     ControlButton(if (playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda") {
@@ -122,6 +126,8 @@ private fun TopBar(editor: EditorViewModel) {
 }
 
 @Composable
-private fun ControlButton(icon: Int, label: String, onClick: () -> Unit) {
-    IconButton(onClick) { Icon(painterResource(icon), label, tint = Color.White) }
+private fun ControlButton(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(40.dp), enabled = enabled) {
+        Icon(painterResource(icon), label, tint = if (enabled) Color.White else Color(0xFF66666E))
+    }
 }
