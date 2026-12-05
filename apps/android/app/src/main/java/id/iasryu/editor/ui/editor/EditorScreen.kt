@@ -33,6 +33,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
     val position0 = remember { { positionState.longValue } }
     // tinggi tambahan area edit, diatur dengan menggeser pembatas
     var extra by rememberSaveable { mutableFloatStateOf(0f) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var playing by remember { mutableStateOf(false) }
 
     LaunchedEffect(player) {
@@ -93,7 +94,8 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
                 }
             }
 
-            Timeline(editor, position0, onAdd, onPickAudio, extra.dp)
+            TimeRuler(position0, BASE_SECOND * zoom, project.totalMs)
+            Timeline(editor, position0, onAdd, onPickAudio, extra.dp, zoom) { zoom = zoomed(zoom, it) }
 
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
             Toolbar(editor, position0, onAdd, onPickAudio)

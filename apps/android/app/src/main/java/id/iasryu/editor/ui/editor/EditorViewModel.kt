@@ -256,6 +256,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun selectAudio(id: Long) {
         if (selection != Selection.AUDIO || selectedAudio != id) clearSelection()
+        quickMenu = false
         selection = Selection.AUDIO
         selectedAudio = id
     }
@@ -376,7 +377,37 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Menu kecil di atas item terpilih, muncul saat item ditahan. */
+    var quickMenu by mutableStateOf(false)
+        private set
+
+    // memilih lewat tahan tidak memindahkan garis putar, agar Split berlaku di posisi saat ini
+    fun holdClip(index: Int) {
+        clearSelection()
+        pause()
+        selection = Selection.CLIP
+        project = project.copy(selected = index)
+        quickMenu = true
+    }
+
+    fun holdText(id: Long) {
+        clearSelection()
+        pause()
+        selection = Selection.TEXT
+        selectedText = id
+        quickMenu = true
+    }
+
+    fun holdAudio(id: Long) {
+        pause()
+        selectAudio(id)
+        quickMenu = true
+    }
+
+    fun closeQuickMenu() { quickMenu = false }
+
     fun clearSelection() {
+        quickMenu = false
         selection = Selection.NONE
         selectedText = null
         selectedAudio = null

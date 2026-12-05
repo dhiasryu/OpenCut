@@ -56,6 +56,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 7. Tumpuk video dan foto (lapisan): posisi punya X, Y, dan Z (urutan depan-belakang). Bergantung pada nomor 4 untuk video/foto; perlu penggabungan lapisan di pratinjau dan ekspor.
 
 Nomor 2 dan 3 selesai di 0.13.0 (belum diuji di perangkat).
+Nomor 1, 5, dan 6 selesai di 0.14.0 (belum diuji di perangkat).
 Undo/redo selesai di 0.12.0 (riwayat 50 langkah, tidak disimpan setelah proyek ditutup).
 
 ## Build dan uji

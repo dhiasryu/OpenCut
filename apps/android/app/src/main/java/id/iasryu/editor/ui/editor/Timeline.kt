@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.snapToSecond
 import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
 import kotlinx.coroutines.currentCoroutineContext
@@ -36,7 +39,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Lebar satu detik pada timeline; berubah saat diperbesar atau diperkecil. */
 internal val LocalSecond = compositionLocalOf { 56.dp }
-private val BASE_SECOND = 56.dp
+internal val BASE_SECOND = 56.dp
 private const val MIN_ZOOM = 0.15f
 private const val MAX_ZOOM = 4f
 internal val SelectedColor = Color(0xFFFFC928)
@@ -54,13 +57,20 @@ internal fun Timeline(
     onPickAudio: (Long, Long?) -> Unit,
     /** Tambahan tinggi dari pembatas yang digeser pengguna. */
     extra: Dp,
+    zoom: Float,
+    onZoom: (Float) -> Unit,
 ) {
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     CompositionLocalProvider(LocalSecond provides BASE_SECOND * zoom) {
-        Tracks(editor, position, onAdd, onPickAudio, extra) { zoom = (zoom * it).coerceIn(MIN_ZOOM, MAX_ZOOM) }
+        Tracks(editor, position, onAdd, onPickAudio, extra, onZoom)
     }
 }
 
+/** Zoom baru setelah dicubit. */
+internal fun zoomed(zoom: Float, factor: Float) = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+
+private const val SNAP_MAX_MS = 150L
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Tracks(
     editor: EditorViewModel,
@@ -95,8 +105,22 @@ private fun Tracks(
             byUser = false
         }
     }
+    val haptic = LocalHapticFeedback.current
+    val snapPx = with(LocalDensity.current) { 8.dp.toPx() }
     LaunchedEffect(scroll, pxPerMs) {
-        snapshotFlow { scroll.value }.collect { if (byUser && !zooming) editor.seek((it / pxPerMs).toLong()) }
+        val threshold = minOf((snapPx / pxPerMs).toLong(), SNAP_MAX_MS)
+        var held = -1L
+        snapshotFlow { scroll.value }.collect {
+            if (byUser && !zooming) {
+                val raw = (it / pxPerMs).toLong()
+                // magnet: posisi tertarik ke detik bulat; timeline ikut merapat saat jari dilepas
+                val target = snapToSecond(raw, threshold).coerceAtMost(editor.project.totalMs)
+                val snapped = target % 1000L == 0L
+                if (snapped && target != held) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                held = if (snapped) target else -1L
+                editor.seek(target)
+            }
+        }
     }
     LaunchedEffect(scroll.maxValue, pxPerMs) {
         snapshotFlow { position() to byUser }.collect { (at, user) ->
@@ -145,7 +169,7 @@ private fun Tracks(
                         onPickAudio(position(), null)
                     }
                 } else {
-                    AudioTracks(editor, total, cap)
+                    AudioTracks(editor, position, total, cap)
                 }
                 if (project.texts.isEmpty()) {
                     Track(total, R.drawable.ic_text, "Ketuk untuk menambahkan teks", TrackColor) {
@@ -172,9 +196,13 @@ private fun Tracks(
                                 .width(width)
                                 .height(clipHeight)
                                 .background(TrackColor)
-                                .clickable { editor.selectClip(index, position()) },
+                                .combinedClickable(
+                                    onClick = { editor.selectClip(index, position()) },
+                                    onLongClick = { editor.holdClip(index) },
+                                ),
                         ) {
                             Thumbnails(clip)
+                            if (chosen && editor.quickMenu) QuickMenu(editor, position)
                             Box(Modifier.fillMaxSize().border(2.dp, if (chosen) SelectedColor else Color.Transparent))
                             Text(
                                 "%.1f".format(shown.lengthMs / 1000f),

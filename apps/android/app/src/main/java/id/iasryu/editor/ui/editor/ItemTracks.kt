@@ -2,7 +2,8 @@ package id.iasryu.editor.ui.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +42,8 @@ private class Block(
 
 private class BlockActions(
     val select: (Long) -> Unit,
+    val hold: (Long) -> Unit,
+    val menu: @Composable () -> Unit,
     val move: (Long, Long) -> Unit,
     val start: (Long, Long) -> Unit,
     val end: (Long, Long) -> Unit,
@@ -53,13 +56,15 @@ internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp
         blocks, width, cap, TextColor,
         chosen = editor.selectedText.takeIf { editor.selection == Selection.TEXT },
         BlockActions(
-            { editor.selectText(it, position()) }, editor::moveText, editor::setTextStart, editor::setTextEnd,
+            { editor.selectText(it, position()) }, editor::holdText,
+            { if (editor.quickMenu) QuickMenu(editor, position) },
+            editor::moveText, editor::setTextStart, editor::setTextEnd,
         ),
     )
 }
 
 @Composable
-internal fun AudioTracks(editor: EditorViewModel, width: Dp, cap: Int) {
+internal fun AudioTracks(editor: EditorViewModel, position: () -> Long, width: Dp, cap: Int) {
     val total = editor.project.totalMs
     // bagian setelah akhir video tidak ditampilkan karena tidak terdengar
     val blocks = editor.project.audios.mapIndexed { i, it ->
@@ -68,7 +73,11 @@ internal fun AudioTracks(editor: EditorViewModel, width: Dp, cap: Int) {
     Lanes(
         blocks, width, cap, AudioColor,
         chosen = editor.selectedAudio.takeIf { editor.selection == Selection.AUDIO },
-        BlockActions(editor::selectAudio, editor::moveAudio, editor::setAudioStart, editor::setAudioEnd),
+        BlockActions(
+            editor::selectAudio, editor::holdAudio,
+            { if (editor.quickMenu) QuickMenu(editor, position) },
+            editor::moveAudio, editor::setAudioStart, editor::setAudioEnd,
+        ),
     )
 }
 
@@ -89,6 +98,7 @@ private fun Lanes(blocks: List<Block>, width: Dp, cap: Int, color: Color, chosen
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, actions: BlockActions) {
     val width = widthOf(block.endMs - block.startMs)
@@ -99,7 +109,7 @@ private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, ac
             .width(width).height(LANE - 2.dp)
             .clip(shape).background(color)
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
-            .clickable { actions.select(block.id) }
+            .combinedClickable(onClick = { actions.select(block.id) }, onLongClick = { actions.hold(block.id) })
             .then(
                 if (chosen) Modifier.dragTime(block.id, { block.startMs }) { actions.move(block.id, it) }
                 else Modifier
@@ -112,6 +122,7 @@ private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, ac
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         if (chosen) {
+            actions.menu()
             val handle = min(16.dp, width / 3)
             Handle(handle, Alignment.CenterStart, Modifier.dragTime(block.id, { block.startMs }) {
                 actions.start(block.id, it)
