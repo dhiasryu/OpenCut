@@ -7,8 +7,6 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +28,6 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.snapToSecond
 import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
 import kotlinx.coroutines.currentCoroutineContext
@@ -68,7 +65,6 @@ internal fun Timeline(
 /** Zoom baru setelah dicubit. */
 internal fun zoomed(zoom: Float, factor: Float) = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
 
-private const val SNAP_MAX_MS = 150L
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -105,20 +101,12 @@ private fun Tracks(
             byUser = false
         }
     }
-    val haptic = LocalHapticFeedback.current
-    val snapPx = with(LocalDensity.current) { 8.dp.toPx() }
+    val magnet = rememberMagnet()
     LaunchedEffect(scroll, pxPerMs) {
-        val threshold = minOf((snapPx / pxPerMs).toLong(), SNAP_MAX_MS)
-        var held = -1L
         snapshotFlow { scroll.value }.collect {
+            // magnet: posisi tertarik ke detik bulat; timeline ikut merapat saat jari dilepas
             if (byUser && !zooming) {
-                val raw = (it / pxPerMs).toLong()
-                // magnet: posisi tertarik ke detik bulat; timeline ikut merapat saat jari dilepas
-                val target = snapToSecond(raw, threshold).coerceAtMost(editor.project.totalMs)
-                val snapped = target % 1000L == 0L
-                if (snapped && target != held) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                held = if (snapped) target else -1L
-                editor.seek(target)
+                editor.seek(magnet.snap((it / pxPerMs).toLong()).coerceAtMost(editor.project.totalMs))
             }
         }
     }
@@ -191,6 +179,8 @@ private fun Tracks(
                             draft?.let { editor.trimByHandle(it.index, it.clip, it.fromLeft) }
                             draft = null
                         }
+                        // yang ditempelkan ke detik adalah akhir klip setelah tarikan diterapkan
+                        val clipEnd = project.offsetOf(index) + clip.lengthMs
                         Box(
                             Modifier
                                 .width(width)
@@ -215,11 +205,11 @@ private fun Tracks(
                                 val handle = min(18.dp, width / 3)
                                 Handle(handle, Alignment.CenterStart, Modifier.dragTime("left$index", { 0L }, release) {
                                     editor.pause()
-                                    draft = Draft(index, clip.dragStart(it), fromLeft = true)
+                                    draft = Draft(index, clip.dragStart(clipEnd - magnet.snap(clipEnd - it)), fromLeft = true)
                                 })
                                 Handle(handle, Alignment.CenterEnd, Modifier.dragTime("right$index", { 0L }, release) {
                                     editor.pause()
-                                    draft = Draft(index, clip.dragEnd(it), fromLeft = false)
+                                    draft = Draft(index, clip.dragEnd(magnet.snap(clipEnd + it) - clipEnd), fromLeft = false)
                                 })
                             }
                         }

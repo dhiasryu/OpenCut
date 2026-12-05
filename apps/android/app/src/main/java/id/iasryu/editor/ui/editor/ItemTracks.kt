@@ -103,6 +103,7 @@ private fun Lanes(blocks: List<Block>, width: Dp, cap: Int, color: Color, chosen
 private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, actions: BlockActions) {
     val width = widthOf(block.endMs - block.startMs)
     val shape = RoundedCornerShape(4.dp)
+    val magnet = rememberMagnet()
     Box(
         Modifier
             .offset(x = widthOf(block.startMs), y = LANE * lane)
@@ -111,7 +112,7 @@ private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, ac
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
             .combinedClickable(onClick = { actions.select(block.id) }, onLongClick = { actions.hold(block.id) })
             .then(
-                if (chosen) Modifier.dragTime(block.id, { block.startMs }) { actions.move(block.id, it) }
+                if (chosen) Modifier.dragTime(block.id, { block.startMs }) { actions.move(block.id, magnet.snapMove(it, block.endMs - block.startMs)) }
                 else Modifier
             ),
         contentAlignment = Alignment.CenterStart,
@@ -125,10 +126,10 @@ private fun ItemBlock(block: Block, lane: Int, color: Color, chosen: Boolean, ac
             actions.menu()
             val handle = min(16.dp, width / 3)
             Handle(handle, Alignment.CenterStart, Modifier.dragTime(block.id, { block.startMs }) {
-                actions.start(block.id, it)
+                actions.start(block.id, magnet.snap(it))
             })
             Handle(handle, Alignment.CenterEnd, Modifier.dragTime(block.id, { block.endMs }) {
-                actions.end(block.id, it)
+                actions.end(block.id, magnet.snap(it))
             })
         }
     }

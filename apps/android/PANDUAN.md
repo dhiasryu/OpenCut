@@ -57,6 +57,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 
 Nomor 2 dan 3 selesai di 0.13.0 (belum diuji di perangkat).
 Nomor 1, 5, dan 6 selesai di 0.14.0 (belum diuji di perangkat).
+Magnet detik juga berlaku pada pegangan dan geseran klip, teks, audio sejak 0.14.1.
 Undo/redo selesai di 0.12.0 (riwayat 50 langkah, tidak disimpan setelah proyek ditutup).
 
 ## Build dan uji
