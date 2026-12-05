@@ -43,6 +43,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     var project by mutableStateOf(Project())
         private set
+    /** Bertambah setiap kali posisi dipindahkan, agar jam pratinjau menyelaraskan diri. */
+    var seekCount = 0
+        private set
     var screen by mutableStateOf(Screen.HOME)
         private set
     var message by mutableStateOf("")
@@ -248,6 +251,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun reload(next: Project) {
         project = next
+        seekCount++
         player.load(getApplication(), next, next.offsetOf(next.selectedIndex))
     }
 
@@ -257,15 +261,19 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun trim(index: Int, startMs: Long, endMs: Long) {
         project = project.trim(index, startMs, endMs)
+        seekCount++
         player.load(getApplication(), project, project.offsetOf(index))
     }
 
     fun select(index: Int, insideMs: Long) {
         project = project.copy(selected = index)
-        player.seekToTimeline(project, project.offsetOf(index) + insideMs)
+        seek(project.offsetOf(index) + insideMs)
     }
 
-    fun seek(positionMs: Long) = player.seekToTimeline(project, positionMs)
+    fun seek(positionMs: Long) {
+        seekCount++
+        player.seekToTimeline(project, positionMs)
+    }
 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
     // pengaturan di bawah hanya berlaku untuk klip terpilih

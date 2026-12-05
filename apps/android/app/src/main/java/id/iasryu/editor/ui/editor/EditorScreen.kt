@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.AspectRatio
-import kotlinx.coroutines.delay
+import id.iasryu.editor.domain.PlayClock
 
 internal val PanelColor = Color(0xFF1C1C21)
 
@@ -30,15 +30,30 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickMusic: () -> 
 
     LaunchedEffect(player) {
         var current = -1
+        val clock = PlayClock()
+        var previous = 0L
         while (true) {
+            // satu putaran untuk setiap bingkai layar
+            val now = withFrameMillis { it }
+            val elapsed = if (previous == 0L) 0L else now - previous
+            previous = now
             if (player.currentMediaItemIndex != current) {
                 current = player.currentMediaItemIndex
                 editor.follow(current)
             }
-            position = editor.project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
+            val index = player.currentMediaItemIndex
+            val clip = editor.project.clips.getOrNull(index)
+            val offset = editor.project.offsetOf(index)
+            position = clock.tick(
+                key = index to editor.seekCount,
+                reportedMs = offset + player.currentPosition,
+                elapsedMs = elapsed,
+                running = player.isPlaying,
+                isImage = clip?.isImage == true,
+                endMs = offset + (clip?.lengthMs ?: 0L),
+            )
             playing = player.isPlaying
             editor.syncMusic(position)
-            delay(33)
         }
     }
 
