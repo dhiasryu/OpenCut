@@ -30,7 +30,7 @@ private val TextColor = Color(0xFF5A3F7A)
 private val AudioColor = Color(0xFF1F5C4A)
 
 /** Jumlah baris yang ditampilkan; selebihnya digulir tegak. */
-internal fun visibleRows(items: List<Timed>) = ((lanesOf(items).values.maxOrNull() ?: 0) + 1).coerceAtMost(2)
+internal fun visibleRows(items: List<Timed>, cap: Int) = ((lanesOf(items).values.maxOrNull() ?: 0) + 1).coerceAtMost(cap)
 
 private class Block(
     override val id: Long,
@@ -47,10 +47,10 @@ private class BlockActions(
 )
 
 @Composable
-internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
+internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp, cap: Int) {
     val blocks = editor.project.texts.map { Block(it.id, it.startMs, it.endMs, it.content.ifBlank { "Teks" }) }
     Lanes(
-        blocks, width, TextColor,
+        blocks, width, cap, TextColor,
         chosen = editor.selectedText.takeIf { editor.selection == Selection.TEXT },
         BlockActions(
             { editor.selectText(it, position()) }, editor::moveText, editor::setTextStart, editor::setTextEnd,
@@ -59,14 +59,14 @@ internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp
 }
 
 @Composable
-internal fun AudioTracks(editor: EditorViewModel, width: Dp) {
+internal fun AudioTracks(editor: EditorViewModel, width: Dp, cap: Int) {
     val total = editor.project.totalMs
     // bagian setelah akhir video tidak ditampilkan karena tidak terdengar
     val blocks = editor.project.audios.mapIndexed { i, it ->
         Block(it.id, it.startMs, it.endIn(total), "Audio ${i + 1}")
     }
     Lanes(
-        blocks, width, AudioColor,
+        blocks, width, cap, AudioColor,
         chosen = editor.selectedAudio.takeIf { editor.selection == Selection.AUDIO },
         BlockActions(editor::selectAudio, editor::moveAudio, editor::setAudioStart, editor::setAudioEnd),
     )
@@ -74,10 +74,10 @@ internal fun AudioTracks(editor: EditorViewModel, width: Dp) {
 
 /** Baris-baris item. Item terpilih bisa digeser dan ditarik sisi kiri-kanannya. */
 @Composable
-private fun Lanes(blocks: List<Block>, width: Dp, color: Color, chosen: Long?, actions: BlockActions) {
+private fun Lanes(blocks: List<Block>, width: Dp, cap: Int, color: Color, chosen: Long?, actions: BlockActions) {
     val lanes = lanesOf(blocks)
     val count = (lanes.values.maxOrNull() ?: 0) + 1
-    Box(Modifier.width(width).height(LANE * visibleRows(blocks)).verticalScroll(rememberScrollState())) {
+    Box(Modifier.width(width).height(LANE * visibleRows(blocks, cap)).verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(LANE * count)) {
             blocks.forEach { block ->
                 // satu induk untuk semua item agar geseran tidak terputus saat pindah baris
@@ -141,7 +141,7 @@ internal fun Modifier.dragTime(
     onDone: () -> Unit = {},
     onTime: (Long) -> Unit,
 ): Modifier {
-    val pxPerMs = with(LocalDensity.current) { SECOND.toPx() } / 1000f
+    val pxPerMs = with(LocalDensity.current) { LocalSecond.current.toPx() } / 1000f
     val start by rememberUpdatedState(from)
     val apply by rememberUpdatedState(onTime)
     val finish by rememberUpdatedState(onDone)

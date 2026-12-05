@@ -51,6 +51,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 3. Zoom timeline dengan cubit dua jari (perbesar/perkecil skala waktu).
 4. Manipulasi di pratinjau: sentuh untuk memilih objek, geser untuk memindahkan, cubit untuk mengubah ukuran. Teks lebih dulu; klip video/foto perlu data posisi dan skala baru (ikut dipakai saat ekspor).
 
+Nomor 2 dan 3 selesai di 0.13.0 (belum diuji di perangkat).
 Undo/redo selesai di 0.12.0 (riwayat 50 langkah, tidak disimpan setelah proyek ditutup).
 
 ## Build dan uji

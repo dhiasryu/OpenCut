@@ -2,6 +2,11 @@ package id.iasryu.editor.ui.editor
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -26,6 +31,8 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
     val positionState = remember { mutableLongStateOf(0L) }
     var position by positionState
     val position0 = remember { { positionState.longValue } }
+    // tinggi tambahan area edit, diatur dengan menggeser pembatas
+    var extra by rememberSaveable { mutableFloatStateOf(0f) }
     var playing by remember { mutableStateOf(false) }
 
     LaunchedEffect(player) {
@@ -67,6 +74,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
         Preview(project, player, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
+            Divider { extra = (extra - it).coerceIn(-60f, 220f) }
             Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 TimeLabel(position0, project.totalMs, Modifier.align(Alignment.CenterStart))
                 Row(Modifier.align(Alignment.CenterEnd)) {
@@ -85,11 +93,24 @@ fun EditorScreen(editor: EditorViewModel, onAdd: () -> Unit, onPickAudio: (Long,
                 }
             }
 
-            Timeline(editor, position0, onAdd, onPickAudio)
+            Timeline(editor, position0, onAdd, onPickAudio, extra.dp)
 
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
             Toolbar(editor, position0, onAdd, onPickAudio)
         }
+    }
+}
+
+/** Pembatas pratinjau dan area edit. onDrag menerima geseran tegak dalam dp. */
+@Composable
+private fun Divider(onDrag: (Float) -> Unit) {
+    val density = LocalDensity.current
+    val drag = rememberDraggableState { onDrag(it / density.density) }
+    Box(
+        Modifier.fillMaxWidth().height(20.dp).draggable(drag, Orientation.Vertical),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(44.dp, 4.dp).background(Color(0xFF66666E), RoundedCornerShape(2.dp)))
     }
 }
 

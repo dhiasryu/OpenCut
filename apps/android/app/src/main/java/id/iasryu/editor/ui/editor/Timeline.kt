@@ -2,6 +2,11 @@ package id.iasryu.editor.ui.editor
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,11 +34,16 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.cancellation.CancellationException
 
-internal val SECOND = 56.dp
+/** Lebar satu detik pada timeline; berubah saat diperbesar atau diperkecil. */
+internal val LocalSecond = compositionLocalOf { 56.dp }
+private val BASE_SECOND = 56.dp
+private const val MIN_ZOOM = 0.15f
+private const val MAX_ZOOM = 4f
 internal val SelectedColor = Color(0xFFFFC928)
 private val TrackColor = Color(0xFF2A2A31)
 
-internal fun widthOf(ms: Long): Dp = SECOND * (ms / 1000f)
+@Composable
+internal fun widthOf(ms: Long): Dp = LocalSecond.current * (ms / 1000f)
 
 /** Timeline bergeser dengan garis putar tetap di tengah. */
 @Composable
@@ -42,18 +52,43 @@ internal fun Timeline(
     position: () -> Long,
     onAdd: () -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
+    /** Tambahan tinggi dari pembatas yang digeser pengguna. */
+    extra: Dp,
+) {
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    CompositionLocalProvider(LocalSecond provides BASE_SECOND * zoom) {
+        Tracks(editor, position, onAdd, onPickAudio, extra) { zoom = (zoom * it).coerceIn(MIN_ZOOM, MAX_ZOOM) }
+    }
+}
+
+@Composable
+private fun Tracks(
+    editor: EditorViewModel,
+    position: () -> Long,
+    onAdd: () -> Unit,
+    onPickAudio: (Long, Long?) -> Unit,
+    extra: Dp,
+    onZoom: (Float) -> Unit,
 ) {
     val project = editor.project
     val scroll = rememberScrollState()
-    val pxPerMs = with(LocalDensity.current) { SECOND.toPx() } / 1000f
+    val pxPerMs = with(LocalDensity.current) { LocalSecond.current.toPx() } / 1000f
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     var byUser by remember { mutableStateOf(false) }
+    // selama dicubit, gulir tidak boleh memindahkan garis putar
+    var zooming by remember { mutableStateOf(false) }
+    val zoomBy by rememberUpdatedState(onZoom)
     // klip yang sedang ditarik; diterapkan saat jari dilepas agar pemutar tidak dimuat terus-menerus
     var draft by remember { mutableStateOf<Draft?>(null) }
-    val rows = visibleRows(project.audios) + visibleRows(project.texts)
+    // ruang tambahan dipakai untuk menampilkan lebih banyak baris dan memperbesar klip
+    val cap = 2 + ((extra - 40.dp).coerceAtLeast(0.dp) / LANE).toInt()
+    val natural = 78.dp + LANE * (visibleRows(project.audios, 2) + visibleRows(project.texts, 2))
+    val clipHeight = 54.dp + extra.coerceIn((-18).dp, 40.dp)
 
     LaunchedEffect(dragged, scroll.isScrollInProgress) {
-        if (dragged) {
+        if (zooming) {
+            byUser = false
+        } else if (dragged) {
             byUser = true
             editor.pause()
         } else if (!scroll.isScrollInProgress) {
@@ -61,7 +96,7 @@ internal fun Timeline(
         }
     }
     LaunchedEffect(scroll, pxPerMs) {
-        snapshotFlow { scroll.value }.collect { if (byUser) editor.seek((it / pxPerMs).toLong()) }
+        snapshotFlow { scroll.value }.collect { if (byUser && !zooming) editor.seek((it / pxPerMs).toLong()) }
     }
     LaunchedEffect(scroll.maxValue, pxPerMs) {
         snapshotFlow { position() to byUser }.collect { (at, user) ->
@@ -77,9 +112,31 @@ internal fun Timeline(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxWidth().height(78.dp + LANE * rows).tapToClear(editor)) {
+    val pinch = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            // tahap awal agar dua jari tidak ditangkap gulir atau pegangan
+            try {
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.count { it.pressed } >= 2) {
+                        if (!zooming) editor.pause()
+                        zooming = true
+                        byUser = false
+                        val factor = event.calculateZoom()
+                        if (factor != 1f) zoomBy(factor)
+                    }
+                    if (zooming) event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            } finally {
+                zooming = false
+            }
+        }
+    }
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height((natural + extra).coerceAtLeast(96.dp)).then(pinch).tapToClear(editor)
+    ) {
         val half = maxWidth / 2
-        Row(Modifier.horizontalScroll(scroll)) {
+        Row(Modifier.verticalScroll(rememberScrollState()).horizontalScroll(scroll)) {
             Spacer(Modifier.width(half))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val total = widthOf(project.totalMs)
@@ -88,14 +145,14 @@ internal fun Timeline(
                         onPickAudio(position(), null)
                     }
                 } else {
-                    AudioTracks(editor, total)
+                    AudioTracks(editor, total, cap)
                 }
                 if (project.texts.isEmpty()) {
                     Track(total, R.drawable.ic_text, "Ketuk untuk menambahkan teks", TrackColor) {
                         editor.addText(position())
                     }
                 } else {
-                    TextTracks(editor, position, total)
+                    TextTracks(editor, position, total, cap)
                 }
                 // saat pegangan kiri ditarik, sisi kanan klip dibuat tetap di tempat
                 val shift = draft?.takeIf { it.fromLeft }?.let {
@@ -113,7 +170,7 @@ internal fun Timeline(
                         Box(
                             Modifier
                                 .width(width)
-                                .height(54.dp)
+                                .height(clipHeight)
                                 .background(TrackColor)
                                 .clickable { editor.selectClip(index, position()) },
                         ) {
