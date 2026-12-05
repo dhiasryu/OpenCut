@@ -37,6 +37,17 @@ fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull {
 fun loadPicture(context: Context, uri: Uri, size: Int): Bitmap? =
     runCatching { context.contentResolver.loadThumbnail(uri, Size(size, size), null) }.getOrNull()
 
+// foto pratinjau disimpan agar tidak dimuat ulang tepat saat gilirannya tampil
+private val previewCache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+}
+
+fun cachedPreview(uri: String): Bitmap? = previewCache.get(uri)
+
+suspend fun loadPreview(context: Context, uri: String): Bitmap? = previewCache.get(uri)
+    ?: withContext(Dispatchers.IO) { loadPicture(context, Uri.parse(uri), 1080) }
+        ?.also { previewCache.put(uri, it) }
+
 fun readMusic(context: Context, uri: Uri): Music? {
     val retriever = MediaMetadataRetriever()
     return try {

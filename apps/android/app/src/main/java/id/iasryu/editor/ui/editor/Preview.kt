@@ -21,14 +21,12 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import android.view.LayoutInflater
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import id.iasryu.editor.media.loadPicture
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import id.iasryu.editor.media.cachedPreview
+import id.iasryu.editor.media.loadPreview
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.frameLook
 import id.iasryu.editor.domain.Project
@@ -39,6 +37,10 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
     // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
     val index by remember(project.clips) { derivedStateOf { project.locate(position()).first } }
     val clip = project.clips.getOrNull(index) ?: return
+    val previewContext = LocalContext.current
+    LaunchedEffect(project.clips) {
+        project.clips.filter { it.isImage }.forEach { loadPreview(previewContext, it.uri) }
+    }
     fun look() = frameLook(
         clip.intro, clip.outro, position() - project.offsetOf(index), clip.lengthMs,
     )
@@ -68,10 +70,8 @@ internal fun Preview(project: Project, player: Player, position: () -> Long, mod
             )
             if (clip.isImage) {
                 val context = LocalContext.current
-                var picture by remember(clip.uri) { mutableStateOf<Bitmap?>(null) }
-                LaunchedEffect(clip.uri) {
-                    picture = withContext(Dispatchers.IO) { loadPicture(context, Uri.parse(clip.uri), 1080) }
-                }
+                var picture by remember(clip.uri) { mutableStateOf(cachedPreview(clip.uri)) }
+                LaunchedEffect(clip.uri) { picture = loadPreview(context, clip.uri) }
                 picture?.let {
                     Image(
                         it.asImageBitmap(), null,

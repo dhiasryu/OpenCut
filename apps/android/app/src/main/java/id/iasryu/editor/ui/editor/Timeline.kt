@@ -24,6 +24,9 @@ import id.iasryu.editor.R
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.cancellation.CancellationException
 
 private val SECOND = 56.dp
 private val TrackColor = Color(0xFF2A2A31)
@@ -58,7 +61,15 @@ internal fun Timeline(
     }
     LaunchedEffect(scroll.maxValue, pxPerMs) {
         snapshotFlow { position() to byUser }.collect { (at, user) ->
-            if (!user) scroll.scrollTo((at * pxPerMs).roundToInt())
+            if (!user) {
+                try {
+                    scroll.scrollTo((at * pxPerMs).roundToInt())
+                } catch (e: CancellationException) {
+                    // Sentuhan pengguna membatalkan geseran otomatis. Jangan sampai
+                    // ikut menghentikan pengamat, kecuali efeknya memang dibatalkan.
+                    currentCoroutineContext().ensureActive()
+                }
+            }
         }
     }
 
