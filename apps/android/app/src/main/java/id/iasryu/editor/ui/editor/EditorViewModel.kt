@@ -248,7 +248,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun reload(next: Project) {
         project = next
-        player.load(next, next.offsetOf(next.selectedIndex))
+        player.load(getApplication(), next, next.offsetOf(next.selectedIndex))
     }
 
     fun split(positionMs: Long) = reload(project.split(positionMs))
@@ -257,7 +257,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun trim(index: Int, startMs: Long, endMs: Long) {
         project = project.trim(index, startMs, endMs)
-        player.load(project, project.offsetOf(index))
+        player.load(getApplication(), project, project.offsetOf(index))
     }
 
     fun select(index: Int, insideMs: Long) {

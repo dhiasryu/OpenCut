@@ -1,6 +1,12 @@
 package id.iasryu.editor.media
 
+import android.content.Context
 import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.SilenceMediaSource
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import id.iasryu.editor.domain.Clip
@@ -24,9 +30,18 @@ fun Clip.toMediaItem(): MediaItem = if (isImage) {
     .build()
 
 /** Memuat ulang daftar klip ke pemutar lalu pindah ke posisi tertentu. */
-fun Player.load(project: Project, positionMs: Long) {
+@OptIn(UnstableApi::class)
+fun ExoPlayer.load(context: Context, project: Project, positionMs: Long) {
     pause()
-    setMediaItems(project.clips.map { it.toMediaItem() })
+    val factory = DefaultMediaSourceFactory(context)
+    setMediaSources(
+        project.clips.map { clip ->
+            // Foto digambar oleh layar pratinjau. Pemutar cukup menjalankan trek hening
+            // sepanjang durasinya agar waktu berjalan halus.
+            if (clip.isImage) SilenceMediaSource(clip.lengthMs * 1000)
+            else factory.createMediaSource(clip.toMediaItem())
+        }
+    )
     prepare()
     seekToTimeline(project, positionMs)
 }
