@@ -5,6 +5,7 @@ import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.Track
 import id.iasryu.editor.domain.Transition
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,6 +21,27 @@ class ProjectCodecTest {
             ),
         )
         assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
+    }
+
+    // JSON tetap: bila gagal, berkas proyek pengguna tidak lagi terbaca. Jangan ubah isinya.
+    @Test fun berkasVersi4TetapTerbaca() {
+        val frozen = """{"version":4,"id":"x","name":"P","updatedAt":5,"ratio":"SQUARE",
+            "clips":[{"uri":"a","sourceMs":4000,"startMs":500,"endMs":3000,"volume":0.5,"crop":true,
+              "intro":"FADE","outro":"ZOOM","isImage":false,"mime":"","locked":true,"hidden":true}],
+            "texts":[{"id":2,"content":"halo","startMs":100,"endMs":900,"color":-1,"size":1.5,
+              "x":0.25,"y":0.75,"lane":1,"locked":true,"hidden":true}],
+            "audios":[{"id":3,"uri":"m","sourceMs":9000,"startMs":200,"endMs":4000,"offsetMs":300,
+              "volume":0.5,"fadeIn":true,"fadeOut":true,"lane":2,"locked":true,"hidden":true}],
+            "hidden":["TEXT"]}"""
+        val expected = Project(
+            clips = listOf(Clip("a", 4000, 500, 3000, 0.5f, true, Transition.FADE, Transition.ZOOM,
+                locked = true, hidden = true)),
+            ratio = AspectRatio.SQUARE,
+            texts = listOf(TextItem(2, "halo", 100, 900, -1, 1.5f, 0.25f, 0.75f, 1, true, true)),
+            audios = listOf(AudioItem(3, "m", 9000, 200, 4000, 300, 0.5f, true, true, 2, true, true)),
+            hidden = setOf(Track.TEXT),
+        )
+        assertEquals(expected, ProjectCodec.decode(frozen).project)
     }
 
     @Test fun musikLamaDiubahMenjadiAudioBebas() {

@@ -2,10 +2,12 @@ name: Android arm64
 
 on:
   push:
-    branches: [opencut-android]
+    branches: [opencut-android, "claude/**", "freebuff/**"]
     paths:
       - "apps/android/**"
       - ".github/workflows/android.yml"
+  pull_request:
+    branches: [opencut-android]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Pastikan tidak ada berkas kunci di repo
+        run: |
+          ! git ls-files | grep -Ei '\.(jks|p12|keystore)$'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
