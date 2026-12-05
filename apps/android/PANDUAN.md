@@ -35,9 +35,14 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 ## Rencana berikutnya (urutan disarankan)
 1. Selesai: galeri di dalam aplikasi, klip foto, ikon aplikasi.
 2. Selesai: banyak proyek dengan simpan otomatis (paket `data`, JSON berversi).
-3. Teks dan musik di timeline: bisa digeser dan diubah panjangnya lewat pegangan, menu aksi (edit, duplikat, hapus, ganti), toolbar khusus.
-   - Teks: gaya, huruf, ukuran, warna, animasi. Musik: volume, memudar, trim, pisah.
-   - Perlu ubah model data: teks dan musik punya waktu mulai dan lama sendiri.
+3. Timeline bebas (teks, musik, klip):
+   - Teks dan musik/audio bisa ditambah sebanyak apa pun, tidak terikat jumlah video/foto; masing-masing punya waktu mulai dan lama sendiri, bisa digeser.
+   - Klip video/foto, audio, dan teks: saat disentuh muncul pegangan kiri dan kanan untuk mengatur panjang.
+   - Menyentuh hanya MEMILIH, tidak langsung mengganti teks atau lagu. Menambah lewat tombol tambah.
+   - Tiap jenis punya toolbar dan pengaturan sendiri. Teks: ubah isi, huruf, ukuran, warna, gaya, animasi. Audio: volume, memudar, ganti, pisah, duplikat, hapus. Klip: potong, pisah, suara, bingkai, efek.
+   - "Samakan semua" hanya menyalin pengaturan dari menu yang sedang dibuka (efek saja, teks saja, dan seterusnya).
+   - Data: daftar teks dan daftar audio di Project; berkas proyek lama harus tetap terbaca.
+   - Urutan: (a) Samakan semua per menu, (b) model data dan teks bebas, (c) beberapa audio, (d) pegangan panjang klip.
 
 ## Build dan uji
 `gradle :app:testDebugUnitTest :app:assembleRelease` (Gradle 8.14.3, JDK 17).
