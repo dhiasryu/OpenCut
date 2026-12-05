@@ -6,6 +6,7 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Target An
 | Paket | Isi | Aturan |
 |---|---|---|
 | `domain` | Model proyek dan operasi timeline | Kotlin murni, tanpa Android/Media3, wajib ada uji |
+| `data` | Format dan penyimpanan proyek | Perubahan format harus tetap membaca berkas lama |
 | `media` | Pemutar, pembaca video, ekspor, galeri | Satu-satunya tempat kerja Media3 non-UI |
 | `ui` | Layar Compose dan ViewModel (MVVM) | Tidak berisi logika timeline |
 
@@ -33,7 +34,7 @@ Belum ada target terukur ukuran APK dan waktu ekspor.
 
 ## Rencana berikutnya (urutan disarankan)
 1. Selesai: galeri di dalam aplikasi, klip foto, ikon aplikasi.
-2. Simpan banyak proyek: daftar di bawah tombol Video Baru, simpan otomatis, buka/duplikat/hapus. Tangani file sumber yang hilang.
+2. Selesai: banyak proyek dengan simpan otomatis (paket `data`, JSON berversi).
 3. Teks dan musik di timeline: bisa digeser dan diubah panjangnya lewat pegangan, menu aksi (edit, duplikat, hapus, ganti), toolbar khusus.
    - Teks: gaya, huruf, ukuran, warna, animasi. Musik: volume, memudar, trim, pisah.
    - Perlu ubah model data: teks dan musik punya waktu mulai dan lama sendiri.

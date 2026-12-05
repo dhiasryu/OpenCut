@@ -6,12 +6,13 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -31,9 +32,24 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when (editor.screen) {
-            Screen.HOME -> Box {
-                HomeScreen { editor.openGallery(newProject = true) }
-                Text(editor.message, Modifier.align(Alignment.BottomCenter).padding(24.dp))
+            Screen.HOME -> {
+                HomeScreen(
+                    projects = editor.saved,
+                    message = editor.message,
+                    onNew = { editor.openGallery(newProject = true) },
+                    onOpen = { editor.openProject(it) },
+                    onDuplicate = { editor.duplicate(it) },
+                    onDelete = { editor.delete(it) },
+                )
+                editor.incomplete?.let { (_, count) ->
+                    AlertDialog(
+                        onDismissRequest = { editor.dismissIncomplete() },
+                        title = { Text("Ada berkas yang hilang") },
+                        text = { Text("$count berkas tidak bisa dibaca. Buka salinan proyek tanpa berkas itu?") },
+                        confirmButton = { TextButton({ editor.openIncomplete() }) { Text("Buka salinan") } },
+                        dismissButton = { TextButton({ editor.dismissIncomplete() }) { Text("Batal") } },
+                    )
+                }
             }
             Screen.EDITOR -> {
                 BackHandler { editor.open(Screen.HOME) }
@@ -65,7 +81,10 @@ private fun PauseOnStop(editor: EditorViewModel) {
     val owner = LocalActivity.current as ComponentActivity
     DisposableEffect(owner, editor) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) editor.pause()
+            if (event == Lifecycle.Event.ON_STOP) {
+                editor.pause()
+                editor.save()
+            }
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }

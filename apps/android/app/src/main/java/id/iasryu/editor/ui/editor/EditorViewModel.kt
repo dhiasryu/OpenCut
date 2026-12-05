@@ -1,6 +1,17 @@
 package id.iasryu.editor.ui.editor
 
 import android.app.Application
+import android.content.Intent
+import androidx.compose.runtime.snapshotFlow
+import id.iasryu.editor.data.ProjectStore
+import id.iasryu.editor.data.SavedProject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +48,116 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var message by mutableStateOf("")
         private set
 
+    private val store = ProjectStore(File(application.filesDir, "projects"))
+    var saved by mutableStateOf(store.list())
+        private set
+    private var projectId = ""
+    private var projectName = ""
+    private var lastSaved = Project()
+
+    /** Proyek yang berkasnya ada yang hilang, menunggu keputusan pengguna. */
+    var incomplete by mutableStateOf<Pair<SavedProject, Int>?>(null)
+        private set
+
+    init {
+        // simpan otomatis sesaat setelah perubahan berhenti
+        viewModelScope.launch {
+            snapshotFlow { project }.collectLatest {
+                delay(600)
+                save()
+            }
+        }
+    }
+
+    fun save() {
+        val current = project.copy(selected = 0)
+        if (projectId.isEmpty() || current.clips.isEmpty() || current == lastSaved) return
+        runCatching { store.save(SavedProject(projectId, projectName, System.currentTimeMillis(), current)) }
+            .onSuccess {
+                lastSaved = current
+                saved = store.list()
+            }
+            .onFailure { message = "Gagal menyimpan proyek" }
+    }
+
+    fun openProject(item: SavedProject) {
+        viewModelScope.launch {
+            val missing = withContext(Dispatchers.IO) {
+                val uris = item.project.clips.map { it.uri } + listOfNotNull(item.project.music?.uri)
+                uris.distinct().filterNot { readable(it) }.toSet()
+            }
+            if (missing.isEmpty()) {
+                show(item)
+                return@launch
+            }
+            val usable = item.project.copy(
+                clips = item.project.clips.filterNot { it.uri in missing },
+                music = item.project.music?.takeUnless { it.uri in missing },
+            )
+            if (usable.clips.isEmpty()) {
+                message = "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut"
+            } else {
+                incomplete = item.copy(project = usable) to missing.size
+            }
+        }
+    }
+
+    /** Membuka proyek tanpa berkas yang hilang, sebagai salinan agar aslinya aman. */
+    fun openIncomplete() {
+        val item = incomplete?.first ?: return
+        incomplete = null
+        show(item.copy(id = UUID.randomUUID().toString(), name = item.name + " (salinan)"))
+        lastSaved = Project()
+        save()
+    }
+
+    fun dismissIncomplete() { incomplete = null }
+
+    private fun readable(uri: String) = runCatching {
+        getApplication<Application>().contentResolver.openAssetFileDescriptor(Uri.parse(uri), "r")!!.close()
+    }.isSuccess
+
+    private fun show(item: SavedProject) {
+        message = ""
+        updateMusic(null)
+        projectId = item.id
+        projectName = item.name
+        lastSaved = item.project
+        reload(item.project)
+        item.project.music?.let { loadMusic(Uri.parse(it.uri)) }
+        screen = Screen.EDITOR
+    }
+
+    fun duplicate(item: SavedProject) {
+        store.save(
+            item.copy(
+                id = UUID.randomUUID().toString(),
+                name = item.name + " (salinan)",
+                updatedAt = System.currentTimeMillis(),
+            )
+        )
+        saved = store.list()
+    }
+
+    fun delete(item: SavedProject) {
+        store.delete(item.id)
+        if (item.id == projectId) projectId = ""
+        saved = store.list()
+    }
+
+    /** Meminta izin baca yang tetap berlaku setelah aplikasi ditutup. */
+    private fun keepAccess(uri: Uri) {
+        runCatching {
+            getApplication<Application>().contentResolver
+                .takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    private fun loadMusic(uri: Uri) {
+        musicPlayer.setMediaItem(MediaItem.fromUri(uri))
+        musicPlayer.prepare()
+    }
+
     /** true bila galeri dibuka untuk membuat proyek baru. */
     var picksNewProject = true
         private set
@@ -51,6 +172,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun open(target: Screen) {
         pause()
+        save()
         screen = target
     }
 
@@ -60,11 +182,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun addMusic(uri: Uri) {
+        keepAccess(uri)
         viewModelScope.launch {
             val music = withContext(Dispatchers.IO) { readMusic(getApplication(), uri) } ?: return@launch
             project = project.copy(music = music)
-            musicPlayer.setMediaItem(MediaItem.fromUri(uri))
-            musicPlayer.prepare()
+            loadMusic(uri)
         }
     }
 
@@ -103,6 +225,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun addVideos(uris: List<Uri>, newProject: Boolean) {
         if (uris.isEmpty()) return
+        uris.forEach { keepAccess(it) }
         viewModelScope.launch {
             val added = withContext(Dispatchers.IO) { readClips(getApplication(), uris) }
             if (added.isEmpty()) {
@@ -110,7 +233,13 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 return@launch
             }
             message = ""
-            if (newProject) updateMusic(null)
+            if (newProject) {
+                save()
+                updateMusic(null)
+                projectId = UUID.randomUUID().toString()
+                projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
+                lastSaved = Project()
+            }
             val base = if (newProject) Project() else project
             reload(base.append(added))
             screen = Screen.EDITOR
@@ -167,6 +296,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     override fun onCleared() {
+        save()
         player.release()
         musicPlayer.release()
     }
