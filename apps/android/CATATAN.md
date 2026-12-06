@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.8 (versionCode 38). Belum diuji pemilik di perangkat.
+- Perubahan: garis panduan simetri (vertikal & horizontal di tengah pratinjau) yang muncul hanya saat menggeser item; magnet ringan ke tengah (snap 3%) untuk X/Y; tombol toggle di bilah atas (samping rasio) untuk menonaktifkan; ikon `ic_guide`.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+- Sisa: uji perangkat rasa magnet/garis, toggle, item-to-item alignment (belum diimplementasi; lihat jawaban).
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.7 (versionCode 37). Belum diuji pemilik di perangkat.
 - Perbaikan: outline kuning ditambahkan pada overlay video yang terpilih (sebelumnya hanya foto/teks). Perbaikan rasa putar: hapus efek magnet ke ±180° dengan membungkus sudut delta putaran, sehingga putaran bebas dan tidak loncat di setengah lingkaran.
 - Sisa: uji perangkat outline video, rasa putar bebas, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.

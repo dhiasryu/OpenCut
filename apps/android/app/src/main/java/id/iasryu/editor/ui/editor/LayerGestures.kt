@@ -30,6 +30,7 @@ import id.iasryu.editor.domain.video
 import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
 import id.iasryu.editor.domain.visibleVideos
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -55,6 +56,7 @@ internal fun Modifier.layerGestures(
     textSizes: Map<Long, IntSize>,
     imageSizes: Map<Long, IntSize>,
     videoSizes: Map<Long, IntSize>,
+    draggingState: androidx.compose.runtime.MutableState<Boolean> = androidx.compose.runtime.mutableStateOf(false),
 ) = pointerInput(editor) {
     val minTouch = 48.dp.toPx()
 
@@ -90,6 +92,7 @@ internal fun Modifier.layerGestures(
     }
 
     awaitEachGesture {
+        draggingState.value = false
         // tahap awal agar tampilan video di bawahnya tidak mengambil sentuhan
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         down.consume()
@@ -271,21 +274,38 @@ internal fun Modifier.layerGestures(
                 if (!dragging && travelled.getDistance() > viewConfiguration.touchSlop) {
                     dragging = true
                     pick()
+                    draggingState.value = true
                 }
                 if (dragging) {
                     val dx = pan.x / size.width
                     val dy = pan.y / size.height
+                    val snap = 0.03f
                     if (textHit != null) {
                         editor.updateText {
-                            it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f))
+                            val nx = it.x + dx
+                            val ny = it.y + dy
+                            it.copy(
+                                x = if (abs(nx - 0.5f) < snap) 0.5f else nx.coerceIn(0f, 1f),
+                                y = if (abs(ny - 0.5f) < snap) 0.5f else ny.coerceIn(0f, 1f),
+                            )
                         }
                     } else if (videoHit != null) {
                         editor.updateVideo {
-                            it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f))
+                            val nx = it.x + dx
+                            val ny = it.y + dy
+                            it.copy(
+                                x = if (abs(nx - 0.5f) < snap) 0.5f else nx.coerceIn(0f, 1f),
+                                y = if (abs(ny - 0.5f) < snap) 0.5f else ny.coerceIn(0f, 1f),
+                            )
                         }
                     } else {
                         editor.updateImage {
-                            it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f))
+                            val nx = it.x + dx
+                            val ny = it.y + dy
+                            it.copy(
+                                x = if (abs(nx - 0.5f) < snap) 0.5f else nx.coerceIn(0f, 1f),
+                                y = if (abs(ny - 0.5f) < snap) 0.5f else ny.coerceIn(0f, 1f),
+                            )
                         }
                     }
                 }
@@ -301,5 +321,6 @@ internal fun Modifier.layerGestures(
                 else -> editor.clearSelection()
             }
         }
+        draggingState.value = false
     }
 }

@@ -161,10 +161,22 @@ private fun TopBar(editor: EditorViewModel) {
             Icon(painterResource(R.drawable.ic_back), "Kembali")
         }
         Box(Modifier.align(Alignment.Center)) {
-            TextButton(onClick = { menu = true }) {
-                Icon(painterResource(R.drawable.ic_ratio), null, Modifier.size(18.dp), tint = Color.White)
-                Spacer(Modifier.width(8.dp))
-                Text("${editor.project.ratio.label} ▾", color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { editor.toggleAlignGuides() },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_guide),
+                        "Garis panduan simetri",
+                        tint = if (editor.showAlignGuides) SelectedColor else Color(0xFF66666E),
+                    )
+                }
+                TextButton(onClick = { menu = true }) {
+                    Icon(painterResource(R.drawable.ic_ratio), null, Modifier.size(18.dp), tint = Color.White)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${editor.project.ratio.label} ▾", color = Color.White)
+                }
             }
             DropdownMenu(menu, { menu = false }) {
                 AspectRatio.entries.forEach {

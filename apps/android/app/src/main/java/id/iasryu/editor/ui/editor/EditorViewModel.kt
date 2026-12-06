@@ -611,11 +611,16 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var extraHeight by mutableFloatStateOf(0f)
     var trackScroll = 0
 
+    /** Tampilkan garis panduan simetri (tengah pratinjau) saat menggeser item. */
+    var showAlignGuides by mutableStateOf(true)
+
     private fun resetView() {
         zoom = 1f
         extraHeight = 0f
         trackScroll = 0
     }
+
+    fun toggleAlignGuides() { showAlignGuides = !showAlignGuides }
 
     fun toggleHidden(track: Track) { project = project.toggleHidden(track) }
     fun setTextLane(id: Long, lane: Int) { project = project.setTextLane(id, lane) }
