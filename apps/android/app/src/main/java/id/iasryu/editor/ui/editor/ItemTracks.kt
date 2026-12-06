@@ -106,7 +106,7 @@ internal fun AudioTracks(
         chosenKind = if (editor.selection == Selection.AUDIO) TrackKind.AUDIO else null,
         chosenId = editor.selectedAudio,
         BlockActions(
-            select = { block -> editor.selectAudio(block.itemId, position()) },
+            select = { block -> editor.selectAudio(block.itemId) },
             hold = { block -> editor.holdAudio(block.itemId) },
             menu = { block -> if (editor.quickMenu) QuickMenu(editor, position) { onPickAudio(position(), block.itemId) } },
             move = { block, ms -> editor.moveAudio(block.itemId, ms) },
@@ -354,7 +354,7 @@ internal fun UnifiedTracks(
     val actions = BlockActions(
         select = { block ->
             when (block.kind) {
-                TrackKind.AUDIO -> editor.selectAudio(block.itemId, position())
+                TrackKind.AUDIO -> editor.selectAudio(block.itemId)
                 TrackKind.TEXT -> editor.selectText(block.itemId, position())
                 TrackKind.IMAGE -> editor.selectImage(block.itemId, position())
                 TrackKind.VIDEO_OVERLAY -> editor.selectVideo(block.itemId, position())
