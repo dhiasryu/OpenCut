@@ -11,8 +11,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import id.iasryu.editor.domain.IMAGE_ROTATION_MAX
+import id.iasryu.editor.domain.IMAGE_ROTATION_MIN
 import id.iasryu.editor.domain.IMAGE_SCALE_MAX
 import id.iasryu.editor.domain.IMAGE_SCALE_MIN
+import id.iasryu.editor.domain.VIDEO_ROTATION_MAX
+import id.iasryu.editor.domain.VIDEO_ROTATION_MIN
 import id.iasryu.editor.domain.VIDEO_SCALE_MAX
 import id.iasryu.editor.domain.VIDEO_SCALE_MIN
 import id.iasryu.editor.domain.ImageItem
@@ -124,12 +128,21 @@ internal fun Modifier.layerGestures(
         var baseRotation = 0f
         var baseAngle = 0f
         if (handleHit) {
-            val item = if (handleVideo) selectedVideoItem!! else selectedImageItem!!
-            val cx = size.width * item.x
-            val cy = size.height * item.y
-            val v = down.position - Offset(cx, cy)
-            baseRotation = item.rotation
-            baseAngle = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+            if (handleVideo) {
+                val item = selectedVideoItem!!
+                val cx = size.width * item.x
+                val cy = size.height * item.y
+                val v = down.position - Offset(cx, cy)
+                baseRotation = item.rotation
+                baseAngle = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+            } else {
+                val item = selectedImageItem!!
+                val cx = size.width * item.x
+                val cy = size.height * item.y
+                val v = down.position - Offset(cx, cy)
+                baseRotation = item.rotation
+                baseAngle = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+            }
         }
         var travelled = Offset.Zero
         var dragging = false
@@ -156,20 +169,32 @@ internal fun Modifier.layerGestures(
             val pan = event.calculatePan()
             if (handleHit) {
                 if (fingers == 1) {
-                    val item = if (handleVideo) editor.project.video(editor.selectedVideo) else editor.project.image(editor.selectedImage)
-                    if (item != null) {
-                        val sz = if (handleVideo) videoSizes[item.id] else imageSizes[item.id]
-                        val cx = size.width * item.x
-                        val cy = size.height * item.y
-                        val pressed = event.changes.firstOrNull { it.pressed }
-                        val pos = pressed?.position ?: down.position
-                        val v = pos - Offset(cx, cy)
-                        val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
-                        val newRot = baseRotation + (cur - baseAngle)
-                        val clamped = if (handleVideo) newRot.coerceIn(VIDEO_ROTATION_MIN, VIDEO_ROTATION_MAX)
-                        else newRot.coerceIn(IMAGE_ROTATION_MIN, IMAGE_ROTATION_MAX)
-                        if (handleVideo) editor.updateVideo { it.copy(rotation = clamped) }
-                        else editor.updateImage { it.copy(rotation = clamped) }
+                    if (handleVideo) {
+                        val item = editor.project.video(editor.selectedVideo)
+                        if (item != null) {
+                            val cx = size.width * item.x
+                            val cy = size.height * item.y
+                            val pressed = event.changes.firstOrNull { it.pressed }
+                            val pos = pressed?.position ?: down.position
+                            val v = pos - Offset(cx, cy)
+                            val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+                            val newRot = baseRotation + (cur - baseAngle)
+                            val clamped = newRot.coerceIn(VIDEO_ROTATION_MIN, VIDEO_ROTATION_MAX)
+                            editor.updateVideo { it.copy(rotation = clamped) }
+                        }
+                    } else {
+                        val item = editor.project.image(editor.selectedImage)
+                        if (item != null) {
+                            val cx = size.width * item.x
+                            val cy = size.height * item.y
+                            val pressed = event.changes.firstOrNull { it.pressed }
+                            val pos = pressed?.position ?: down.position
+                            val v = pos - Offset(cx, cy)
+                            val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+                            val newRot = baseRotation + (cur - baseAngle)
+                            val clamped = newRot.coerceIn(IMAGE_ROTATION_MIN, IMAGE_ROTATION_MAX)
+                            editor.updateImage { it.copy(rotation = clamped) }
+                        }
                     }
                 }
             } else if (fingers >= 2) {
