@@ -1,6 +1,8 @@
 package id.iasryu.editor.ui.editor
 
 import androidx.compose.foundation.Image
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
@@ -8,20 +10,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.CircleShape as CircleMask
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import id.iasryu.editor.R
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PHOTO_ROUND_PERCENT
 import id.iasryu.editor.domain.PhotoShape
@@ -71,7 +78,10 @@ internal fun ImageLayer(
                             )
                         }
                     }
-                    .graphicsLayer { rotationZ = item.rotation }
+                    .graphicsLayer {
+                        rotationZ = item.rotation
+                        transformOrigin = TransformOrigin(item.x, item.y)
+                    }
                     .alpha(item.alpha.coerceIn(0f, 1f))
                     .clip(item.shape.shape())
                     .border(
@@ -81,8 +91,29 @@ internal fun ImageLayer(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                picture?.let {
-                    Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                Box(Modifier.fillMaxSize()) {
+                    picture?.let {
+                        Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    }
+                    if (item.id == selected) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(6.dp, (-6).dp)
+                                .size(26.dp)
+                                .clip(CircleMask)
+                                .background(SelectedColor)
+                                .border(1.dp, Color.Black, CircleMask),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_rotate),
+                                contentDescription = "Putar",
+                                tint = Color.Black,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.5 (versionCode 35). Belum diuji pemilik di perangkat.
+- Ditambahkan ikon rotasi di sudut atas objek terpilih (foto dan video overlay) pada pratinjau. Seret ikon tersebut untuk memutar objek langsung di pratinjau; sudut putaran mengikuti posisi jari relatif terhadap pusat objek. Nilai putaran tetap dibatasi ke rentang yang sama dengan slider (-180..180) dan disimpan ke model, sehingga pratinjau dan ekspor tetap sesuai. Perbaikan asal putar pratinjau foto agar berpusat di objek (transformOrigin) agar sama dengan ekspor.
+- Sisa: uji perangkat rotasi lewat ikon, rasa geser, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.4 (versionCode 34). Belum diuji pemilik di perangkat.
 - Perbaikan rasa geser overlay video: lapisan transparan per-item yang menangani geser/cubit sendiri dihapus, agar overlay video memakai jalur gestur yang sama dengan teks/foto (`layerGestures`), sehingga gerakan mengikuti jari dan tidak dobel (sebelumnya dua handler memperbarui posisi sekaligus, terasa terlalu licin). `PlayerView` tetap non-clickable/focusable dan touch listener false.
 - Sisa: uji perangkat rasa geser/cubit overlay, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.
