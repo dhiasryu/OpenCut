@@ -122,6 +122,26 @@ internal fun ImageTracks(editor: EditorViewModel, position: () -> Long, width: D
     )
 }
 
+@Composable
+internal fun VideoTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
+    val blocks = editor.project.videos.mapIndexed { i, it ->
+        Span(it.id, it.startMs, it.endIn(editor.project.totalMs), it.lane, "Video ${i + 1}", it.locked, it.hidden)
+    }
+    Lanes(
+        blocks, width, VideoColor,
+        chosen = editor.selectedVideo.takeIf { editor.selection == Selection.VIDEO },
+        BlockActions(
+            select = { editor.selectVideo(it, position()) },
+            hold = editor::holdVideo,
+            menu = { if (editor.quickMenu) QuickMenu(editor, position) {} },
+            move = editor::moveVideo,
+            lane = editor::setVideoLane,
+            start = editor::setVideoStart,
+            end = editor::setVideoEnd,
+        ),
+    )
+}
+
 /** Baris-baris item. Item terpilih bisa digeser ke segala arah dan ditarik sisi kiri-kanannya. */
 @Composable
 private fun Lanes(blocks: List<Span>, width: Dp, color: Color, chosen: Long?, actions: BlockActions) {

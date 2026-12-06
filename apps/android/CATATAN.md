@@ -1,6 +1,13 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.0 (versionCode 30). Belum diuji pemilik di perangkat.
+- Ditambahkan UI lapisan video overlay: area timeline (Video), pemilih berkas video, pemilihan/geser/cubit di pratinjau, menu pengaturan (posisi, ukuran, transparansi, putaran, offset mulai), split, duplikat, kunci, sembunyi, ganti berkas, dan urutan depan-belakang lewat baris. Pratinjau memutar overlay video sinkron; ekspor menggabungkan bingkai overlay per klip.
+- Overlay bersifat bisu (tanpa suara) untuk kinerja.
+- Test domain/codec tetap: VideoItemTest (6) + ProjectCodecTest (8) + ImageItemTest lulus.
+- Sisa: uji kinerja di perangkat kelas bawah; periksa sinkronisasi overlay pada putar/jeda/seek.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.23.0 (versionCode 29). Belum diuji pemilik di perangkat.
 - Ditambahkan **domain lapisan video** (overlay video / stiker bergerak): model `VideoItem` dengan waktu bebas, X/Y, ukuran, transparansi, putaran, split, duplikat, kunci, sembunyi, dan urutan depan-belakang lewat baris. Track baru `VIDEO_OVERLAY` untuk show/hide. Format proyek naik ke `VERSION` 8 dengan kunci `videos`; berkas lama tanpa kunci itu dibaca kosong.
 - Belum ada UI/media/ekspor untuk lapisan video; pratinjau dan ekspor belum memutar overlay video. Tugas berikutnya: UI tambah dari pemilih, pratinjau, dan ekspor.

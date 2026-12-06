@@ -30,14 +30,16 @@ import id.iasryu.editor.domain.frameLook
 import id.iasryu.editor.domain.pictureHidden
 import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
+import id.iasryu.editor.domain.visibleVideos
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Modifier) {
+internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boolean, modifier: Modifier) {
     val project = editor.project
     val player = editor.player
     val textSizes = remember { mutableStateMapOf<Long, IntSize>() }
     val imageSizes = remember { mutableStateMapOf<Long, IntSize>() }
+    val videoSizes = remember { mutableStateMapOf<Long, IntSize>() }
     // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
     val index by remember(project.clips) { derivedStateOf { project.locate(position()).first } }
     val clip = project.clips.getOrNull(index) ?: return
@@ -52,7 +54,7 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Mo
     Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
             Modifier.aspectRatio(w.toFloat() / h).background(Color.Black).clipToBounds()
-                .layerGestures(editor, position, textSizes, imageSizes),
+                .layerGestures(editor, position, textSizes, imageSizes, videoSizes),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
@@ -96,6 +98,12 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Mo
                 project.visibleImages(), position,
                 selected = editor.selectedImage.takeIf { editor.selection == Selection.IMAGE },
                 sizes = imageSizes,
+            )
+            VideoLayer(
+                project.visibleVideos(), position,
+                playing = playing,
+                selected = editor.selectedVideo.takeIf { editor.selection == Selection.VIDEO },
+                sizes = videoSizes,
             )
             TextLayer(
                 project.visibleTexts(), position, minOf(maxWidth, maxHeight),

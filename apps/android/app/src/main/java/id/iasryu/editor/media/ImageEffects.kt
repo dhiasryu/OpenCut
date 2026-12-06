@@ -2,6 +2,7 @@ package id.iasryu.editor.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -17,9 +18,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PhotoShape
+import id.iasryu.editor.domain.VideoItem
 import id.iasryu.editor.domain.photoCornerRadius
 import kotlin.math.roundToInt
 
@@ -136,5 +139,70 @@ private class TimedImage(
     // bingkai dimiliki PhotoFrames, jadi hanya tekstur di sini yang dilepas
     override fun release() {
         inner.release()
+    }
+}
+
+/** Bingkai video overlay diekspor per klip, mirip PhotoFrames. */
+@OptIn(UnstableApi::class)
+class VideoFrames(private val context: Context, private val width: Int, private val height: Int) {
+    private val retrievers = HashMap<Long, MediaMetadataRetriever?>()
+    private val transparent = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+
+    fun release() {
+        retrievers.values.forEach { it?.release() }
+        retrievers.clear()
+    }
+
+    fun effects(videos: List<VideoItem>, offsetMs: Long, lengthMs: Long): List<Effect> =
+        videos.filter { it.startMs < offsetMs + lengthMs && it.endMs > offsetMs }
+            .mapNotNull { item -> overlay(item, offsetMs) }
+
+    private fun retriever(item: VideoItem): MediaMetadataRetriever? {
+        if (!retrievers.containsKey(item.id)) {
+            val r = runCatching {
+                MediaMetadataRetriever().apply { setDataSource(context, android.net.Uri.parse(item.uri)) }
+            }.getOrNull()
+            retrievers[item.id] = r
+        }
+        return retrievers[item.id]
+    }
+
+    private fun overlay(item: VideoItem, offsetMs: Long): Effect? {
+        val r = retriever(item) ?: return null
+        val bitmapOverlay = object : androidx.media3.effect.BitmapOverlay() {
+            private var firstUs: Long? = null
+
+            override fun getBitmap(presentationTimeUs: Long): Bitmap {
+                val base = firstUs ?: presentationTimeUs.also { firstUs = it }
+                val at = offsetMs + (presentationTimeUs - base) / 1000L
+                if (!item.visibleAt(at)) return transparent
+                val frameTimeUs = (item.offsetMs + (at - item.startMs)) * 1000L
+                val frame = runCatching {
+                    r.getFrameAtTime(frameTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                }.getOrNull() ?: return transparent
+                val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(out)
+                if (item.rotation != 0f) canvas.rotate(item.rotation, width * item.x, height * item.y)
+                val target = width * item.scale
+                val shape = if (frame.width <= 0) 1f else frame.height.toFloat() / frame.width
+                val w = target.roundToInt().coerceAtLeast(1)
+                val h = (target * shape).roundToInt().coerceAtLeast(1)
+                val left = (width * item.x - w / 2f).roundToInt()
+                val top = (height * item.y - h / 2f).roundToInt()
+                val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
+                    alpha = (item.alpha.coerceIn(0f, 1f) * 255f).roundToInt()
+                }
+                canvas.drawBitmap(frame, null, android.graphics.Rect(left, top, left + w, top + h), paint)
+                frame.recycle()
+                return out
+            }
+
+            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+                return StaticOverlaySettings.Builder()
+                    .setAlphaScale(1f)
+                    .build()
+            }
+        }
+        return OverlayEffect(listOf<TextureOverlay>(bitmapOverlay))
     }
 }

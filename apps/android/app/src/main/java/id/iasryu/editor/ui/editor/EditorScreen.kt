@@ -50,6 +50,21 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
         }
     }
 
+    // video overlay dipilih lewat pemilih bawaan sistem
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val pick = editor.videoPick
+        editor.videoPickHandled()
+        if (uri != null && pick != null) {
+            val target = pick.replaces
+            if (target == null) editor.onVideoPicked(uri, position0()) else editor.replaceVideo(target, uri)
+        }
+    }
+    LaunchedEffect(editor.videoPick) {
+        if (editor.videoPick != null) {
+            videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+        }
+    }
+
     LaunchedEffect(player) {
         var current = -1
         val clock = PlayClock()
@@ -86,7 +101,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
 
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
-        Preview(editor, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
+        Preview(editor, position0, playing, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
             Divider { editor.extraHeight = (editor.extraHeight - it).coerceIn(-60f, 220f) }
@@ -110,7 +125,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
 
             TimeRuler(position0, BASE_SECOND * editor.zoom, project.totalMs)
             Timeline(
-                editor, position0, onAdd, onPickAudio, { editor.requestImage() },
+                editor, position0, onAdd, onPickAudio, { editor.requestImage() }, { editor.requestVideo() },
                 editor.extraHeight.dp, editor.zoom,
             ) { editor.zoom = zoomed(editor.zoom, it) }
 

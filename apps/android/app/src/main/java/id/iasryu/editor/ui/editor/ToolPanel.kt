@@ -13,8 +13,13 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.audio
 import id.iasryu.editor.domain.image
 import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.video
 import id.iasryu.editor.domain.IMAGE_ROTATION_MAX
 import id.iasryu.editor.domain.IMAGE_ROTATION_MIN
+import id.iasryu.editor.domain.VIDEO_ROTATION_MAX
+import id.iasryu.editor.domain.VIDEO_ROTATION_MIN
+import id.iasryu.editor.domain.VIDEO_SCALE_MAX
+import id.iasryu.editor.domain.VIDEO_SCALE_MIN
 import id.iasryu.editor.domain.IMAGE_SCALE_MAX
 import id.iasryu.editor.domain.IMAGE_SCALE_MIN
 import androidx.compose.foundation.background
@@ -38,6 +43,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
         val clip0 = project.clips.getOrNull(project.selectedIndex) ?: return@Column
         val item = project.text(editor.selectedText)
         val picture = project.image(editor.selectedImage)
+        val video = project.video(editor.selectedVideo)
         val single = editor.selection == Selection.CLIP
         // di menu umum, nilai hanya ditandai bila semua klip sama
         val crop = if (single) clip0.crop else project.clips.map { it.crop }.distinct().singleOrNull()
@@ -163,6 +169,32 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                         )
                     }
                 }
+            }
+            Tool.VIDEO_PLACE -> video?.let {
+                Text("Mendatar", fontSize = 12.sp)
+                Slider(it.x, { value -> editor.updateVideo { old -> old.copy(x = value) } })
+                Text("Tegak", fontSize = 12.sp)
+                Slider(it.y, { value -> editor.updateVideo { old -> old.copy(y = value) } })
+                Text("Mulai di berkas: ${time(it.offsetMs)}", fontSize = 12.sp)
+                Slider(
+                    it.offsetMs.toFloat(),
+                    { value -> editor.setVideoOffsetMs(it.id, value.toLong()) },
+                    valueRange = 0f..(it.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
+                )
+            }
+            Tool.VIDEO_SIZE -> video?.let {
+                Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(
+                    it.scale, { value -> editor.updateVideo { old -> old.copy(scale = value) } },
+                    valueRange = VIDEO_SCALE_MIN..VIDEO_SCALE_MAX,
+                )
+                Text("Transparansi: ${(it.alpha * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(it.alpha, { value -> editor.updateVideo { old -> old.copy(alpha = value) } })
+                Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
+                Slider(
+                    it.rotation, { value -> editor.updateVideo { old -> old.copy(rotation = value) } },
+                    valueRange = VIDEO_ROTATION_MIN..VIDEO_ROTATION_MAX,
+                )
             }
         }
     }

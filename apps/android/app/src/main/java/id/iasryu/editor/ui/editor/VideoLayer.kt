@@ -1,0 +1,105 @@
+package id.iasryu.editor.ui.editor
+
+import android.view.LayoutInflater
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import id.iasryu.editor.R
+import id.iasryu.editor.domain.VideoItem
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Video overlay pada pratinjau. Tata letaknya mengikuti hasil ekspor: titik tengah di (x, y),
+ * lebar scale kali lebar bingkai. Audio overlay dimatikan.
+ */
+@Composable
+internal fun VideoLayer(
+    videos: List<VideoItem>,
+    position: () -> Long,
+    playing: Boolean,
+    selected: Long?,
+    sizes: MutableMap<Long, IntSize>,
+) {
+    val latest by rememberUpdatedState(videos)
+    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) } } }
+    visible.forEach { item ->
+        key(item.id) {
+            val context = LocalContext.current
+            val player = remember(item.id, item.uri, item.offsetMs, item.startMs, item.endMs) {
+                ExoPlayer.Builder(context).build().apply {
+                    volume = 0f
+                    val media = MediaItem.Builder()
+                        .setUri(android.net.Uri.parse(item.uri))
+                        .setClippingConfiguration(
+                            MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs(item.offsetMs)
+                                .setEndPositionMs(item.offsetMs + (item.endMs - item.startMs))
+                                .build()
+                        )
+                        .build()
+                    setMediaItem(media)
+                    prepare()
+                }
+            }
+            DisposableEffect(player) { onDispose { player.release() } }
+
+            // sinkronkan posisi dan keadaan putar tanpa seek berulang saat normal
+            LaunchedEffect(position()) {
+                val target = (position() - item.startMs + item.offsetMs).coerceIn(0L, item.sourceMs)
+                if (abs(player.currentPosition - target) > 500L) player.seekTo(target)
+            }
+            LaunchedEffect(playing) {
+                if (playing) player.play() else player.pause()
+            }
+
+            val selectedNow = item.id == selected
+            Box(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val wide = constraints.maxWidth.coerceAtLeast(1)
+                        val w = (wide * item.scale).roundToInt().coerceIn(1, wide)
+                        // aspek rasio 16:9 bawaan bila ukuran video belum diketahui
+                        val h = (w / (16f / 9f)).roundToInt().coerceAtLeast(1)
+                        val child = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+                        sizes[item.id] = IntSize(w, h)
+                        layout(wide, constraints.maxHeight) {
+                            child.place(
+                                (wide * item.x - w / 2f).roundToInt(),
+                                (constraints.maxHeight * item.y - h / 2f).roundToInt(),
+                            )
+                        }
+                    }
+                    .graphicsLayer { rotationZ = item.rotation }
+                    .alpha(item.alpha.coerceIn(0f, 1f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AndroidView(
+                    factory = {
+                        (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView).apply {
+                            this.player = player
+                            useController = false
+                        }
+                    },
+                    update = { it.player = player },
+                    onRelease = { it.player = null },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (selectedNow) {
+                    // penanda pilihan sederhana
+                }
+            }
+        }
+    }
+}

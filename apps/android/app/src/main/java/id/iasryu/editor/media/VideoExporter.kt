@@ -25,6 +25,7 @@ import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.VideoItem
 import java.io.File
 
 data class ExportSettings(
@@ -36,6 +37,7 @@ data class ExportSettings(
     val totalMs: Long,
     val texts: List<TextItem> = emptyList(),
     val images: List<ImageItem> = emptyList(),
+    val videos: List<VideoItem> = emptyList(),
 )
 
 /** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
@@ -76,7 +78,8 @@ fun exportVideo(
     job.clean()
     // bingkai foto dibuat sekali, lalu dipakai ulang oleh semua klip
     val frames = PhotoFrames(context, s.width, s.height)
-    job.extraClean = { frames.release() }
+    val videoFrames = VideoFrames(context, s.width, s.height)
+    job.extraClean = { frames.release(); videoFrames.release() }
 
     fun finish(file: File) {
         val message = runCatching { saveToGallery(context, file) }
@@ -154,6 +157,7 @@ fun exportVideo(
         if (clip.hidden) list += blackPicture()
         // foto di atas video, teks di atas foto
         list += frames.effects(s.images, offset, clip.lengthMs)
+        list += videoFrames.effects(s.videos, offset, clip.lengthMs)
         list += textEffects(s.texts, offset, clip.lengthMs, minOf(s.width, s.height))
         return list
     }

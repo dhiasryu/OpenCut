@@ -27,6 +27,8 @@ internal enum class Tool(val label: String, val icon: Int) {
     TEXT_PLACE("Posisi", R.drawable.ic_ratio),
     IMAGE_PLACE("Posisi", R.drawable.ic_ratio),
     IMAGE_SIZE("Ukuran", R.drawable.ic_fill),
+    VIDEO_PLACE("Posisi", R.drawable.ic_ratio),
+    VIDEO_SIZE("Ukuran", R.drawable.ic_fill),
     EFFECT("Efek", R.drawable.ic_effect),
     VOLUME("Suara", R.drawable.ic_volume),
     RATIO("Bingkai", R.drawable.ic_ratio),
@@ -48,6 +50,7 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
                 Selection.TEXT -> TextItems(editor, position)
                 Selection.AUDIO -> AudioItems(editor, position, onPickAudio)
                 Selection.IMAGE -> ImageItems(editor, position)
+                Selection.VIDEO -> VideoItems(editor, position)
             }
         }
     }
@@ -58,6 +61,7 @@ private fun GeneralItems(editor: EditorViewModel, position: () -> Long, onAdd: (
     Item("Tambah klip", R.drawable.ic_plus, onClick = onAdd)
     Item("Teks", R.drawable.ic_text) { editor.addText(position()) }
     Item("Foto", R.drawable.ic_photo) { editor.requestImage() }
+    Item("Video", R.drawable.ic_plus) { editor.requestVideo() }
     Item("Audio", R.drawable.ic_music) { onPickAudio(position(), null) }
     ToolItems(editor, Tool.RATIO, Tool.FILL, Tool.EFFECT, Tool.VOLUME)
 }
@@ -127,6 +131,20 @@ private fun ImageItems(editor: EditorViewModel, position: () -> Long) {
     Item("Duplikat", R.drawable.ic_plus) { editor.duplicateImage() }
     Item("Ganti", R.drawable.ic_replace) { editor.requestImage(editor.selectedImage) }
     Item("Hapus", R.drawable.ic_delete) { editor.removeImage() }
+}
+
+@Composable
+private fun VideoItems(editor: EditorViewModel, position: () -> Long) {
+    ToolItems(editor, Tool.VIDEO_PLACE, Tool.VIDEO_SIZE)
+    val canSplit by remember {
+        derivedStateOf { editor.selectedVideo?.let { editor.project.canSplitVideo(it, position()) } == true }
+    }
+    Item("Split", R.drawable.ic_split, canSplit) { editor.splitVideo(position()) }
+    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
+    VisibilityItem(editor)
+    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateVideo() }
+    Item("Ganti", R.drawable.ic_replace) { editor.requestVideo(editor.selectedVideo) }
+    Item("Hapus", R.drawable.ic_delete) { editor.removeVideo() }
 }
 
 @Composable

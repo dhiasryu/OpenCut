@@ -23,6 +23,7 @@ import androidx.compose.ui.window.PopupProperties
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.canSplitAudio
 import id.iasryu.editor.domain.canSplitImage
+import id.iasryu.editor.domain.canSplitVideo
 import id.iasryu.editor.domain.canSplitText
 
 /** Menempatkan menu di atas item, tetap di dalam layar walau itemnya sangat lebar. */
@@ -55,6 +56,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                     Selection.TEXT -> editor.selectedText?.let { project.canSplitText(it, position()) } == true
                     Selection.AUDIO -> editor.selectedAudio?.let { project.canSplitAudio(it, position()) } == true
                     Selection.IMAGE -> editor.selectedImage?.let { project.canSplitImage(it, position()) } == true
+                    Selection.VIDEO -> editor.selectedVideo?.let { project.canSplitVideo(it, position()) } == true
                     Selection.NONE -> false
                 }
                 val locked = editor.selectionLocked
@@ -65,6 +67,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.TEXT -> editor.splitText(position())
                         Selection.AUDIO -> editor.splitAudio(position())
                         Selection.IMAGE -> editor.splitImage(position())
+                        Selection.VIDEO -> editor.splitVideo(position())
                         Selection.NONE -> Unit
                     }
                     editor.closeQuickMenu()
@@ -76,6 +79,10 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.IMAGE -> {
                             editor.closeQuickMenu()
                             editor.requestImage(editor.selectedImage)
+                        }
+                        Selection.VIDEO -> {
+                            editor.closeQuickMenu()
+                            editor.requestVideo(editor.selectedVideo)
                         }
                         else -> {
                             editor.closeQuickMenu()
@@ -93,6 +100,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.TEXT -> editor.duplicateText()
                         Selection.AUDIO -> editor.duplicateAudio()
                         Selection.IMAGE -> editor.duplicateImage()
+                        Selection.VIDEO -> editor.duplicateVideo()
                         Selection.NONE -> Unit
                     }
                     editor.closeQuickMenu()
@@ -104,6 +112,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.TEXT -> editor.removeText()
                         Selection.AUDIO -> editor.removeAudio()
                         Selection.IMAGE -> editor.removeImage()
+                        Selection.VIDEO -> editor.removeVideo()
                         Selection.NONE -> Unit
                     }
                 }

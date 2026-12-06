@@ -13,12 +13,17 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.domain.IMAGE_SCALE_MAX
 import id.iasryu.editor.domain.IMAGE_SCALE_MIN
+import id.iasryu.editor.domain.VIDEO_SCALE_MAX
+import id.iasryu.editor.domain.VIDEO_SCALE_MIN
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.VideoItem
 import id.iasryu.editor.domain.image
 import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.video
 import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
+import id.iasryu.editor.domain.visibleVideos
 import kotlin.math.max
 
 /** Batas ukuran teks, sama untuk penggeser dan cubitan. */
@@ -40,6 +45,7 @@ internal fun Modifier.layerGestures(
     position: () -> Long,
     textSizes: Map<Long, IntSize>,
     imageSizes: Map<Long, IntSize>,
+    videoSizes: Map<Long, IntSize>,
 ) = pointerInput(editor) {
     val minTouch = 48.dp.toPx()
 
@@ -55,13 +61,20 @@ internal fun Modifier.layerGestures(
         area(Offset(size.width * item.x, size.height * item.y), measured, minTouch).contains(point)
     }
 
+    fun hitVideo(point: Offset): VideoItem? = editor.project.visibleVideos().lastOrNull { item ->
+        val measured = videoSizes[item.id] ?: return@lastOrNull false
+        if (!item.visibleAt(position())) return@lastOrNull false
+        area(Offset(size.width * item.x, size.height * item.y), measured, minTouch).contains(point)
+    }
+
     awaitEachGesture {
         // tahap awal agar tampilan video di bawahnya tidak mengambil sentuhan
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         down.consume()
         // teks digambar di atas foto, jadi teks diperiksa lebih dulu
         val textHit = hitText(down.position)
-        val imageHit = if (textHit == null) hitImage(down.position) else null
+        val videoHit = if (textHit == null) hitVideo(down.position) else null
+        val imageHit = if (textHit == null && videoHit == null) hitImage(down.position) else null
         var travelled = Offset.Zero
         var dragging = false
         var pinched = false
@@ -72,8 +85,12 @@ internal fun Modifier.layerGestures(
         fun selectedImage() = editor.project.image(editor.selectedImage)
             ?.takeIf { editor.selection == Selection.IMAGE && it.visibleAt(position()) }
 
+        fun selectedVideo() = editor.project.video(editor.selectedVideo)
+            ?.takeIf { editor.selection == Selection.VIDEO && it.visibleAt(position()) }
+
         fun pick() {
             if (textHit != null) editor.selectText(textHit.id, position())
+            else if (videoHit != null) editor.selectVideo(videoHit.id, position())
             else if (imageHit != null) editor.selectImage(imageHit.id, position())
         }
 
@@ -88,6 +105,10 @@ internal fun Modifier.layerGestures(
                 if (selectedText() != null) {
                     editor.updateText {
                         it.copy(size = (it.size * zoom).coerceIn(TEXT_SIZE_RANGE.start, TEXT_SIZE_RANGE.endInclusive))
+                    }
+                } else if (selectedVideo() != null) {
+                    editor.updateVideo {
+                        it.copy(scale = (it.scale * zoom).coerceIn(VIDEO_SCALE_MIN, VIDEO_SCALE_MAX))
                     }
                 } else if (selectedImage() != null) {
                     editor.updateImage {
@@ -107,6 +128,10 @@ internal fun Modifier.layerGestures(
                         editor.updateText {
                             it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f))
                         }
+                    } else if (videoHit != null) {
+                        editor.updateVideo {
+                            it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f))
+                        }
                     } else {
                         editor.updateImage {
                             it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f))
@@ -121,7 +146,7 @@ internal fun Modifier.layerGestures(
 
         if (!dragging && !pinched && travelled.getDistance() <= viewConfiguration.touchSlop) {
             when {
-                textHit != null || imageHit != null -> pick()
+                textHit != null || videoHit != null || imageHit != null -> pick()
                 else -> editor.clearSelection()
             }
         }

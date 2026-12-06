@@ -14,6 +14,7 @@ import id.iasryu.editor.domain.clipVolume
 import id.iasryu.editor.domain.pictureHidden
 import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
+import id.iasryu.editor.domain.visibleVideos
 import id.iasryu.editor.media.ExportJob
 import id.iasryu.editor.media.ExportSettings
 import id.iasryu.editor.media.exportVideo
@@ -41,6 +42,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
             project.totalMs,
             project.visibleTexts(),
             project.visibleImages(),
+            project.visibleVideos(),
         )
         status = "Mengekspor..."
         running = true

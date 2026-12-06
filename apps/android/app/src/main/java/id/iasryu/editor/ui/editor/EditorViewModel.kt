@@ -53,6 +53,7 @@ import id.iasryu.editor.domain.updateAudio
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.domain.VideoItem
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.addText
 import id.iasryu.editor.domain.duplicateText
@@ -64,18 +65,32 @@ import id.iasryu.editor.domain.splitText
 import id.iasryu.editor.domain.text
 import id.iasryu.editor.domain.updateText
 import id.iasryu.editor.domain.addImage
+import id.iasryu.editor.domain.addVideo
 import id.iasryu.editor.domain.duplicateImage
+import id.iasryu.editor.domain.duplicateVideo
 import id.iasryu.editor.domain.image
 import id.iasryu.editor.domain.moveImage
+import id.iasryu.editor.domain.moveVideo
+import id.iasryu.editor.domain.video
 import id.iasryu.editor.domain.removeImage
+import id.iasryu.editor.domain.removeVideo
 import id.iasryu.editor.domain.replaceImage
+import id.iasryu.editor.domain.replaceVideo
 import id.iasryu.editor.domain.setImageEnd
 import id.iasryu.editor.domain.setImageLane
 import id.iasryu.editor.domain.setImageStart
+import id.iasryu.editor.domain.setVideoEnd
+import id.iasryu.editor.domain.setVideoLane
+import id.iasryu.editor.domain.setVideoOffset
+import id.iasryu.editor.domain.setVideoStart
 import id.iasryu.editor.domain.splitImage
+import id.iasryu.editor.domain.splitVideo
 import id.iasryu.editor.domain.toggleImageHidden
 import id.iasryu.editor.domain.toggleImageLock
+import id.iasryu.editor.domain.toggleVideoOverlayHidden
+import id.iasryu.editor.domain.toggleVideoOverlayLock
 import id.iasryu.editor.domain.updateImage
+import id.iasryu.editor.domain.updateVideo
 import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
@@ -89,7 +104,7 @@ import kotlinx.coroutines.withContext
 enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
 
 /** Item yang sedang dipilih; menentukan isi menu bawah. */
-enum class Selection { NONE, CLIP, TEXT, AUDIO, IMAGE }
+enum class Selection { NONE, CLIP, TEXT, AUDIO, IMAGE, VIDEO }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -122,6 +137,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var selectedImage by mutableStateOf<Long?>(null)
         private set
+    var selectedVideo by mutableStateOf<Long?>(null)
+        private set
 
     /** Permintaan membuka pemilih foto; replaces berisi id foto yang diganti. */
     data class ImagePick(val replaces: Long? = null)
@@ -135,6 +152,19 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     internal fun imagePickHandled() { imagePick = null }
+
+    /** Permintaan membuka pemilih video overlay; replaces berisi id yang diganti. */
+    data class VideoPick(val replaces: Long? = null)
+
+    var videoPick by mutableStateOf<VideoPick?>(null)
+        private set
+
+    fun requestVideo(replaces: Long? = null) {
+        pause()
+        videoPick = VideoPick(replaces)
+    }
+
+    internal fun videoPickHandled() { videoPick = null }
     // tujuan berkas audio yang sedang dipilih lewat pemilih sistem
     private var pickAt = 0L
     private var pickReplaces: Long? = null
@@ -185,7 +215,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val missing = withContext(Dispatchers.IO) {
                 val uris = item.project.clips.map { it.uri } + item.project.audios.map { it.uri } +
-                    item.project.images.map { it.uri }
+                    item.project.images.map { it.uri } + item.project.videos.map { it.uri }
                 uris.distinct().filterNot { readable(it) }.toSet()
             }
             if (missing.isEmpty()) {
@@ -196,6 +226,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 clips = item.project.clips.filterNot { it.uri in missing },
                 audios = item.project.audios.filterNot { it.uri in missing },
                 images = item.project.images.filterNot { it.uri in missing },
+                videos = item.project.videos.filterNot { it.uri in missing },
             )
             if (usable.clips.isEmpty()) {
                 // tidak ada klip yang bisa diputar: tawarkan memilih ulang berkasnya, jangan disimpan suntingannya
@@ -533,6 +564,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.TEXT -> project.text(selectedText)?.locked == true
             Selection.AUDIO -> project.audio(selectedAudio)?.locked == true
             Selection.IMAGE -> project.image(selectedImage)?.locked == true
+            Selection.VIDEO -> project.video(selectedVideo)?.locked == true
             Selection.NONE -> false
         }
 
@@ -542,6 +574,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.TEXT -> selectedText?.let { project = project.toggleTextLock(it) }
             Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioLock(it) }
             Selection.IMAGE -> selectedImage?.let { project = project.toggleImageLock(it) }
+            Selection.VIDEO -> selectedVideo?.let { project = project.toggleVideoOverlayLock(it) }
             Selection.NONE -> Unit
         }
     }
@@ -558,6 +591,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.TEXT -> project.text(selectedText)?.hidden == true
             Selection.AUDIO -> project.audio(selectedAudio)?.hidden == true
             Selection.IMAGE -> project.image(selectedImage)?.hidden == true
+            Selection.VIDEO -> project.video(selectedVideo)?.hidden == true
             Selection.NONE -> false
         }
 
@@ -567,6 +601,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.TEXT -> selectedText?.let { project = project.toggleTextHidden(it) }
             Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioHidden(it) }
             Selection.IMAGE -> selectedImage?.let { project = project.toggleImageHidden(it) }
+            Selection.VIDEO -> selectedVideo?.let { project = project.toggleVideoOverlayHidden(it) }
             Selection.NONE -> Unit
         }
     }
@@ -586,6 +621,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun setTextLane(id: Long, lane: Int) { project = project.setTextLane(id, lane) }
     fun setAudioLane(id: Long, lane: Int) { project = project.setAudioLane(id, lane) }
     fun setImageLane(id: Long, lane: Int) { project = project.setImageLane(id, lane) }
+    fun setVideoLane(id: Long, lane: Int) { project = project.setVideoOverlayLane(id, lane) }
 
     fun setBoundary(boundary: Int, value: Transition) {
         project = project.setBoundary(boundary, value)
@@ -600,6 +636,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selectedText = null
         selectedAudio = null
         selectedImage = null
+        selectedVideo = null
         tool = null
     }
 
@@ -711,6 +748,76 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         if (project.image(id)?.locked == true) return
         clearSelection()
         project = project.removeImage(id)
+    }
+
+    fun onVideoPicked(uri: Uri, positionMs: Long) {
+        keepAccess(uri)
+        pause()
+        viewModelScope.launch {
+            val duration = withContext(Dispatchers.IO) { readAudioDuration(getApplication(), uri) }
+            if (duration == null) {
+                message = "Berkas video tidak bisa dibaca"
+                return@launch
+            }
+            val next = project.addVideo(uri.toString(), duration, positionMs)
+            if (next == project) return@launch
+            project = next
+            selectVideo(next.videos.last().id, positionMs)
+        }
+    }
+
+    fun selectVideo(id: Long, positionMs: Long) {
+        val item = project.video(id) ?: return
+        if (selection != Selection.VIDEO || selectedVideo != id) clearSelection()
+        selection = Selection.VIDEO
+        selectedVideo = id
+        pause()
+        if (!item.visibleAt(positionMs)) seek(item.startMs)
+    }
+
+    fun holdVideo(id: Long) {
+        pause()
+        selectVideo(id, project.video(id)?.startMs ?: 0L)
+        quickMenu = true
+    }
+
+    fun updateVideo(change: (VideoItem) -> VideoItem) {
+        selectedVideo?.let { project = project.updateVideo(it, change) }
+    }
+
+    fun moveVideo(id: Long, startMs: Long) { project = project.moveVideo(id, startMs) }
+    fun setVideoStart(id: Long, startMs: Long) { project = project.setVideoStart(id, startMs) }
+    fun setVideoEnd(id: Long, endMs: Long) { project = project.setVideoEnd(id, endMs) }
+    fun setVideoOffsetMs(id: Long, offsetMs: Long) { project = project.setVideoOffset(id, offsetMs) }
+
+    fun replaceVideo(id: Long, uri: Uri) {
+        keepAccess(uri)
+        pause()
+        viewModelScope.launch {
+            val duration = withContext(Dispatchers.IO) { readAudioDuration(getApplication(), uri) }
+            if (duration == null) {
+                message = "Berkas video tidak bisa dibaca"
+                return@launch
+            }
+            project = project.replaceVideo(id, uri.toString(), duration)
+        }
+    }
+
+    fun splitVideo(positionMs: Long) {
+        selectedVideo?.let { project = project.splitVideo(it, positionMs) }
+    }
+
+    fun duplicateVideo() {
+        val id = selectedVideo ?: return
+        project = project.duplicateVideo(id)
+        selectedVideo = project.videos.last().id
+    }
+
+    fun removeVideo() {
+        val id = selectedVideo ?: return
+        if (project.video(id)?.locked == true) return
+        clearSelection()
+        project = project.removeVideo(id)
     }
 
     fun seek(positionMs: Long) {

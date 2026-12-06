@@ -59,6 +59,7 @@ internal fun Timeline(
     onAdd: (Int?, Int?) -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
     onAddImage: () -> Unit,
+    onAddVideo: () -> Unit,
     /** Tambahan tinggi dari pembatas yang digeser pengguna. */
     extra: Dp,
     zoom: Float,
@@ -81,6 +82,7 @@ private fun Tracks(
     onAdd: (Int?, Int?) -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
     onAddImage: () -> Unit,
+    onAddVideo: () -> Unit,
     extra: Dp,
     onZoom: (Float) -> Unit,
 ) {
@@ -98,9 +100,10 @@ private fun Tracks(
     val audioRows = rowsOf(project.audios.map { Span(it.id, it.startMs, it.endIn(project.totalMs), it.lane) })
     val textRows = rowsOf(project.texts)
     val imageRows = rowsOf(project.images)
+    val videoOverlayRows = rowsOf(project.videos)
     val clipHeight = CLIP_HEIGHT
     val natural = 24.dp + CLIP_HEIGHT +
-        LANE * (minOf(audioRows, 2) + minOf(textRows, 2) + minOf(imageRows, 2))
+        LANE * (minOf(audioRows, 2) + minOf(textRows, 2) + minOf(imageRows, 2) + minOf(videoOverlayRows, 2))
     val vertical = remember { ScrollState(editor.trackScroll) }
     DisposableEffect(vertical) { onDispose { editor.trackScroll = vertical.value } }
 
@@ -193,6 +196,15 @@ private fun Tracks(
                             ImageTracks(editor, position, total)
                         }
                     }
+                    Area(total, VideoColor) {
+                        if (project.videos.isEmpty()) {
+                            EmptyTrack(total, R.drawable.ic_plus, "Ketuk untuk menambahkan video overlay") {
+                                onAddVideo()
+                            }
+                        } else {
+                            VideoTracks(editor, position, total)
+                        }
+                    }
                     Box {
                         Box(Modifier.matchParentSize().background(VideoColor.copy(alpha = 0.16f)))
                 // saat pegangan kiri ditarik, sisi kanan klip dibuat tetap di tempat
@@ -264,10 +276,11 @@ private fun Tracks(
                 Spacer(Modifier.width(half))
             }
             Gutter(
-                editor, LANE * audioRows, LANE * textRows, LANE * imageRows, clipHeight,
+                editor, LANE * audioRows, LANE * textRows, LANE * imageRows, LANE * videoOverlayRows, clipHeight,
                 onAddAudio = { onPickAudio(position(), null) },
                 onAddText = { editor.addText(position()) },
                 onAddImage = onAddImage,
+                onAddVideo = onAddVideo,
                 onAddClip = { onAdd(null, null) },
             )
         }
