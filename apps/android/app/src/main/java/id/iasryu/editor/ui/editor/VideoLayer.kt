@@ -2,6 +2,7 @@ package id.iasryu.editor.ui.editor
 
 import android.view.LayoutInflater
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.layout

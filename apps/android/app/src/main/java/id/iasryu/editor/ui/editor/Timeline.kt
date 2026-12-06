@@ -66,7 +66,7 @@ internal fun Timeline(
     onZoom: (Float) -> Unit,
 ) {
     CompositionLocalProvider(LocalSecond provides BASE_SECOND * zoom) {
-        Tracks(editor, position, onAdd, onPickAudio, onAddImage, extra, onZoom)
+        Tracks(editor, position, onAdd, onPickAudio, onAddImage, onAddVideo, extra, onZoom)
     }
 }
 

@@ -16,6 +16,7 @@ import id.iasryu.editor.R
 import id.iasryu.editor.domain.canSplitAudio
 import id.iasryu.editor.domain.canSplitImage
 import id.iasryu.editor.domain.canSplitText
+import id.iasryu.editor.domain.canSplitVideo
 
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
 internal enum class Tool(val label: String, val icon: Int) {

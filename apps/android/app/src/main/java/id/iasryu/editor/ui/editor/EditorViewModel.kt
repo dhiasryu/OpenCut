@@ -80,7 +80,7 @@ import id.iasryu.editor.domain.setImageEnd
 import id.iasryu.editor.domain.setImageLane
 import id.iasryu.editor.domain.setImageStart
 import id.iasryu.editor.domain.setVideoEnd
-import id.iasryu.editor.domain.setVideoLane
+import id.iasryu.editor.domain.setVideoOverlayLane
 import id.iasryu.editor.domain.setVideoOffset
 import id.iasryu.editor.domain.setVideoStart
 import id.iasryu.editor.domain.splitImage
@@ -621,7 +621,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun setTextLane(id: Long, lane: Int) { project = project.setTextLane(id, lane) }
     fun setAudioLane(id: Long, lane: Int) { project = project.setAudioLane(id, lane) }
     fun setImageLane(id: Long, lane: Int) { project = project.setImageLane(id, lane) }
-    fun setVideoLane(id: Long, lane: Int) { project = project.setVideoOverlayLane(id, lane) }
+    fun setVideoOverlayLane(id: Long, lane: Int) { project = project.setVideoOverlayLane(id, lane) }
 
     fun setBoundary(boundary: Int, value: Transition) {
         project = project.setBoundary(boundary, value)

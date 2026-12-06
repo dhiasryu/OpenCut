@@ -135,7 +135,7 @@ internal fun VideoTracks(editor: EditorViewModel, position: () -> Long, width: D
             hold = editor::holdVideo,
             menu = { if (editor.quickMenu) QuickMenu(editor, position) {} },
             move = editor::moveVideo,
-            lane = editor::setVideoLane,
+            lane = editor::setVideoOverlayLane,
             start = editor::setVideoStart,
             end = editor::setVideoEnd,
         ),
