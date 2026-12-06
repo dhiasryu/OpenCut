@@ -115,7 +115,7 @@ internal fun Modifier.layerGestures(
                         it.copy(scale = (it.scale * zoom).coerceIn(IMAGE_SCALE_MIN, IMAGE_SCALE_MAX))
                     }
                 }
-            } else if (fingers == 1 && !pinched && (textHit != null || imageHit != null)) {
+            } else if (fingers == 1 && !pinched && (textHit != null || videoHit != null || imageHit != null)) {
                 travelled += pan
                 if (!dragging && travelled.getDistance() > viewConfiguration.touchSlop) {
                     dragging = true

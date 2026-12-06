@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.2 (versionCode 32). Belum diuji pemilik di perangkat.
+- Perbaikan: overlay video kini bisa digeser di pratinjau (sentuhan satu jari) — sebelumnya kondisi geser hanya memasukkan teks dan foto, video tidak ikut, dan `PlayerView` overlay kini tidak mengambil sentuhan. Ekspor tetap memakai bingkai per frame.
+- Sisa: uji perangkat untuk geser overlay video, perbesaran hingga memenuhi layar, kesesuaian pratinjau/ekspor, dan kinerja ekspor.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.1 (versionCode 31). Belum diuji pemilik di perangkat.
 - Perbaikan lapisan video: pratinjau kini memakai aspek rasio video asli (bukan 16:9 tetap), lebar overlay bisa diperbesar hingga batas skala (tidak lagi dibatasi ke lebar bingkai), dan putaran di sekitar titik tengah video agar sama dengan ekspor. Ekspor tetap memakai bingkai per frame.
 - Sisa: uji perangkat untuk perbesaran memenuhi layar, kesesuaian pratinjau/ekspor, dan kinerja ekspor.

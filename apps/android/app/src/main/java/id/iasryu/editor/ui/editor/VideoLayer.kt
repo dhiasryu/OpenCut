@@ -110,6 +110,10 @@ internal fun VideoLayer(
                         (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView).apply {
                             this.player = player
                             useController = false
+                            isClickable = false
+                            isFocusable = false
+                            isFocusableInTouchMode = false
+                            setOnTouchListener { _, _ -> false }
                         }
                     },
                     update = { it.player = player },
