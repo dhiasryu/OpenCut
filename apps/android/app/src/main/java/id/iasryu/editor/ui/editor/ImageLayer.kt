@@ -29,19 +29,19 @@ import id.iasryu.editor.media.cachedPreview
 import id.iasryu.editor.media.loadPreview
 import kotlin.math.roundToInt
 
-/**
- * Foto pada pratinjau. Tata letaknya mengikuti hasil ekspor: titik tengah di (x, y),
- * lebar scale kali lebar bingkai, tinggi mengikuti bentuk asli foto.
- */
-@Composable
-internal /** Bentuk masker pratinjau; `PHOTO_ROUND_PERCENT` sama dengan jari-jari yang dipakai ekspor. */
+/** Bentuk masker pratinjau; `PHOTO_ROUND_PERCENT` sama dengan jari-jari yang dipakai ekspor. */
 private fun PhotoShape.shape(): Shape = when (this) {
     PhotoShape.RECT -> RectangleShape
     PhotoShape.ROUNDED -> RoundedCornerShape(percent = PHOTO_ROUND_PERCENT)
     PhotoShape.CIRCLE -> CircleMask
 }
 
-fun ImageLayer(
+/**
+ * Foto pada pratinjau. Tata letaknya mengikuti hasil ekspor: titik tengah di (x, y),
+ * lebar scale kali lebar bingkai, tinggi mengikuti bentuk asli foto.
+ */
+@Composable
+internal fun ImageLayer(
     images: List<ImageItem>,
     position: () -> Long,
     selected: Long?,
