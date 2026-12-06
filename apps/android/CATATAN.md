@@ -1,6 +1,13 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.0 (versionCode 40). Belum diuji pemilik di perangkat.
+- Perubahan: area edit tidak lagi diwarnai per jenis; warna jenis dipindah menjadi bar di sisi kiri setiap objek; menu umum (pengaturan umum) dihilangkan dari bilah bawah dan diganti tombol + mengambang (FAB) yang membuka pilihan tambah (klip, teks, foto, video, audio). Tata letak dibuat lebih kreatif namun tetap memakai tema warna saat ini.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+- Catatan: penataan bebas lintas jenis (semua objek di lajur yang sama) belum diimplementasikan penuh; saat ini tiap jenis tetap lajur sendiri namun warna jenis menjadi bar pada objek.
+- Sisa: uji perangkat tampilan baru, tombol +, rasa magnet/garis.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.9 (versionCode 39). Belum diuji pemilik di perangkat.
 - Perubahan: magnet dibuat lebih ringan (ambang snap 1% dari 3%) agar item mudah lepas dari garis panduan; tombol toggle garis panduan kini juga mematikan efek magnet (dan membersihkan garis snap tambahan); ditambahkan alignment antar-item (snap ke posisi X/Y item lain yang terlihat) dengan ambang yang sama; garis panduan tambahan digambar saat snap ke item lain.
 - Tidak ada perubahan format proyek; test domain/codec tetap.

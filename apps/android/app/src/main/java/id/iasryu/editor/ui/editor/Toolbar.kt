@@ -46,7 +46,7 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
                 Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
             }
             when (editor.selection) {
-                Selection.NONE -> GeneralItems(editor, position, onAdd, onPickAudio)
+                Selection.NONE -> { /* pengaturan umum dipindah ke tombol + mengambang */ }
                 Selection.CLIP -> ClipItems(editor, position)
                 Selection.TEXT -> TextItems(editor, position)
                 Selection.AUDIO -> AudioItems(editor, position, onPickAudio)

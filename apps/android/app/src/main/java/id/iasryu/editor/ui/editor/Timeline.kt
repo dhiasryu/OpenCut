@@ -292,8 +292,8 @@ private data class Draft(val index: Int, val clip: Clip, val fromLeft: Boolean)
 
 @Composable
 private fun Area(width: Dp, color: Color, content: @Composable () -> Unit) {
-    // warna area dibuat tipis agar tidak mencolok
-    Box(Modifier.width(width).background(color.copy(alpha = 0.16f), RoundedCornerShape(4.dp))) { content() }
+    // area tidak lagi diwarnai per jenis; warna jenis dipindah ke bar pada objek
+    Box(Modifier.width(width).background(Color.Transparent, RoundedCornerShape(4.dp))) { content() }
 }
 
 @Composable

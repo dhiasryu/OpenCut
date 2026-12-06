@@ -129,6 +129,23 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 editor.extraHeight.dp, editor.zoom,
             ) { editor.zoom = zoomed(editor.zoom, it) }
 
+            var addMenu by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxWidth()) {
+                FloatingActionButton(
+                    onClick = { addMenu = true },
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, bottom = 4.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                ) {
+                    Icon(painterResource(R.drawable.ic_plus), "Tambah")
+                }
+                DropdownMenu(addMenu, { addMenu = false }) {
+                    DropdownMenuItem({ Text("Tambah klip") }, { addMenu = false; onAdd(null, null) })
+                    DropdownMenuItem({ Text("Teks") }, { addMenu = false; editor.addText(position0()) })
+                    DropdownMenuItem({ Text("Foto") }, { addMenu = false; editor.requestImage() })
+                    DropdownMenuItem({ Text("Video") }, { addMenu = false; editor.requestVideo() })
+                    DropdownMenuItem({ Text("Audio") }, { addMenu = false; onPickAudio(position0(), null) })
+                }
+            }
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
             Toolbar(editor, position0, { onAdd(null, null) }, onPickAudio)
         }

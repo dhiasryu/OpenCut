@@ -172,7 +172,7 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             .offset(x = widthOf(block.startMs), y = LANE * lane + with(LocalDensity.current) { lift.toDp() })
             .width(width).height(LANE - 2.dp)
             .clip(shape).background(
-                color.copy(alpha = if (block.hidden) 0.3f else if (block.locked) 0.6f else 1f)
+                TrackColor.copy(alpha = if (block.hidden) 0.3f else if (block.locked) 0.6f else 1f)
             )
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
             .combinedClickable(onClick = { actions.select(block.id) }, onLongClick = { actions.hold(block.id) })
@@ -191,6 +191,11 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
+        // warna jenis ditampilkan sebagai bar di sisi kiri objek, bukan mewarnai seluruh area
+        Box(
+            Modifier.align(Alignment.CenterStart).width(4.dp).fillMaxHeight()
+                .background(color.copy(alpha = if (block.hidden) 0.3f else 1f)),
+        )
         Text(
             if (block.hidden) "${block.label} (tersembunyi)" else block.label,
             Modifier.padding(horizontal = if (movable) 18.dp else 6.dp),

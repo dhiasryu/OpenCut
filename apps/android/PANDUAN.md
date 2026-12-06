@@ -16,7 +16,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Menu bawah mengikuti pilihan: tanpa pilihan = menu umum untuk semua klip; pilih klip, teks, atau audio = menu khusus.
 - Menyentuh hanya memilih, tidak langsung mengganti isi.
 - Teks dan audio bebas: jumlah, waktu, dan lama tidak terikat klip; tidak ikut bergeser saat klip diubah.
-- Area edit dikelompokkan per jenis berwarna tipis, memanjang ke bawah, kolom ikon (tambah, mata) menetap di kiri.
+- Area edit tidak lagi diwarnai per jenis; warna jenis ditampilkan sebagai bar di sisi kiri objek. Kolom ikon (tambah, mata) menetap di kiri.
 - Baris atas tampil paling depan.
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.
