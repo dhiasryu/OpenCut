@@ -135,61 +135,7 @@ internal fun VideoLayer(
                             .fillMaxSize()
                             .graphicsLayer { rotationZ = item.rotation },
                     )
-                    // lapisan transparan di atas video untuk geser/cubit, agar tidak bergantung
-                    // pada PlayerView yang bisa menelan sentuhan
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .pointerInput(item.id) {
-                                val slop = viewConfiguration.touchSlop
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    down.consume()
-                                    var travelled = Offset.Zero
-                                    var dragging = false
-                                    var pinched = false
-                                    do {
-                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                        val fingers = event.changes.count { it.pressed }
-                                        val pan = event.calculatePan()
-                                        if (fingers >= 2) {
-                                            if (!pinched) {
-                                                pinched = true
-                                                editor.selectVideo(item.id, position())
-                                            }
-                                            val zoom = event.calculateZoom()
-                                            editor.updateVideo {
-                                                it.copy(scale = (it.scale * zoom).coerceIn(VIDEO_SCALE_MIN, VIDEO_SCALE_MAX))
-                                            }
-                                        } else if (fingers == 1 && !pinched) {
-                                            travelled += pan
-                                            if (!dragging && travelled.getDistance() > slop) {
-                                                dragging = true
-                                                editor.selectVideo(item.id, position())
-                                            }
-                                            if (dragging) {
-                                                val fs = frameSize.value
-                                                val fw = max(fs.width, 1)
-                                                val fh = max(fs.height, 1)
-                                                editor.updateVideo {
-                                                    it.copy(
-                                                        x = (it.x + pan.x / fw).coerceIn(0f, 1f),
-                                                        y = (it.y + pan.y / fh).coerceIn(0f, 1f),
-                                                    )
-                                                }
-                                            }
-                                        } else {
-                                            travelled += pan
-                                        }
-                                        event.changes.forEach { it.consume() }
-                                    } while (event.changes.any { it.pressed })
 
-                                    if (!dragging && !pinched && travelled.getDistance() <= slop) {
-                                        editor.selectVideo(item.id, position())
-                                    }
-                                }
-                            },
-                    )
                 }
                 if (selectedNow) {
                     // penanda pilihan sederhana

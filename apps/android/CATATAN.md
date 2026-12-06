@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.4 (versionCode 34). Belum diuji pemilik di perangkat.
+- Perbaikan rasa geser overlay video: lapisan transparan per-item yang menangani geser/cubit sendiri dihapus, agar overlay video memakai jalur gestur yang sama dengan teks/foto (`layerGestures`), sehingga gerakan mengikuti jari dan tidak dobel (sebelumnya dua handler memperbarui posisi sekaligus, terasa terlalu licin). `PlayerView` tetap non-clickable/focusable dan touch listener false.
+- Sisa: uji perangkat rasa geser/cubit overlay, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.3 (versionCode 33). Belum diuji pemilik di perangkat.
 - Perbaikan lanjutan lapisan video: geser/cubit overlay kini ditangani lapisan transparan di atas video (tidak bergantung pada PlayerView), shutter overlay dibuat transparan untuk menghilangkan kilat hitam di awal, dan kondisi geser di LayerGestures tetap mencakup video.
 - Perbaikan build: impor gestur di `VideoLayer.kt` diperbaiki (awaitEachGesture/awaitFirstDown/calculatePan/calculateZoom dari androidx.compose.foundation.gestures; awaitPointerEvent anggota AwaitPointerEventScope). Actions run #60 hijau (build + unit test).
