@@ -52,6 +52,7 @@ import id.iasryu.editor.domain.splitAudio
 import id.iasryu.editor.domain.updateAudio
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.addText
 import id.iasryu.editor.domain.duplicateText
@@ -62,6 +63,18 @@ import id.iasryu.editor.domain.setTextStart
 import id.iasryu.editor.domain.splitText
 import id.iasryu.editor.domain.text
 import id.iasryu.editor.domain.updateText
+import id.iasryu.editor.domain.addImage
+import id.iasryu.editor.domain.duplicateImage
+import id.iasryu.editor.domain.image
+import id.iasryu.editor.domain.moveImage
+import id.iasryu.editor.domain.removeImage
+import id.iasryu.editor.domain.replaceImage
+import id.iasryu.editor.domain.setImageEnd
+import id.iasryu.editor.domain.setImageLane
+import id.iasryu.editor.domain.setImageStart
+import id.iasryu.editor.domain.toggleImageHidden
+import id.iasryu.editor.domain.toggleImageLock
+import id.iasryu.editor.domain.updateImage
 import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.media.load
 import id.iasryu.editor.media.readClips
@@ -75,7 +88,7 @@ import kotlinx.coroutines.withContext
 enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
 
 /** Item yang sedang dipilih; menentukan isi menu bawah. */
-enum class Selection { NONE, CLIP, TEXT, AUDIO }
+enum class Selection { NONE, CLIP, TEXT, AUDIO, IMAGE }
 
 /** Pemilik keadaan proyek dan pemutar video. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -106,6 +119,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var selectedAudio by mutableStateOf<Long?>(null)
         private set
+    var selectedImage by mutableStateOf<Long?>(null)
+        private set
+
+    /** Permintaan membuka pemilih foto; replaces berisi id foto yang diganti. */
+    data class ImagePick(val replaces: Long? = null)
+
+    var imagePick by mutableStateOf<ImagePick?>(null)
+        private set
+
+    fun requestImage(replaces: Long? = null) {
+        pause()
+        imagePick = ImagePick(replaces)
+    }
+
+    internal fun imagePickHandled() { imagePick = null }
     // tujuan berkas audio yang sedang dipilih lewat pemilih sistem
     private var pickAt = 0L
     private var pickReplaces: Long? = null
@@ -151,7 +179,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun openProject(item: SavedProject) {
         viewModelScope.launch {
             val missing = withContext(Dispatchers.IO) {
-                val uris = item.project.clips.map { it.uri } + item.project.audios.map { it.uri }
+                val uris = item.project.clips.map { it.uri } + item.project.audios.map { it.uri } +
+                    item.project.images.map { it.uri }
                 uris.distinct().filterNot { readable(it) }.toSet()
             }
             if (missing.isEmpty()) {
@@ -161,6 +190,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             val usable = item.project.copy(
                 clips = item.project.clips.filterNot { it.uri in missing },
                 audios = item.project.audios.filterNot { it.uri in missing },
+                images = item.project.images.filterNot { it.uri in missing },
             )
             if (usable.clips.isEmpty()) {
                 message = "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut"
@@ -449,6 +479,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.CLIP -> project.clips.getOrNull(project.selectedIndex)?.locked == true
             Selection.TEXT -> project.text(selectedText)?.locked == true
             Selection.AUDIO -> project.audio(selectedAudio)?.locked == true
+            Selection.IMAGE -> project.image(selectedImage)?.locked == true
             Selection.NONE -> false
         }
 
@@ -457,6 +488,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.CLIP -> project = project.toggleClipLock()
             Selection.TEXT -> selectedText?.let { project = project.toggleTextLock(it) }
             Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioLock(it) }
+            Selection.IMAGE -> selectedImage?.let { project = project.toggleImageLock(it) }
             Selection.NONE -> Unit
         }
     }
@@ -472,6 +504,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.CLIP -> project.clips.getOrNull(project.selectedIndex)?.hidden == true
             Selection.TEXT -> project.text(selectedText)?.hidden == true
             Selection.AUDIO -> project.audio(selectedAudio)?.hidden == true
+            Selection.IMAGE -> project.image(selectedImage)?.hidden == true
             Selection.NONE -> false
         }
 
@@ -480,6 +513,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             Selection.CLIP -> project = project.toggleClipHidden()
             Selection.TEXT -> selectedText?.let { project = project.toggleTextHidden(it) }
             Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioHidden(it) }
+            Selection.IMAGE -> selectedImage?.let { project = project.toggleImageHidden(it) }
             Selection.NONE -> Unit
         }
     }
@@ -498,6 +532,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleHidden(track: Track) { project = project.toggleHidden(track) }
     fun setTextLane(id: Long, lane: Int) { project = project.setTextLane(id, lane) }
     fun setAudioLane(id: Long, lane: Int) { project = project.setAudioLane(id, lane) }
+    fun setImageLane(id: Long, lane: Int) { project = project.setImageLane(id, lane) }
 
     fun setBoundary(boundary: Int, value: Transition) {
         project = project.setBoundary(boundary, value)
@@ -511,6 +546,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selection = Selection.NONE
         selectedText = null
         selectedAudio = null
+        selectedImage = null
         tool = null
     }
 
@@ -566,6 +602,58 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         if (project.text(id)?.locked == true) return
         clearSelection()
         project = project.removeText(id)
+    }
+
+    /** Menambahkan foto pada posisi garis putar, lalu langsung dipilih. */
+    fun onImagePicked(uri: Uri, positionMs: Long) {
+        keepAccess(uri)
+        pause()
+        val next = project.addImage(uri.toString(), positionMs)
+        if (next == project) return
+        project = next
+        selectImage(next.images.last().id, positionMs)
+    }
+
+    fun selectImage(id: Long, positionMs: Long) {
+        val item = project.image(id) ?: return
+        if (selection != Selection.IMAGE || selectedImage != id) clearSelection()
+        selection = Selection.IMAGE
+        selectedImage = id
+        pause()
+        if (!item.visibleAt(positionMs)) seek(item.startMs)
+    }
+
+    fun holdImage(id: Long) {
+        pause()
+        selectImage(id, project.image(id)?.startMs ?: 0L)
+        quickMenu = true
+    }
+
+    fun updateImage(change: (ImageItem) -> ImageItem) {
+        selectedImage?.let { project = project.updateImage(it, change) }
+    }
+
+    fun moveImage(id: Long, startMs: Long) { project = project.moveImage(id, startMs) }
+    fun setImageStart(id: Long, startMs: Long) { project = project.setImageStart(id, startMs) }
+    fun setImageEnd(id: Long, endMs: Long) { project = project.setImageEnd(id, endMs) }
+
+    fun replaceImage(id: Long, uri: Uri) {
+        keepAccess(uri)
+        pause()
+        project = project.replaceImage(id, uri.toString())
+    }
+
+    fun duplicateImage() {
+        val id = selectedImage ?: return
+        project = project.duplicateImage(id)
+        selectedImage = project.images.last().id
+    }
+
+    fun removeImage() {
+        val id = selectedImage ?: return
+        if (project.image(id)?.locked == true) return
+        clearSelection()
+        project = project.removeImage(id)
     }
 
     fun seek(positionMs: Long) {

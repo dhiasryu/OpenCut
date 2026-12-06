@@ -3,6 +3,14 @@
 Entri terbaru di atas. Setiap tugas menambah satu entri singkat:
 tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, sisa pekerjaan.
 
+## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
+- Versi 0.18.0 (versionCode 24). Belum diuji pemilik di perangkat.
+- Ditambahkan lapisan foto: area foto di timeline (tambah lewat pemilih bawaan sistem), waktu bebas seperti teks/audio, titik tengah X/Y, ukuran (lebar terhadap bingkai), transparansi, urutan depan-belakang lewat baris timeline, pilih/geser/cubit di pratinjau, kunci, sembunyikan, duplikat, ganti berkas, dan ikut diekspor.
+- Pratinjau dan ekspor memakai aturan yang sama: lebar foto = `scale` x lebar bingkai, titik tengah di (x, y), tinggi mengikuti bentuk asli foto.
+- Format proyek naik ke `VERSION` 5 dengan kunci `images`; berkas lama tetap terbaca (test JSON tetap lulus). Foto yang berkasnya hilang ikut ditangani saat proyek dibuka.
+- Belum ada: split foto, rotasi, masker/bentuk potong.
+- Actions `Android arm64`: dipicu push branch ini; hasilnya dilaporkan di chat.
+
 ## 2026-12-05, Claude, `opencut-android`
 - Versi 0.17.0 (versionCode 23). Diuji pemilik: semua berjalan baik.
 - Sudah ada: galeri, banyak proyek, klip video/foto, teks dan audio bebas, menu kontekstual, undo/redo, zoom, magnet, kunci, sembunyikan, gestur teks, ekspor.

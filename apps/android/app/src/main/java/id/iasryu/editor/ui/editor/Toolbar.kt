@@ -24,6 +24,8 @@ internal enum class Tool(val label: String, val icon: Int) {
     TEXT_COLOR("Warna", R.drawable.ic_effect),
     TEXT_SIZE("Ukuran", R.drawable.ic_fill),
     TEXT_PLACE("Posisi", R.drawable.ic_ratio),
+    IMAGE_PLACE("Posisi", R.drawable.ic_ratio),
+    IMAGE_SIZE("Ukuran", R.drawable.ic_fill),
     EFFECT("Efek", R.drawable.ic_effect),
     VOLUME("Suara", R.drawable.ic_volume),
     RATIO("Bingkai", R.drawable.ic_ratio),
@@ -44,6 +46,7 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
                 Selection.CLIP -> ClipItems(editor, position)
                 Selection.TEXT -> TextItems(editor, position)
                 Selection.AUDIO -> AudioItems(editor, position, onPickAudio)
+                Selection.IMAGE -> ImageItems(editor)
             }
         }
     }
@@ -53,6 +56,7 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
 private fun GeneralItems(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
     Item("Tambah klip", R.drawable.ic_plus, onClick = onAdd)
     Item("Teks", R.drawable.ic_text) { editor.addText(position()) }
+    Item("Foto", R.drawable.ic_photo) { editor.requestImage() }
     Item("Audio", R.drawable.ic_music) { onPickAudio(position(), null) }
     ToolItems(editor, Tool.RATIO, Tool.FILL, Tool.EFFECT, Tool.VOLUME)
 }
@@ -108,6 +112,16 @@ private fun AudioItems(editor: EditorViewModel, position: () -> Long, onPickAudi
     Item("Duplikat", R.drawable.ic_plus) { editor.duplicateAudio() }
     Item("Ganti", R.drawable.ic_music) { onPickAudio(position(), editor.selectedAudio) }
     Item("Hapus", R.drawable.ic_delete) { editor.removeAudio() }
+}
+
+@Composable
+private fun ImageItems(editor: EditorViewModel) {
+    ToolItems(editor, Tool.IMAGE_PLACE, Tool.IMAGE_SIZE)
+    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
+    VisibilityItem(editor)
+    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateImage() }
+    Item("Ganti", R.drawable.ic_replace) { editor.requestImage(editor.selectedImage) }
+    Item("Hapus", R.drawable.ic_delete) { editor.removeImage() }
 }
 
 @Composable

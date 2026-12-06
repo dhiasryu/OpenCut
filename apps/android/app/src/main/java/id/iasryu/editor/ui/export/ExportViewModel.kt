@@ -12,6 +12,7 @@ import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.audibleAudios
 import id.iasryu.editor.domain.clipVolume
 import id.iasryu.editor.domain.pictureHidden
+import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
 import id.iasryu.editor.media.ExportJob
 import id.iasryu.editor.media.ExportSettings
@@ -39,6 +40,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
             project.audibleAudios(),
             project.totalMs,
             project.visibleTexts(),
+            project.visibleImages(),
         )
         status = "Mengekspor..."
         running = true

@@ -1,0 +1,113 @@
+package id.iasryu.editor.media
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.net.Uri
+import android.util.Size
+import androidx.annotation.OptIn
+import androidx.media3.common.Effect
+import androidx.media3.common.OverlaySettings
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.TextureOverlay
+import id.iasryu.editor.domain.ImageItem
+import kotlin.math.roundToInt
+
+/**
+ * Foto yang tampil pada klip yang dimulai di offsetMs. Tiap foto menjadi bingkai
+ * transparan seukuran video, sehingga posisi dan ukurannya sama dengan pratinjau.
+ * Bingkai dibuat sekali per foto lalu dipakai bersama semua klip.
+ */
+@OptIn(UnstableApi::class)
+class PhotoFrames(private val context: Context, private val width: Int, private val height: Int) {
+    private val frames = HashMap<Long, Bitmap?>()
+
+    fun release() {
+        frames.values.forEach { it?.recycle() }
+        frames.clear()
+    }
+
+    fun effects(images: List<ImageItem>, offsetMs: Long, lengthMs: Long): List<Effect> =
+        images.filter { it.startMs < offsetMs + lengthMs && it.endMs > offsetMs }
+            .mapNotNull { item ->
+                frame(item)?.let { OverlayEffect(listOf<TextureOverlay>(TimedImage(it, item, offsetMs))) }
+            }
+
+    private fun frame(item: ImageItem): Bitmap? {
+        if (!frames.containsKey(item.id)) frames[item.id] = compose(item)
+        return frames[item.id]
+    }
+
+    private fun compose(item: ImageItem): Bitmap? {
+        val source = decode(item.uri) ?: return null
+        val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val target = width * item.scale
+        val shape = if (source.width <= 0) 1f else source.height.toFloat() / source.width
+        val w = target.roundToInt().coerceAtLeast(1)
+        val h = (target * shape).roundToInt().coerceAtLeast(1)
+        val left = (width * item.x - w / 2f).roundToInt()
+        val top = (height * item.y - h / 2f).roundToInt()
+        Canvas(frame).drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
+        source.recycle()
+        return frame
+    }
+
+    /** Sumber diperkecil secukupnya agar hemat memori; null bila berkas tidak terbaca. */
+    private fun decode(uri: String): Bitmap? = runCatching {
+        val resolver = context.contentResolver
+        val parsed = Uri.parse(uri)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(parsed)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0) return null
+        var sample = 1
+        val enough = maxOf(width, 720)
+        while (bounds.outWidth / (sample * 2) >= enough) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        resolver.openInputStream(parsed)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }.getOrNull()
+
+    private companion object {
+        val PAINT = Paint(Paint.FILTER_BITMAP_FLAG)
+    }
+}
+
+/** Bingkai tetap, hanya transparansinya yang berubah mengikuti waktu tampil. */
+@OptIn(UnstableApi::class)
+private class TimedImage(
+    private val frame: Bitmap,
+    private val item: ImageItem,
+    private val offsetMs: Long,
+) : TextureOverlay {
+    private val inner: TextureOverlay = BitmapOverlay.createStaticBitmapOverlay(frame)
+    private val shown = settings(item.alpha)
+    private val hidden = settings(0f)
+    private var firstUs: Long? = null
+
+    private fun settings(alpha: Float) = StaticOverlaySettings.Builder()
+        .setAlphaScale(alpha.coerceIn(0f, 1f))
+        .build()
+
+    override fun getTextureId(presentationTimeUs: Long) = inner.getTextureId(presentationTimeUs)
+
+    override fun getTextureSize(presentationTimeUs: Long): Size = inner.getTextureSize(presentationTimeUs)
+
+    override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+        val base = firstUs ?: presentationTimeUs.also { firstUs = it }
+        val at = offsetMs + (presentationTimeUs - base) / 1000
+        return if (item.visibleAt(at)) shown else hidden
+    }
+
+    override fun release() {
+        inner.release()
+        frame.recycle()
+    }
+}

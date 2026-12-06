@@ -11,7 +11,10 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.audio
+import id.iasryu.editor.domain.image
 import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.IMAGE_SCALE_MAX
+import id.iasryu.editor.domain.IMAGE_SCALE_MIN
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +34,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         val clip0 = project.clips.getOrNull(project.selectedIndex) ?: return@Column
         val item = project.text(editor.selectedText)
+        val picture = project.image(editor.selectedImage)
         val single = editor.selection == Selection.CLIP
         // di menu umum, nilai hanya ditandai bila semua klip sama
         val crop = if (single) clip0.crop else project.clips.map { it.crop }.distinct().singleOrNull()
@@ -123,6 +127,21 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 Slider(it.x, { value -> editor.updateText { old -> old.copy(x = value) } })
                 Text("Tegak", fontSize = 12.sp)
                 Slider(it.y, { value -> editor.updateText { old -> old.copy(y = value) } })
+            }
+            Tool.IMAGE_PLACE -> picture?.let {
+                Text("Mendatar", fontSize = 12.sp)
+                Slider(it.x, { value -> editor.updateImage { old -> old.copy(x = value) } })
+                Text("Tegak", fontSize = 12.sp)
+                Slider(it.y, { value -> editor.updateImage { old -> old.copy(y = value) } })
+            }
+            Tool.IMAGE_SIZE -> picture?.let {
+                Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(
+                    it.scale, { value -> editor.updateImage { old -> old.copy(scale = value) } },
+                    valueRange = IMAGE_SCALE_MIN..IMAGE_SCALE_MAX,
+                )
+                Text("Transparansi: ${(it.alpha * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(it.alpha, { value -> editor.updateImage { old -> old.copy(alpha = value) } })
             }
         }
     }

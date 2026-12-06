@@ -3,6 +3,7 @@ package id.iasryu.editor.data
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Track
@@ -18,6 +19,20 @@ class ProjectCodecTest {
             "id1", "Proyek", 123L,
             Project(listOf(clip, photo), ratio = AspectRatio.SQUARE, audios = listOf(AudioItem(2, "content://m", 9000, 500, 4000, 1000, 0.3f, true, false)),
                 texts = listOf(TextItem(3, "halo \"dunia\"", 100, 2000, -65536, 1.5f, 0.25f, 0.75f)),
+            ),
+        )
+        assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
+    }
+
+    @Test fun lapisanFotoTersimpanDanTerbaca() {
+        val saved = SavedProject(
+            "id2", "Proyek foto", 456L,
+            Project(
+                clips = listOf(Clip("a", 4000, 0, 4000)),
+                images = listOf(
+                    ImageItem(1, "content://f", 500, 3000, 0.25f, 0.75f, 0.8f, 0.4f, lane = 1, locked = true, hidden = true),
+                    ImageItem(2, "content://g", 0, 1000),
+                ),
             ),
         )
         assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))

@@ -23,6 +23,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.TextItem
 import java.io.File
 
@@ -34,12 +35,15 @@ data class ExportSettings(
     val audios: List<AudioItem>,
     val totalMs: Long,
     val texts: List<TextItem> = emptyList(),
+    val images: List<ImageItem> = emptyList(),
 )
 
 /** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
 @OptIn(UnstableApi::class)
 class ExportJob(private val temps: List<File>) {
     var current: Transformer? = null
+    /** Pembersihan tambahan, misalnya bingkai foto yang disimpan di memori. */
+    var extraClean: (() -> Unit)? = null
 
     fun cancel() {
         current?.cancel()
@@ -48,6 +52,7 @@ class ExportJob(private val temps: List<File>) {
 
     fun clean() {
         temps.forEach { it.delete() }
+        extraClean?.invoke()
     }
 }
 
@@ -69,6 +74,9 @@ fun exportVideo(
     val result = File(context.cacheDir, "export.mp4")
     val job = ExportJob(parts + result)
     job.clean()
+    // bingkai foto dibuat sekali, lalu dipakai ulang oleh semua klip
+    val frames = PhotoFrames(context, s.width, s.height)
+    job.extraClean = { frames.release() }
 
     fun finish(file: File) {
         val message = runCatching { saveToGallery(context, file) }
@@ -144,6 +152,8 @@ fun exportVideo(
         )
         list += transitionEffects(clip.intro, clip.outro, 0L, clip.lengthMs)
         if (clip.hidden) list += blackPicture()
+        // foto di atas video, teks di atas foto
+        list += frames.effects(s.images, offset, clip.lengthMs)
         list += textEffects(s.texts, offset, clip.lengthMs, minOf(s.width, s.height))
         return list
     }

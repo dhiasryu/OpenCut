@@ -1,0 +1,69 @@
+package id.iasryu.editor.ui.editor
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.media.cachedPreview
+import id.iasryu.editor.media.loadPreview
+import kotlin.math.roundToInt
+
+/**
+ * Foto pada pratinjau. Tata letaknya mengikuti hasil ekspor: titik tengah di (x, y),
+ * lebar scale kali lebar bingkai, tinggi mengikuti bentuk asli foto.
+ */
+@Composable
+internal fun ImageLayer(
+    images: List<ImageItem>,
+    position: () -> Long,
+    selected: Long?,
+    /** Diisi ukuran tiap foto agar bisa disentuh. */
+    sizes: MutableMap<Long, IntSize>,
+) {
+    val latest by rememberUpdatedState(images)
+    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) } } }
+    visible.forEach { item ->
+        key(item.id) {
+            val context = LocalContext.current
+            var picture by remember(item.uri) { mutableStateOf(cachedPreview(item.uri)) }
+            LaunchedEffect(item.uri) { picture = loadPreview(context, item.uri) }
+            val ratio = picture?.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height } ?: 1f
+            Box(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val wide = constraints.maxWidth.coerceAtLeast(1)
+                        val w = (wide * item.scale).roundToInt().coerceIn(1, wide)
+                        val h = (w / ratio).roundToInt().coerceAtLeast(1)
+                        val child = measurable.measure(Constraints.fixed(w, h))
+                        sizes[item.id] = IntSize(w, h)
+                        layout(wide, constraints.maxHeight) {
+                            child.place(
+                                (wide * item.x - w / 2f).roundToInt(),
+                                (constraints.maxHeight * item.y - h / 2f).roundToInt(),
+                            )
+                        }
+                    }
+                    .alpha(item.alpha.coerceIn(0f, 1f))
+                    .border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) {
+                picture?.let {
+                    Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                }
+            }
+        }
+    }
+}

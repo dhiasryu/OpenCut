@@ -25,14 +25,17 @@ internal fun Gutter(
     editor: EditorViewModel,
     audioHeight: Dp,
     textHeight: Dp,
+    imageHeight: Dp,
     videoHeight: Dp,
     onAddAudio: () -> Unit,
     onAddText: () -> Unit,
+    onAddImage: () -> Unit,
     onAddClip: () -> Unit,
 ) {
     Column(Modifier.background(Color(0xE61C1C21)), verticalArrangement = Arrangement.spacedBy(AREA_GAP)) {
         GutterRow(editor, Track.AUDIO, R.drawable.ic_music, "audio", audioHeight, AudioColor, onAddAudio)
         GutterRow(editor, Track.TEXT, R.drawable.ic_text, "teks", textHeight, TextColor, onAddText)
+        GutterRow(editor, Track.IMAGE, R.drawable.ic_photo, "foto", imageHeight, ImageColor, onAddImage)
         GutterRow(editor, Track.VIDEO, R.drawable.ic_plus, "klip", videoHeight, VideoColor, onAddClip)
     }
 }
