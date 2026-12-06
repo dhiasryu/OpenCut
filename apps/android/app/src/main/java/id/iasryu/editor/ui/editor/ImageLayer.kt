@@ -2,12 +2,17 @@ package id.iasryu.editor.ui.editor
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.CircleShape as CircleMask
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -18,6 +23,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.domain.PHOTO_ROUND_PERCENT
+import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.media.cachedPreview
 import id.iasryu.editor.media.loadPreview
 import kotlin.math.roundToInt
@@ -27,7 +34,14 @@ import kotlin.math.roundToInt
  * lebar scale kali lebar bingkai, tinggi mengikuti bentuk asli foto.
  */
 @Composable
-internal fun ImageLayer(
+internal /** Bentuk masker pratinjau; `PHOTO_ROUND_PERCENT` sama dengan jari-jari yang dipakai ekspor. */
+private fun PhotoShape.shape(): Shape = when (this) {
+    PhotoShape.RECT -> RectangleShape
+    PhotoShape.ROUNDED -> RoundedCornerShape(percent = PHOTO_ROUND_PERCENT)
+    PhotoShape.CIRCLE -> CircleMask
+}
+
+fun ImageLayer(
     images: List<ImageItem>,
     position: () -> Long,
     selected: Long?,
@@ -59,7 +73,12 @@ internal fun ImageLayer(
                     }
                     .graphicsLayer { rotationZ = item.rotation }
                     .alpha(item.alpha.coerceIn(0f, 1f))
-                    .border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
+                    .clip(item.shape.shape())
+                    .border(
+                        1.dp,
+                        if (item.id == selected) SelectedColor else Color.Transparent,
+                        item.shape.shape(),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 picture?.let {

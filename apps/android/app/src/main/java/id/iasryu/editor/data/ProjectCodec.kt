@@ -4,6 +4,7 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextItem
@@ -16,7 +17,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 6
+    private const val VERSION = 7
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -63,7 +64,7 @@ object ProjectCodec {
                     .put("startMs", g.startMs).put("endMs", g.endMs)
                     .put("x", g.x.toDouble()).put("y", g.y.toDouble())
                     .put("scale", g.scale.toDouble()).put("alpha", g.alpha.toDouble())
-                    .put("rotation", g.rotation.toDouble())
+                    .put("rotation", g.rotation.toDouble()).put("shape", g.shape.name)
                     .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden)
             )
         }
@@ -174,6 +175,7 @@ object ProjectCodec {
                 x = g.optDouble("x", 0.5).toFloat(), y = g.optDouble("y", 0.5).toFloat(),
                 scale = g.optDouble("scale", 0.5).toFloat(), alpha = g.optDouble("alpha", 1.0).toFloat(),
                 rotation = g.optDouble("rotation", 0.0).toFloat(),
+                shape = PhotoShape.entries.firstOrNull { it.name == g.optString("shape") } ?: PhotoShape.RECT,
                 lane = g.optInt("lane"), locked = g.optBoolean("locked"), hidden = g.optBoolean("hidden"),
             )
         }

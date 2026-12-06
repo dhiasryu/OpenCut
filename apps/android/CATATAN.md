@@ -3,6 +3,14 @@
 Entri terbaru di atas. Setiap tugas menambah satu entri singkat:
 tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, sisa pekerjaan.
 
+## 2026-12-06, Freebuff, `freebuff/masker-foto`
+- Versi 0.22.0 (versionCode 28). Belum diuji pemilik di perangkat.
+- Ditambahkan **bentuk potong (masker) foto** di panel Ukuran: Kotak, Sudut bulat, dan Lingkaran. Hanya bagian dalam bentuk yang tampil; bagian luar transparan dan tidak ikut diekspor.
+- Jari-jari sudut bulat = 18% sisi terpendek foto, dihitung di `domain` (`photoCornerRadius`) dan dipakai pratinjau maupun ekspor, jadi hasilnya sama. Bentuk ikut berputar bersama foto, ikut saat digeser, diduplikat, dipotong (Split), dan saat berkasnya diganti. Foto terkunci tidak bisa diubah bentuknya.
+- Pratinjau memakai `clip` di `ImageLayer`; ekspor memakai `clipPath` di `ImageEffects`. Format proyek naik ke `VERSION` 7 dengan kunci `shape`; berkas lama tanpa kunci itu dibaca sebagai Kotak.
+- Test: 3 di `ImageItemTest` (bawaan kotak, bentuk ikut operasi, jari-jari sudut), 1 di `ProjectCodecTest` (bentuk tersimpan/terbaca) + 1 JSON tetap versi 6 tanpa `shape` dibaca Kotak.
+- Sisa: masker tidak ada lagi; berikutnya tinggal rencana di `PANDUAN.md` (lapisan video, teks lanjutan, menu FX).
+
 ## 2026-12-06, Freebuff, `freebuff/split-foto`
 - Versi 0.21.0 (versionCode 27). Belum diuji pemilik di perangkat.
 - Ditambahkan **Split** untuk foto: memotong satu area foto menjadi dua di posisi garis putar, dengan posisi, ukuran, transparansi, dan putaran yang sama di kedua bagian. Tombol ada di menu bawah saat foto dipilih dan di menu tahan; hanya aktif bila garis putar berada di dalam foto dan kedua bagian minimal 0,5 detik. Objek terkunci tidak bisa dipotong. Dua test baru di `ImageItemTest`.

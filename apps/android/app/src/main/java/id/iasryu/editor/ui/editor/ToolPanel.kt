@@ -27,6 +27,7 @@ import id.iasryu.editor.domain.Transition
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import id.iasryu.editor.domain.MIN_CLIP_MS
+import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.IMAGE_MAX_MS
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
@@ -149,6 +150,19 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                     it.rotation, { value -> editor.updateImage { old -> old.copy(rotation = value) } },
                     valueRange = IMAGE_ROTATION_MIN..IMAGE_ROTATION_MAX,
                 )
+                Text("Bentuk foto", fontSize = 12.sp)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PhotoShape.entries.forEach { shape ->
+                        FilterChip(
+                            it.shape == shape,
+                            { editor.updateImage { old -> old.copy(shape = shape) } },
+                            label = { Text(shape.label) },
+                        )
+                    }
+                }
             }
         }
     }

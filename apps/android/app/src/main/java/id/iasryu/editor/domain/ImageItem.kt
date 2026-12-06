@@ -16,6 +16,22 @@ const val IMAGE_SCALE_MAX = 2f
 const val IMAGE_ROTATION_MIN = -180f
 const val IMAGE_ROTATION_MAX = 180f
 
+/**
+ * Bentuk potong (masker) foto. Hanya bagian dalam bentuk yang tampil dan ikut diekspor.
+ * Nama enum dipakai sebagai nilai di berkas proyek, jadi jangan diganti.
+ */
+enum class PhotoShape(val label: String) {
+    RECT("Kotak"),
+    ROUNDED("Sudut bulat"),
+    CIRCLE("Lingkaran"),
+}
+
+/** Jari-jari sudut `ROUNDED`, dalam persen dari sisi terpendek foto. */
+const val PHOTO_ROUND_PERCENT = 18
+
+/** Jari-jari sudut dalam piksel bingkai; dipakai pratinjau dan ekspor agar hasilnya sama. */
+fun photoCornerRadius(shortSide: Float): Float = shortSide * PHOTO_ROUND_PERCENT / 100f
+
 data class ImageItem(
     override val id: Long,
     val uri: String,
@@ -30,6 +46,8 @@ data class ImageItem(
     val alpha: Float = 1f,
     /** Putaran searah jarum jam di sekitar titik tengah foto, dalam derajat. */
     val rotation: Float = 0f,
+    /** Bentuk potong; `RECT` berarti foto tampil utuh. */
+    val shape: PhotoShape = PhotoShape.RECT,
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,
