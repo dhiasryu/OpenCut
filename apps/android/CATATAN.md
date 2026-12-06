@@ -3,6 +3,7 @@
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.3 (versionCode 33). Belum diuji pemilik di perangkat.
 - Perbaikan lanjutan lapisan video: geser/cubit overlay kini ditangani lapisan transparan di atas video (tidak bergantung pada PlayerView), shutter overlay dibuat transparan untuk menghilangkan kilat hitam di awal, dan kondisi geser di LayerGestures tetap mencakup video.
+- Perbaikan build: impor gestur di `VideoLayer.kt` diperbaiki (awaitEachGesture/awaitFirstDown/calculatePan/calculateZoom dari androidx.compose.foundation.gestures; awaitPointerEvent anggota AwaitPointerEventScope). Actions run #60 hijau (build + unit test).
 - Sisa: uji perangkat untuk geser/cubit overlay, kilat hitam, kesesuaian pratinjau/ekspor, dan kinerja ekspor.
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
