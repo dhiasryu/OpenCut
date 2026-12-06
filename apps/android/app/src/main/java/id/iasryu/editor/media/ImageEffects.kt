@@ -7,10 +7,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
-import android.util.Size
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.OverlaySettings
+import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
@@ -86,8 +86,8 @@ private class TimedImage(
     private val frame: Bitmap,
     private val item: ImageItem,
     private val offsetMs: Long,
-) : TextureOverlay {
-    private val inner: TextureOverlay = BitmapOverlay.createStaticBitmapOverlay(frame)
+) : TextureOverlay() {
+    private val inner: BitmapOverlay = BitmapOverlay.createStaticBitmapOverlay(frame)
     private val shown = settings(item.alpha)
     private val hidden = settings(0f)
     private var firstUs: Long? = null
@@ -96,7 +96,11 @@ private class TimedImage(
         .setAlphaScale(alpha.coerceIn(0f, 1f))
         .build()
 
-    override fun getTextureId(presentationTimeUs: Long) = inner.getTextureId(presentationTimeUs)
+    override fun configure(videoSize: Size) {
+        inner.configure(videoSize)
+    }
+
+    override fun getTextureId(presentationTimeUs: Long): Int = inner.getTextureId(presentationTimeUs)
 
     override fun getTextureSize(presentationTimeUs: Long): Size = inner.getTextureSize(presentationTimeUs)
 
@@ -106,8 +110,8 @@ private class TimedImage(
         return if (item.visibleAt(at)) shown else hidden
     }
 
+    // bingkai dimiliki PhotoFrames, jadi hanya tekstur di sini yang dilepas
     override fun release() {
         inner.release()
-        frame.recycle()
     }
 }
