@@ -97,13 +97,9 @@ private fun Tracks(
     // klip yang sedang ditarik; diterapkan saat jari dilepas agar pemutar tidak dimuat terus-menerus
     var draft by remember { mutableStateOf<Draft?>(null) }
     // banyaknya baris tidak dibatasi; area digulir tegak bila tidak muat
-    val audioRows = rowsOf(project.audios.map { Span(it.id, it.startMs, it.endIn(project.totalMs), it.lane) })
-    val textRows = rowsOf(project.texts)
-    val imageRows = rowsOf(project.images)
-    val videoOverlayRows = rowsOf(project.videos)
+    val unifiedRows = rowsOf(unifiedSpans(project))
     val clipHeight = CLIP_HEIGHT
-    val natural = 24.dp + CLIP_HEIGHT +
-        LANE * (minOf(audioRows, 2) + minOf(textRows, 2) + minOf(imageRows, 2) + minOf(videoOverlayRows, 2))
+    val natural = 24.dp + CLIP_HEIGHT + LANE * minOf(unifiedRows.coerceAtLeast(1), 6)
     val vertical = remember { ScrollState(editor.trackScroll) }
     DisposableEffect(vertical) { onDispose { editor.trackScroll = vertical.value } }
 
@@ -169,40 +165,11 @@ private fun Tracks(
                 Spacer(Modifier.width(half))
                 Column(verticalArrangement = Arrangement.spacedBy(AREA_GAP)) {
                     val total = widthOf(project.totalMs)
-                    Area(total, AudioColor) {
-                        if (project.audios.isEmpty()) {
-                            EmptyTrack(total, R.drawable.ic_music, "Ketuk untuk menambahkan audio") {
-                                onPickAudio(position(), null)
-                            }
+                    Area(total, Color.Transparent) {
+                        if (unifiedSpans(project).isEmpty()) {
+                            EmptyTrack(total, R.drawable.ic_plus, "Ketuk + untuk menambahkan item") { onAddImage() }
                         } else {
-                            AudioTracks(editor, position, total, onPickAudio)
-                        }
-                    }
-                    Area(total, TextColor) {
-                        if (project.texts.isEmpty()) {
-                            EmptyTrack(total, R.drawable.ic_text, "Ketuk untuk menambahkan teks") {
-                                editor.addText(position())
-                            }
-                        } else {
-                            TextTracks(editor, position, total)
-                        }
-                    }
-                    Area(total, ImageColor) {
-                        if (project.images.isEmpty()) {
-                            EmptyTrack(total, R.drawable.ic_photo, "Ketuk untuk menambahkan foto") {
-                                onAddImage()
-                            }
-                        } else {
-                            ImageTracks(editor, position, total)
-                        }
-                    }
-                    Area(total, VideoColor) {
-                        if (project.videos.isEmpty()) {
-                            EmptyTrack(total, R.drawable.ic_plus, "Ketuk untuk menambahkan video overlay") {
-                                onAddVideo()
-                            }
-                        } else {
-                            VideoTracks(editor, position, total)
+                            UnifiedTracks(editor, position, total, onPickAudio)
                         }
                     }
                     Box {
@@ -276,7 +243,7 @@ private fun Tracks(
                 Spacer(Modifier.width(half))
             }
             Gutter(
-                editor, LANE * audioRows, LANE * textRows, LANE * imageRows, LANE * videoOverlayRows, clipHeight,
+                editor, LANE, LANE, LANE, LANE, clipHeight,
                 onAddAudio = { onPickAudio(position(), null) },
                 onAddText = { editor.addText(position()) },
                 onAddImage = onAddImage,

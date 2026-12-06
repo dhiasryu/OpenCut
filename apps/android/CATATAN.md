@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.4 (versionCode 44). Belum diuji pemilik di perangkat.
+- Perubahan: penataan bebas lintas jenis: semua item overlay (audio/teks/foto/video) kini berbagi lajur yang sama (UnifiedTracks), tanpa area terpisah per jenis. Warna jenis tetap pada bar kiri objek.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.3 (versionCode 43). Belum diuji pemilik di perangkat.
 - Perubahan: tampilan proyek baru diperbarui: dialog pemilihan rasio (16:9, 9:16, 4:5, 1:1, 4:3) sebelum membuka galeri; rasio dipakai untuk proyek baru. Ditambahkan preset 4:3 pada AspectRatio.
 - Belum: panel dial putar terpisah, pengaturan resolusi/frame rate/background/precompose/re-timing (belum didukung), penataan bebas lintas jenis.
