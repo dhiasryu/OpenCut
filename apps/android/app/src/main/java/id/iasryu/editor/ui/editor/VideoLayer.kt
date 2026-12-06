@@ -17,13 +17,14 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.VIDEO_SCALE_MAX
 import id.iasryu.editor.domain.VideoItem
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
  * Video overlay pada pratinjau. Tata letaknya mengikuti hasil ekspor: titik tengah di (x, y),
- * lebar scale kali lebar bingkai. Audio overlay dimatikan.
+ * lebar scale kali lebar bingkai, tinggi mengikuti bentuk asli video.
  */
 @Composable
 internal fun VideoLayer(
@@ -56,6 +57,24 @@ internal fun VideoLayer(
             }
             DisposableEffect(player) { onDispose { player.release() } }
 
+            // aspek rasio dari video asli, bawaan 16:9 hingga ukuran diketahui
+            var aspect by remember(item.id, item.uri) { mutableFloatStateOf(16f / 9f) }
+            DisposableEffect(player) {
+                val listener = object : Player.Listener {
+                    override fun onVideoSizeChanged(videoSize: Player.VideoSize) {
+                        if (videoSize.width > 0 && videoSize.height > 0) {
+                            aspect = videoSize.width.toFloat() / videoSize.height
+                        }
+                    }
+                }
+                player.addListener(listener)
+                val current = player.videoSize
+                if (current.width > 0 && current.height > 0) {
+                    aspect = current.width.toFloat() / current.height
+                }
+                onDispose { player.removeListener(listener) }
+            }
+
             // sinkronkan posisi dan keadaan putar tanpa seek berulang saat normal
             LaunchedEffect(position()) {
                 val target = (position() - item.startMs + item.offsetMs).coerceIn(0L, item.sourceMs)
@@ -70,19 +89,18 @@ internal fun VideoLayer(
                 Modifier
                     .layout { measurable, constraints ->
                         val wide = constraints.maxWidth.coerceAtLeast(1)
-                        val w = (wide * item.scale).roundToInt().coerceIn(1, wide)
-                        // aspek rasio 16:9 bawaan bila ukuran video belum diketahui
-                        val h = (w / (16f / 9f)).roundToInt().coerceAtLeast(1)
+                        val tall = constraints.maxHeight.coerceAtLeast(1)
+                        val w = (wide * item.scale).roundToInt().coerceIn(1, (wide * VIDEO_SCALE_MAX).roundToInt())
+                        val h = (w / aspect).roundToInt().coerceAtLeast(1)
                         val child = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
                         sizes[item.id] = IntSize(w, h)
-                        layout(wide, constraints.maxHeight) {
+                        layout(wide, tall) {
                             child.place(
                                 (wide * item.x - w / 2f).roundToInt(),
-                                (constraints.maxHeight * item.y - h / 2f).roundToInt(),
+                                (tall * item.y - h / 2f).roundToInt(),
                             )
                         }
                     }
-                    .graphicsLayer { rotationZ = item.rotation }
                     .alpha(item.alpha.coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -95,7 +113,9 @@ internal fun VideoLayer(
                     },
                     update = { it.player = player },
                     onRelease = { it.player = null },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationZ = item.rotation },
                 )
                 if (selectedNow) {
                     // penanda pilihan sederhana
