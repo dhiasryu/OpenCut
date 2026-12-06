@@ -30,6 +30,10 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
     val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) editor.onAudioPicked(uri)
     }
+    // pemilihan ulang berkas untuk proyek yang berkas sumbernya tidak terbaca lagi
+    val relinkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        editor.relink(uris)
+    }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when (editor.screen) {
             Screen.HOME -> {
@@ -41,6 +45,22 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
                     onDuplicate = { editor.duplicate(it) },
                     onDelete = { editor.delete(it) },
                 )
+                editor.broken?.let { item ->
+                    AlertDialog(
+                        onDismissRequest = { editor.dismissBroken() },
+                        title = { Text("Berkas sumber tidak terbaca") },
+                        text = {
+                            Text(
+                                "\"${item.name}\" tidak bisa dibuka karena berkas videonya tidak lagi bisa diakses. " +
+                                    "Pilih berkas yang sama; susunan klip, potongan, teks, dan audio tetap."
+                            )
+                        },
+                        confirmButton = {
+                            TextButton({ relinkPicker.launch(arrayOf("video/*", "image/*")) }) { Text("Pilih berkas") }
+                        },
+                        dismissButton = { TextButton({ editor.dismissBroken() }) { Text("Batal") } },
+                    )
+                }
                 editor.incomplete?.let { (_, count) ->
                     AlertDialog(
                         onDismissRequest = { editor.dismissIncomplete() },

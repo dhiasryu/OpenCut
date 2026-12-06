@@ -23,6 +23,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Magnet detik pada garis edit, pegangan, dan geseran item.
 - Teks bisa dipilih, digeser, dan dicubit di pratinjau.
 - Foto adalah lapisan bebas di atas video: area sendiri di timeline, waktu tidak terikat klip, titik tengah (X/Y), ukuran, transparansi, dan urutan depan-belakang lewat baris (baris atas paling depan). Foto dipilih lewat pemilih bawaan sistem, digeser dan dicubit langsung di pratinjau, dan ikut diekspor.
+- Proyek yang berkas sumbernya tidak terbaca lagi: bila hanya sebagian, ditawari membuka salinan tanpa berkas itu; bila seluruhnya, pemilik memilih ulang berkas (urut timeline) dan susunan/potongan/teks/audio tetap.
 - Tampilan editor (zoom, pembatas, gulir) bertahan sampai proyek lain dibuka atau aplikasi ditutup.
 
 ## Rencana (urutan disarankan)

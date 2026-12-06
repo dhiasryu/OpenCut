@@ -11,8 +11,8 @@ android {
         applicationId = "id.iasryu.editor"
         minSdk = 29
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.19.0"
+        versionCode = 26
+        versionName = "0.20.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     // Kunci tetap dibaca dari environment; tanpa itu memakai kunci debug biasa.

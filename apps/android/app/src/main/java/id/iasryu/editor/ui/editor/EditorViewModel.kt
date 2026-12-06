@@ -153,6 +153,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var incomplete by mutableStateOf<Pair<SavedProject, Int>?>(null)
         private set
 
+    /** Proyek yang seluruh berkas klipnya hilang, menunggu pemilik memilih berkasnya lagi. */
+    var broken by mutableStateOf<SavedProject?>(null)
+        private set
+
     init {
         // simpan otomatis sesaat setelah perubahan berhenti
         viewModelScope.launch {
@@ -193,7 +197,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 images = item.project.images.filterNot { it.uri in missing },
             )
             if (usable.clips.isEmpty()) {
-                message = "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut"
+                // tidak ada klip yang bisa diputar: tawarkan memilih ulang berkasnya, jangan disimpan suntingannya
+                broken = item
             } else {
                 incomplete = item.copy(project = usable) to missing.size
             }
@@ -211,12 +216,59 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissIncomplete() { incomplete = null }
 
-    private fun readable(uri: String) = runCatching {
-        getApplication<Application>().contentResolver.openAssetFileDescriptor(Uri.parse(uri), "r")!!.close()
-    }.isSuccess
+    fun dismissBroken() { broken = null }
+
+    /**
+     * Memilih ulang berkas untuk proyek yang seluruh klipnya tidak terbaca (izin galeri
+     * dicabut atau berkas dipindah). Berkas dicocokkan urut timeline, lalu proyek dibuka.
+     */
+    fun relink(uris: List<Uri>) {
+        val item = broken ?: return
+        broken = null
+        if (uris.isEmpty()) return
+        uris.forEach { keepAccess(it) }
+        viewModelScope.launch {
+            val fresh = withContext(Dispatchers.IO) { readClips(getApplication(), uris) }
+            if (fresh.isEmpty()) {
+                broken = item
+                message = "Berkas tidak bisa dibaca"
+                return@launch
+            }
+            val repaired = item.copy(
+                updatedAt = System.currentTimeMillis(),
+                project = item.project.relinkMissing(item.project.clips.map { it.uri }.toSet(), fresh),
+            )
+            if (runCatching { store.save(repaired) }.isFailure) {
+                broken = item
+                message = "Gagal menyimpan proyek"
+                return@launch
+            }
+            saved = store.list()
+            openProject(repaired)
+        }
+    }
+
+    /**
+     * Sebagian penyedia hanya melayani salah satu cara membuka berkas, jadi keduanya dicoba.
+     * Tanpa ini berkas yang sebenarnya bisa diputar bisa dianggap hilang.
+     */
+    private fun readable(uri: String): Boolean {
+        val resolver = getApplication<Application>().contentResolver
+        val parsed = Uri.parse(uri)
+        val stream = runCatching {
+            (resolver.openInputStream(parsed) ?: return@runCatching false).close()
+            true
+        }.getOrDefault(false)
+        if (stream) return true
+        return runCatching {
+            (resolver.openAssetFileDescriptor(parsed, "r") ?: return@runCatching false).close()
+            true
+        }.getOrDefault(false)
+    }
 
     private fun show(item: SavedProject) {
         message = ""
+        broken = null
         clearSelection()
         resetView()
         audioPreview.release()

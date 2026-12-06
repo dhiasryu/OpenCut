@@ -138,4 +138,29 @@ data class Project(
         list[index] = clip.copy(startMs = start, endMs = end)
         return copy(clips = list).keepItemsReachable()
     }
+
+    /**
+     * Mengganti klip yang berkas sumbernya hilang dengan berkas yang dipilih ulang pemilik,
+     * urut menurut timeline. Susunan, potongan, teks, dan audio tetap; potongan hanya
+     * dipendekkan bila berkas baru lebih pendek, agar proyek lama bisa dibuka lagi.
+     */
+    fun relinkMissing(missing: Set<String>, replacements: List<Clip>): Project {
+        if (missing.isEmpty() || replacements.isEmpty()) return this
+        var next = 0
+        return copy(
+            clips = clips.map { clip ->
+                if (clip.uri !in missing) return@map clip
+                val fresh = replacements.getOrNull(next) ?: return@map clip
+                next++
+                val longest = maxOf(MIN_CLIP_MS, fresh.sourceMs)
+                val end = clip.endMs.coerceIn(MIN_CLIP_MS, longest)
+                val start = clip.startMs.coerceIn(0L, end - MIN_CLIP_MS)
+                clip.copy(
+                    uri = fresh.uri, sourceMs = fresh.sourceMs,
+                    startMs = start, endMs = end,
+                    isImage = fresh.isImage, mime = fresh.mime,
+                )
+            }
+        )
+    }
 }
