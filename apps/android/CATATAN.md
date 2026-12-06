@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.9 (versionCode 39). Belum diuji pemilik di perangkat.
+- Perubahan: magnet dibuat lebih ringan (ambang snap 1% dari 3%) agar item mudah lepas dari garis panduan; tombol toggle garis panduan kini juga mematikan efek magnet (dan membersihkan garis snap tambahan); ditambahkan alignment antar-item (snap ke posisi X/Y item lain yang terlihat) dengan ambang yang sama; garis panduan tambahan digambar saat snap ke item lain.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+- Sisa: uji perangkat rasa magnet ringan, toggle mematikan magnet, alignment antar-item.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.8 (versionCode 38). Belum diuji pemilik di perangkat.
 - Perubahan: garis panduan simetri (vertikal & horizontal di tengah pratinjau) yang muncul hanya saat menggeser item; magnet ringan ke tengah (snap 3%) untuk X/Y; tombol toggle di bilah atas (samping rasio) untuk menonaktifkan; ikon `ic_guide`.
 - Tidak ada perubahan format proyek; test domain/codec tetap.

@@ -122,6 +122,14 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                     val stroke = 1.dp.toPx()
                     drawLine(color, Offset(cx, 0f), Offset(cx, size.height), stroke)
                     drawLine(color, Offset(0f, cy), Offset(size.width, cy), stroke)
+                    editor.alignSnapLinesX.forEach { x ->
+                        val px = size.width * x
+                        drawLine(color, Offset(px, 0f), Offset(px, size.height), stroke)
+                    }
+                    editor.alignSnapLinesY.forEach { y ->
+                        val py = size.height * y
+                        drawLine(color, Offset(0f, py), Offset(size.width, py), stroke)
+                    }
                 }
             }
         }

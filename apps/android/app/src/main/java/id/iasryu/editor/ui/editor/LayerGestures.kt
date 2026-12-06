@@ -59,6 +59,47 @@ internal fun Modifier.layerGestures(
     draggingState: androidx.compose.runtime.MutableState<Boolean> = androidx.compose.runtime.mutableStateOf(false),
 ) = pointerInput(editor) {
     val minTouch = 48.dp.toPx()
+    // magnet ringan: ambang kecil agar item mudah lepas dari snap
+    val snapThreshold = 0.01f
+
+    fun otherCenters(
+        excludeText: Long? = null,
+        excludeImage: Long? = null,
+        excludeVideo: Long? = null,
+    ): Pair<List<Float>, List<Float>> {
+        val xs = mutableListOf<Float>()
+        val ys = mutableListOf<Float>()
+        editor.project.visibleTexts().forEach { t ->
+            if (t.id == excludeText) return@forEach
+            if (!t.visibleAt(position())) return@forEach
+            xs.add(t.x); ys.add(t.y)
+        }
+        editor.project.visibleImages().forEach { im ->
+            if (im.id == excludeImage) return@forEach
+            if (!im.visibleAt(position())) return@forEach
+            xs.add(im.x); ys.add(im.y)
+        }
+        editor.project.visibleVideos().forEach { v ->
+            if (v.id == excludeVideo) return@forEach
+            if (!v.visibleAt(position())) return@forEach
+            xs.add(v.x); ys.add(v.y)
+        }
+        return xs to ys
+    }
+
+    fun snapAxis(nx: Float, candidates: List<Float>, magnetOn: Boolean): Pair<Float, Float?> {
+        if (!magnetOn) return nx.coerceIn(0f, 1f) to null
+        var bestC: Float? = null
+        var bestD = snapThreshold
+        for (c in candidates) {
+            val d = kotlin.math.abs(nx - c)
+            if (d < bestD) { bestD = d; bestC = c }
+        }
+        return if (bestC != null) {
+            val guide = if (kotlin.math.abs(bestC - 0.5f) < 1e-4f) null else bestC
+            bestC to guide
+        } else nx.coerceIn(0f, 1f) to null
+    }
 
     fun wrap180(v: Float): Float {
         var r = v
@@ -93,6 +134,7 @@ internal fun Modifier.layerGestures(
 
     awaitEachGesture {
         draggingState.value = false
+        editor.clearAlignSnapLines()
         // tahap awal agar tampilan video di bawahnya tidak mengambil sentuhan
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         down.consume()
@@ -189,6 +231,9 @@ internal fun Modifier.layerGestures(
         var travelled = Offset.Zero
         var dragging = false
         var pinched = false
+        // posisi virtual (tanpa snap) untuk magnet yang mudah lepas
+        var virtualX: Float? = null
+        var virtualY: Float? = null
 
         fun selectedText() = editor.project.text(editor.selectedText)
             ?.takeIf { editor.selection == Selection.TEXT && it.visibleAt(position()) }
@@ -279,41 +324,65 @@ internal fun Modifier.layerGestures(
                 if (dragging) {
                     val dx = pan.x / size.width
                     val dy = pan.y / size.height
-                    val snap = 0.03f
+                    val magnetOn = editor.showAlignGuides
+                    var guideX: Float? = null
+                    var guideY: Float? = null
                     if (textHit != null) {
-                        editor.updateText {
-                            val nx = it.x + dx
-                            val ny = it.y + dy
-                            it.copy(
-                                x = if (abs(nx - 0.5f) < snap) 0.5f else nx.coerceIn(0f, 1f),
-                                y = if (abs(ny - 0.5f) < snap) 0.5f else ny.coerceIn(0f, 1f),
-                            )
+                        if (virtualX == null) {
+                            val cur = editor.project.text(editor.selectedText)
+                            virtualX = cur?.x ?: 0.5f
+                            virtualY = cur?.y ?: 0.5f
                         }
+                        virtualX = (virtualX!! + dx).coerceIn(0f, 1f)
+                        virtualY = (virtualY!! + dy).coerceIn(0f, 1f)
+                        val (ox, oy) = otherCenters(excludeText = textHit.id)
+                        val xCands = listOf(0.5f) + ox
+                        val yCands = listOf(0.5f) + oy
+                        val (sx, gx) = snapAxis(virtualX!!, xCands, magnetOn)
+                        val (sy, gy) = snapAxis(virtualY!!, yCands, magnetOn)
+                        guideX = gx; guideY = gy
+                        editor.updateText { it.copy(x = sx, y = sy) }
                     } else if (videoHit != null) {
-                        editor.updateVideo {
-                            val nx = it.x + dx
-                            val ny = it.y + dy
-                            it.copy(
-                                x = if (abs(nx - 0.5f) < snap) 0.5f else nx.coerceIn(0f, 1f),
-                                y = if (abs(ny - 0.5f) < snap) 0.5f else ny.coerceIn(0f, 1f),
-                            )
+                        if (virtualX == null) {
+                            val cur = editor.project.video(editor.selectedVideo)
+                            virtualX = cur?.x ?: 0.5f
+                            virtualY = cur?.y ?: 0.5f
                         }
+                        virtualX = (virtualX!! + dx).coerceIn(0f, 1f)
+                        virtualY = (virtualY!! + dy).coerceIn(0f, 1f)
+                        val (ox, oy) = otherCenters(excludeVideo = videoHit.id)
+                        val xCands = listOf(0.5f) + ox
+                        val yCands = listOf(0.5f) + oy
+                        val (sx, gx) = snapAxis(virtualX!!, xCands, magnetOn)
+                        val (sy, gy) = snapAxis(virtualY!!, yCands, magnetOn)
+                        guideX = gx; guideY = gy
+                        editor.updateVideo { it.copy(x = sx, y = sy) }
                     } else {
-                        editor.updateImage {
-                            val nx = it.x + dx
-                            val ny = it.y + dy
-                            it.copy(
-                                x = if (abs(nx - 0.5f) < snap) 0.5f else nx.coerceIn(0f, 1f),
-                                y = if (abs(ny - 0.5f) < snap) 0.5f else ny.coerceIn(0f, 1f),
-                            )
+                        if (virtualX == null) {
+                            val cur = editor.project.image(editor.selectedImage)
+                            virtualX = cur?.x ?: 0.5f
+                            virtualY = cur?.y ?: 0.5f
                         }
+                        virtualX = (virtualX!! + dx).coerceIn(0f, 1f)
+                        virtualY = (virtualY!! + dy).coerceIn(0f, 1f)
+                        val (ox, oy) = otherCenters(excludeImage = imageHit?.id)
+                        val xCands = listOf(0.5f) + ox
+                        val yCands = listOf(0.5f) + oy
+                        val (sx, gx) = snapAxis(virtualX!!, xCands, magnetOn)
+                        val (sy, gy) = snapAxis(virtualY!!, yCands, magnetOn)
+                        guideX = gx; guideY = gy
+                        editor.updateImage { it.copy(x = sx, y = sy) }
                     }
+                    editor.setAlignSnapLines(listOfNotNull(guideX), listOfNotNull(guideY))
                 }
             } else {
                 travelled += pan
             }
             event.changes.forEach { it.consume() }
         } while (event.changes.any { it.pressed })
+
+        editor.clearAlignSnapLines()
+        draggingState.value = false
 
         if (!dragging && !pinched && !handleHit && travelled.getDistance() <= viewConfiguration.touchSlop) {
             when {
