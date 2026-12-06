@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +57,7 @@ internal fun ImageLayer(
                             )
                         }
                     }
+                    .graphicsLayer { rotationZ = item.rotation }
                     .alpha(item.alpha.coerceIn(0f, 1f))
                     .border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
                 contentAlignment = Alignment.Center,

@@ -4,6 +4,13 @@ Entri terbaru di atas. Setiap tugas menambah satu entri singkat:
 tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, sisa pekerjaan.
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
+- Versi 0.19.0 (versionCode 25). Belum diuji pemilik di perangkat.
+- Perbaikan: foto terbalik pada hasil ekspor. Media3 `BitmapOverlay` membalik sumbu Y lewat `getVertexTransformation`; pembungkus `TimedImage` kini meneruskan matriks itu.
+- Ditambahkan putaran foto (derajat, searah jarum jam, -180..180) di panel Ukuran: pratinjau memakai `rotationZ`, ekspor memutar bingkai di sekitar titik tengah foto. Format proyek naik ke `VERSION` 6 dengan kunci `rotation`; berkas lama tetap terbaca.
+- Sisa: split foto, masker/bentuk potong.
+- Actions `Android arm64`: dipicu push branch ini; hasilnya dilaporkan di chat.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
 - Versi 0.18.0 (versionCode 24). Belum diuji pemilik di perangkat.
 - Ditambahkan lapisan foto: area foto di timeline (tambah lewat pemilih bawaan sistem), waktu bebas seperti teks/audio, titik tengah X/Y, ukuran (lebar terhadap bingkai), transparansi, urutan depan-belakang lewat baris timeline, pilih/geser/cubit di pratinjau, kunci, sembunyikan, duplikat, ganti berkas, dan ikut diekspor.
 - Pratinjau dan ekspor memakai aturan yang sama: lebar foto = `scale` x lebar bingkai, titik tengah di (x, y), tinggi mengikuti bentuk asli foto.

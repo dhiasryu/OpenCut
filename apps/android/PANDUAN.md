@@ -26,7 +26,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Tampilan editor (zoom, pembatas, gulir) bertahan sampai proyek lain dibuka atau aplikasi ditutup.
 
 ## Rencana (urutan disarankan)
-1. Lapisan foto: **dasar sudah ada** (area timeline, X/Y, ukuran, Z lewat baris, transparansi, gestur pratinjau, ekspor). Sisa yang belum ada: memotong (split) foto, rotasi, dan bentuk potong (masker).
+1. Lapisan foto: **dasar sudah ada** (area timeline, X/Y, ukuran, putaran, Z lewat baris, transparansi, gestur pratinjau, ekspor). Sisa yang belum ada: memotong (split) foto dan bentuk potong (masker).
 2. Lapisan video (lebih berat; uji kinerja di perangkat kelas bawah).
 3. Teks lanjutan (huruf, gaya, animasi; periksa lisensi huruf), rotasi.
 4. Menu FX (Dasar, Beats, Glitch, RGB, Blur, Rotasi, Split) dan menu Filter (Filter, Penyesuaian, intensitas); per klip, GLSL sendiri.

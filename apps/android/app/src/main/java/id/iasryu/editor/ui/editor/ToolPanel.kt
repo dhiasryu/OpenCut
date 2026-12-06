@@ -13,6 +13,8 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.audio
 import id.iasryu.editor.domain.image
 import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.IMAGE_ROTATION_MAX
+import id.iasryu.editor.domain.IMAGE_ROTATION_MIN
 import id.iasryu.editor.domain.IMAGE_SCALE_MAX
 import id.iasryu.editor.domain.IMAGE_SCALE_MIN
 import androidx.compose.foundation.background
@@ -142,6 +144,11 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 )
                 Text("Transparansi: ${(it.alpha * 100).roundToInt()}%", fontSize = 12.sp)
                 Slider(it.alpha, { value -> editor.updateImage { old -> old.copy(alpha = value) } })
+                Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
+                Slider(
+                    it.rotation, { value -> editor.updateImage { old -> old.copy(rotation = value) } },
+                    valueRange = IMAGE_ROTATION_MIN..IMAGE_ROTATION_MAX,
+                )
             }
         }
     }

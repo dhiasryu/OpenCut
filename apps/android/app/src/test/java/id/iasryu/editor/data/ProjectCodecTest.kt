@@ -30,12 +30,20 @@ class ProjectCodecTest {
             Project(
                 clips = listOf(Clip("a", 4000, 0, 4000)),
                 images = listOf(
-                    ImageItem(1, "content://f", 500, 3000, 0.25f, 0.75f, 0.8f, 0.4f, lane = 1, locked = true, hidden = true),
+                    ImageItem(1, "content://f", 500, 3000, 0.25f, 0.75f, 0.8f, 0.4f, lane = 1, locked = true, hidden = true, rotation = -90f),
                     ImageItem(2, "content://g", 0, 1000),
                 ),
             ),
         )
         assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
+    }
+
+    // Foto dari berkas versi 5 belum punya kunci putaran; harus dianggap tegak.
+    @Test fun fotoTanpaKunciPutaranDianggapTegak() {
+        val frozen = """{"version":5,"id":"x","name":"P","updatedAt":5,"ratio":"SQUARE",
+            "clips":[{"uri":"a","sourceMs":4000,"startMs":0,"endMs":4000}],
+            "images":[{"id":1,"uri":"content://f","startMs":0,"endMs":1000}]}"""
+        assertEquals(0f, ProjectCodec.decode(frozen).images.single().rotation)
     }
 
     // JSON tetap: bila gagal, berkas proyek pengguna tidak lagi terbaca. Jangan ubah isinya.

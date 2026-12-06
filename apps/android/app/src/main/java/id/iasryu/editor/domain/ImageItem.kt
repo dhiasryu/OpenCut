@@ -12,6 +12,10 @@ const val IMAGE_LAYER_DEFAULT_MS = 3000L
 const val IMAGE_SCALE_MIN = 0.1f
 const val IMAGE_SCALE_MAX = 2f
 
+/** Putaran foto searah jarum jam, dalam derajat. */
+const val IMAGE_ROTATION_MIN = -180f
+const val IMAGE_ROTATION_MAX = 180f
+
 data class ImageItem(
     override val id: Long,
     val uri: String,
@@ -24,6 +28,8 @@ data class ImageItem(
     val scale: Float = 0.5f,
     /** 0..1; 0 berarti tidak terlihat. */
     val alpha: Float = 1f,
+    /** Putaran searah jarum jam di sekitar titik tengah foto, dalam derajat. */
+    val rotation: Float = 0f,
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,

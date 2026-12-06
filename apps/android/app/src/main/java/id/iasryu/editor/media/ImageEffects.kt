@@ -53,7 +53,10 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
         val h = (target * shape).roundToInt().coerceAtLeast(1)
         val left = (width * item.x - w / 2f).roundToInt()
         val top = (height * item.y - h / 2f).roundToInt()
-        Canvas(frame).drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
+        // putaran dipanggang ke bingkai, di sekitar titik tengah foto, agar hasilnya sama dengan pratinjau
+        val canvas = Canvas(frame)
+        if (item.rotation != 0f) canvas.rotate(item.rotation, left + w / 2f, top + h / 2f)
+        canvas.drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
         source.recycle()
         return frame
     }
@@ -103,6 +106,10 @@ private class TimedImage(
     override fun getTextureId(presentationTimeUs: Long): Int = inner.getTextureId(presentationTimeUs)
 
     override fun getTextureSize(presentationTimeUs: Long): Size = inner.getTextureSize(presentationTimeUs)
+
+    // BitmapOverlay membalik sumbu Y (Android ke OpenGL); tanpa diteruskan, foto terbalik di ekspor.
+    override fun getVertexTransformation(presentationTimeUs: Long): FloatArray =
+        inner.getVertexTransformation(presentationTimeUs)
 
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
         val base = firstUs ?: presentationTimeUs.also { firstUs = it }

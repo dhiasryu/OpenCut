@@ -72,6 +72,14 @@ class ImageItemTest {
         assertEquals(0.5f, next.images.single().alpha)
     }
 
+    @Test fun putaranIkutTerbawaSaatDigeserDanDiduplikat() {
+        val p = project.addImage("a", 1000).updateImage(1) { it.copy(rotation = -90f) }
+        assertEquals(-90f, p.images.single().rotation)
+        assertEquals(-90f, p.moveImage(1, 5000).images.single().rotation)
+        assertEquals(-90f, p.duplicateImage(1).images.last().rotation)
+        assertEquals(0f, p.updateImage(1) { it.copy(rotation = 0f) }.images.single().rotation)
+    }
+
     @Test fun tampilHanyaDalamRentangnya() {
         val item = project.addImage("a", 1000).images.single()
         assertFalse(item.visibleAt(999))
