@@ -4,6 +4,7 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Track
@@ -44,6 +45,29 @@ class ProjectCodecTest {
             "clips":[{"uri":"a","sourceMs":4000,"startMs":0,"endMs":4000}],
             "images":[{"id":1,"uri":"content://f","startMs":0,"endMs":1000}]}"""
         assertEquals(0f, ProjectCodec.decode(frozen).project.images.single().rotation)
+    }
+
+    @Test fun bentukFotoTersimpanDanTerbaca() {
+        val saved = SavedProject(
+            "id3", "Bentuk", 7L,
+            Project(
+                clips = listOf(Clip("a", 4000, 0, 4000)),
+                images = listOf(
+                    ImageItem(1, "content://f", 0, 1000, shape = PhotoShape.CIRCLE),
+                    ImageItem(2, "content://g", 1000, 2000, shape = PhotoShape.ROUNDED),
+                    ImageItem(3, "content://h", 2000, 3000),
+                ),
+            ),
+        )
+        assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
+    }
+
+    // Foto dari berkas versi 6 belum punya kunci bentuk; harus dianggap kotak.
+    @Test fun fotoTanpaKunciBentukDianggapKotak() {
+        val frozen = """{"version":6,"id":"x","name":"P","updatedAt":5,"ratio":"SQUARE",
+            "clips":[{"uri":"a","sourceMs":4000,"startMs":0,"endMs":4000}],
+            "images":[{"id":1,"uri":"content://f","startMs":0,"endMs":1000,"rotation":90}]}"""
+        assertEquals(PhotoShape.RECT, ProjectCodec.decode(frozen).project.images.single().shape)
     }
 
     // JSON tetap: bila gagal, berkas proyek pengguna tidak lagi terbaca. Jangan ubah isinya.

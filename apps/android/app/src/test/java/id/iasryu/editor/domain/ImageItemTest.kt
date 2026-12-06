@@ -110,6 +110,26 @@ class ImageItemTest {
         assertEquals("a", split.images.first { it.id == 3L }.uri)
     }
 
+    @Test fun bentukFotoBawaanKotak() {
+        assertEquals(PhotoShape.RECT, project.addImage("a", 1000).images.single().shape)
+    }
+
+    @Test fun bentukFotoIkutSaatDigeserDiduplikatDanDipisah() {
+        val p = project.addImage("a", 1000).updateImage(1) { it.copy(shape = PhotoShape.CIRCLE) }
+        assertEquals(PhotoShape.CIRCLE, p.moveImage(1, 5000).images.single().shape)
+        assertEquals(PhotoShape.CIRCLE, p.duplicateImage(1).images.last().shape)
+        assertEquals(listOf(PhotoShape.CIRCLE, PhotoShape.CIRCLE), p.splitImage(1, 2500).images.map { it.shape })
+        assertEquals(PhotoShape.ROUNDED, p.updateImage(1) { it.copy(shape = PhotoShape.ROUNDED) }.images.single().shape)
+        // foto terkunci tidak berubah bentuk
+        val terkunci = p.toggleImageLock(1)
+        assertEquals(terkunci, terkunci.updateImage(1) { it.copy(shape = PhotoShape.ROUNDED) })
+    }
+
+    @Test fun jariJariSudutMengikutiSisiTerpendek() {
+        assertEquals(18f, photoCornerRadius(100f), 0.001f)
+        assertEquals(9f, photoCornerRadius(50f), 0.001f)
+    }
+
     @Test fun tampilHanyaDalamRentangnya() {
         val item = project.addImage("a", 1000).images.single()
         assertFalse(item.visibleAt(999))

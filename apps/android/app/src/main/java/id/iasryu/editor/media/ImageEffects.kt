@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
@@ -17,6 +19,8 @@ import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
 import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.domain.PhotoShape
+import id.iasryu.editor.domain.photoCornerRadius
 import kotlin.math.roundToInt
 
 /**
@@ -53,12 +57,24 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
         val h = (target * shape).roundToInt().coerceAtLeast(1)
         val left = (width * item.x - w / 2f).roundToInt()
         val top = (height * item.y - h / 2f).roundToInt()
-        // putaran dipanggang ke bingkai, di sekitar titik tengah foto, agar hasilnya sama dengan pratinjau
+        // putaran dan bentuk dipanggang ke bingkai, di sekitar titik tengah foto, agar sama dengan pratinjau
         val canvas = Canvas(frame)
         if (item.rotation != 0f) canvas.rotate(item.rotation, left + w / 2f, top + h / 2f)
+        val area = RectF(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
+        mask(item.shape, area)?.let { canvas.clipPath(it) }
         canvas.drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
         source.recycle()
         return frame
+    }
+
+    /** Jalur masker dalam bingkai video; null berarti foto tampil utuh. Sama dengan bentuk di pratinjau. */
+    private fun mask(shape: PhotoShape, area: RectF): Path? = when (shape) {
+        PhotoShape.RECT -> null
+        PhotoShape.ROUNDED -> Path().apply {
+            val radius = photoCornerRadius(minOf(area.width(), area.height()))
+            addRoundRect(area, radius, radius, Path.Direction.CW)
+        }
+        PhotoShape.CIRCLE -> Path().apply { addOval(area, Path.Direction.CW) }
     }
 
     /** Sumber diperkecil secukupnya agar hemat memori; null bila berkas tidak terbaca. */
