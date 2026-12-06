@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import id.iasryu.editor.R
@@ -61,14 +62,14 @@ internal fun VideoLayer(
             var aspect by remember(item.id, item.uri) { mutableFloatStateOf(16f / 9f) }
             DisposableEffect(player) {
                 val listener = object : Player.Listener {
-                    override fun onVideoSizeChanged(videoSize: Player.VideoSize) {
+                    override fun onVideoSizeChanged(videoSize: VideoSize) {
                         if (videoSize.width > 0 && videoSize.height > 0) {
                             aspect = videoSize.width.toFloat() / videoSize.height
                         }
                     }
                 }
                 player.addListener(listener)
-                val current = player.videoSize
+                val current: VideoSize = player.videoSize
                 if (current.width > 0 && current.height > 0) {
                     aspect = current.width.toFloat() / current.height
                 }
