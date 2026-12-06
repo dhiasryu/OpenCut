@@ -139,16 +139,62 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 )
             }
             Tool.TEXT_PLACE -> item?.let {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = "%.2f".format(it.x),
+                        onValueChange = { v -> v.toFloatOrNull()?.let { value -> editor.updateText { old -> old.copy(x = value) } } },
+                        label = { Text("X") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = "%.2f".format(it.y),
+                        onValueChange = { v -> v.toFloatOrNull()?.let { value -> editor.updateText { old -> old.copy(y = value) } } },
+                        label = { Text("Y") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Box(
+                    Modifier.fillMaxWidth().height(96.dp)
+                        .background(Color(0xFF2A2A32), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Geser di sini untuk memindah lapisan", color = Color.Gray, fontSize = 12.sp) }
                 Text("Mendatar", fontSize = 12.sp)
                 Slider(it.x, { value -> editor.updateText { old -> old.copy(x = value) } })
                 Text("Tegak", fontSize = 12.sp)
                 Slider(it.y, { value -> editor.updateText { old -> old.copy(y = value) } })
+                Text("Ukuran: ${(it.size * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(it.size, { value -> editor.updateText { old -> old.copy(size = value) } }, valueRange = TEXT_SIZE_RANGE)
+                Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
+                Slider(it.rotation, { value -> editor.updateText { old -> old.copy(rotation = value) } }, valueRange = TEXT_ROTATION_MIN..TEXT_ROTATION_MAX)
             }
             Tool.IMAGE_PLACE -> picture?.let {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = "%.2f".format(it.x),
+                        onValueChange = { v -> v.toFloatOrNull()?.let { value -> editor.updateImage { old -> old.copy(x = value) } } },
+                        label = { Text("X") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = "%.2f".format(it.y),
+                        onValueChange = { v -> v.toFloatOrNull()?.let { value -> editor.updateImage { old -> old.copy(y = value) } } },
+                        label = { Text("Y") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Box(
+                    Modifier.fillMaxWidth().height(96.dp)
+                        .background(Color(0xFF2A2A32), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Geser di sini untuk memindah lapisan", color = Color.Gray, fontSize = 12.sp) }
                 Text("Mendatar", fontSize = 12.sp)
                 Slider(it.x, { value -> editor.updateImage { old -> old.copy(x = value) } })
                 Text("Tegak", fontSize = 12.sp)
                 Slider(it.y, { value -> editor.updateImage { old -> old.copy(y = value) } })
+                Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(it.scale, { value -> editor.updateImage { old -> old.copy(scale = value) } }, valueRange = IMAGE_SCALE_MIN..IMAGE_SCALE_MAX)
+                Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
+                Slider(it.rotation, { value -> editor.updateImage { old -> old.copy(rotation = value) } }, valueRange = IMAGE_ROTATION_MIN..IMAGE_ROTATION_MAX)
             }
             Tool.IMAGE_SIZE -> picture?.let {
                 Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
@@ -178,6 +224,25 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 }
             }
             Tool.VIDEO_PLACE -> video?.let {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = "%.2f".format(it.x),
+                        onValueChange = { v -> v.toFloatOrNull()?.let { value -> editor.updateVideo { old -> old.copy(x = value) } } },
+                        label = { Text("X") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = "%.2f".format(it.y),
+                        onValueChange = { v -> v.toFloatOrNull()?.let { value -> editor.updateVideo { old -> old.copy(y = value) } } },
+                        label = { Text("Y") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Box(
+                    Modifier.fillMaxWidth().height(96.dp)
+                        .background(Color(0xFF2A2A32), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Geser di sini untuk memindah lapisan", color = Color.Gray, fontSize = 12.sp) }
                 Text("Mendatar", fontSize = 12.sp)
                 Slider(it.x, { value -> editor.updateVideo { old -> old.copy(x = value) } })
                 Text("Tegak", fontSize = 12.sp)
@@ -188,6 +253,10 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                     { value -> editor.setVideoOffsetMs(it.id, value.toLong()) },
                     valueRange = 0f..(it.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
                 )
+                Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(it.scale, { value -> editor.updateVideo { old -> old.copy(scale = value) } }, valueRange = VIDEO_SCALE_MIN..VIDEO_SCALE_MAX)
+                Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
+                Slider(it.rotation, { value -> editor.updateVideo { old -> old.copy(rotation = value) } }, valueRange = VIDEO_ROTATION_MIN..VIDEO_ROTATION_MAX)
             }
             Tool.VIDEO_SIZE -> video?.let {
                 Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)

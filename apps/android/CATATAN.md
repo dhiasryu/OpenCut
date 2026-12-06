@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.2 (versionCode 42). Belum diuji pemilik di perangkat.
+- Perubahan: panel Posisi (teks/foto/video) diperkaya menyerupai Move & Transform referensi: input angka X/Y, area geser "Geser di sini untuk memindah lapisan", serta slider ukuran dan putaran (selain slider X/Y yang sudah ada). Menu item tetap sama; pengaturan lama masih tersedia.
+- Belum: tampilan proyek baru dengan pengaturan resolusi/frame rate/dll, panel dial putar terpisah, penataan bebas lintas jenis.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.1 (versionCode 41). Belum diuji pemilik di perangkat.
 - Perubahan: menu tombol + diubah dari DropdownMenu menjadi bottom sheet (ModalBottomSheet) dengan opsi tambah berupa kotak ikon+label (Klip, Teks, Foto, Video, Audio) menyerupai panel media referensi. Menu item/object di bilah bawah diubah dari baris gulir horizontal menjadi FlowRow (beberapa baris) agar lebih dekat dengan tata letak referensi.
 - Belum: tampilan proyek baru dengan pengaturan resolusi/frame rate/dll, panel Move & Transform gaya referensi, penataan bebas lintas jenis.
