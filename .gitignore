@@ -1,10 +1,33 @@
-node_modules/
-dist/
-target/
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Android Studio / IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Berkas kunci tanda tangan (jangan pernah di-commit)
+*.jks
+*.p12
+*.keystore
+
+# Rahasia
 .env
 .env.*
 !.env.example
-docs/
 
-# moon runtime cache
-.moon/cache/
+# Log dan hasil uji
+*.log
+test-output/

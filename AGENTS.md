@@ -6,8 +6,9 @@ Bahasa komunikasi dengan pemilik proyek: **Bahasa Indonesia, profesional**.
 ## Ruang lingkup
 - Proyek yang dikerjakan: **Ias Motion**, editor video Android di `apps/android/`.
 - Branch utama proyek ini: **`opencut-android`**.
-- Jangan sentuh branch `main`, dan jangan ubah folder lain milik OpenCut (`apps/web`, `crates`, dan seterusnya).
-- Yang boleh diubah di luar `apps/android/`: `.github/workflows/android.yml`, `AGENTS.md`, `CLAUDE.md`.
+- Repo ini hanya berisi aplikasi Android, CI, dan dokumen. Jangan menambah kembali sisa OpenCut (web, desktop, api, Rust/`crates`, moon/proto/bun).
+- Jangan sentuh branch `main`.
+- Yang boleh diubah di luar `apps/android/`: `.github/workflows/android.yml`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`.
 
 Bacaan wajib berikutnya:
 1. `apps/android/PANDUAN.md`: susunan kode, perilaku fitur, rencana.
@@ -38,6 +39,12 @@ Bacaan wajib berikutnya:
 9. Gabungkan ke `opencut-android` **hanya setelah pemilik menyatakan aman**.
 
 Dilarang: `push --force`, `rebase` pada branch yang sudah di-push, menghapus branch tanpa izin.
+
+## Kolaborasi Multi-AI
+- Satu AI bekerja dalam satu waktu; jangan menyentuh branch tugas milik AI lain.
+- Peran: **pemilik** = pemutus akhir dan penguji APK; **Claude** = keputusan arsitektur (jawab maksimal 10 baris); **Freebuff** = implementasi, build/test, verifikasi, dan push ke branch tugas.
+- Serah terima lewat `apps/android/CATATAN.md`: yang diubah, status Actions, yang belum diuji, sisa pekerjaan.
+- Keputusan yang belum diputuskan pemilik (mis. lokasi inti Rust) dicatat di laporan, bukan diputuskan sendiri.
 
 ## Aturan teknis yang sering menjadi sumber galat
 - **Format proyek** (`data/ProjectCodec.kt`): berkas lama harus tetap terbaca. Jangan mengganti nama atau menghapus kunci JSON. Kolom baru wajib punya nilai bawaan, naikkan `VERSION` bila struktur berubah, dan tambah test. Test dengan JSON tetap tidak boleh diubah.
