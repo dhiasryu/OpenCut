@@ -2,6 +2,7 @@ package id.iasryu.editor.ui.editor
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
