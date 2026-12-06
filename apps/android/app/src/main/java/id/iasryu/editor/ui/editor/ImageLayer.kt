@@ -78,22 +78,24 @@ internal fun ImageLayer(
                             )
                         }
                     }
-                    .graphicsLayer {
-                        rotationZ = item.rotation
-                        transformOrigin = TransformOrigin(item.x, item.y)
-                    }
-                    .alpha(item.alpha.coerceIn(0f, 1f))
-                    .clip(item.shape.shape())
-                    .border(
-                        1.dp,
-                        if (item.id == selected) SelectedColor else Color.Transparent,
-                        item.shape.shape(),
-                    ),
+                    .alpha(item.alpha.coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.fillMaxSize()) {
-                    picture?.let {
-                        Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(item.shape.shape())
+                            .border(
+                                1.dp,
+                                if (item.id == selected) SelectedColor else Color.Transparent,
+                                item.shape.shape(),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        picture?.let {
+                            Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        }
                     }
                     if (item.id == selected) {
                         Box(

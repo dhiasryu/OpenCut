@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.6 (versionCode 36). Belum diuji pemilik di perangkat.
+- Perbaikan: ikon rotasi sekarang mengikuti rotasi objek (foto/video/teks) dan tidak terpotong oleh bentuk masker; ikon rotasi juga ditambahkan pada teks (rotasi teks didukung di pratinjau, slider, ekspor, dan format proyek VERSION 9). Perbaikan asal putar foto agar berpusat di objek. Perbaikan rasa geser foto agar mengikuti jari.
+- Sisa: uji perangkat rotasi lewat ikon, rasa geser, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.5 (versionCode 35). Belum diuji pemilik di perangkat.
 - Ditambahkan ikon rotasi di sudut atas objek terpilih (foto dan video overlay) pada pratinjau. Seret ikon tersebut untuk memutar objek langsung di pratinjau; sudut putaran mengikuti posisi jari relatif terhadap pusat objek. Nilai putaran tetap dibatasi ke rentang yang sama dengan slider (-180..180) dan disimpan ke model, sehingga pratinjau dan ekspor tetap sesuai. Perbaikan asal putar pratinjau foto agar berpusat di objek (transformOrigin) agar sama dengan ekspor.
 - Sisa: uji perangkat rotasi lewat ikon, rasa geser, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.

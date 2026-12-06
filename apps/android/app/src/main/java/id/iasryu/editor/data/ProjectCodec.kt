@@ -18,7 +18,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 8
+    private const val VERSION = 9
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -43,7 +43,7 @@ object ProjectCodec {
                     .put("id", t.id).put("content", t.content)
                     .put("startMs", t.startMs).put("endMs", t.endMs)
                     .put("color", t.color).put("size", t.size.toDouble())
-                    .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked).put("hidden", t.hidden)
+                    .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked).put("hidden", t.hidden).put("rotation", t.rotation.toDouble())
             )
         }
         json.put("texts", texts)
@@ -146,6 +146,7 @@ object ProjectCodec {
                 lane = t.optInt("lane"),
                 locked = t.optBoolean("locked"),
                 hidden = t.optBoolean("hidden"),
+                rotation = t.optDouble("rotation", 0.0).toFloat(),
             )
         }
     }

@@ -43,6 +43,7 @@ private class TimedText(
     private fun settings(alpha: Float) = StaticOverlaySettings.Builder()
         .setBackgroundFrameAnchor(item.x * 2f - 1f, 1f - item.y * 2f)
         .setAlphaScale(alpha)
+        .setRotationDegrees(item.rotation)
         .build()
 
     override fun getText(presentationTimeUs: Long) = span

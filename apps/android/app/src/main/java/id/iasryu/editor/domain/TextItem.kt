@@ -8,6 +8,10 @@ package id.iasryu.editor.domain
 const val TEXT_DEFAULT_MS = 3000L
 const val TEXT_WHITE = 0xFFFFFFFF.toInt()
 
+/** Putaran teks searah jarum jam, dalam derajat. */
+const val TEXT_ROTATION_MIN = -180f
+const val TEXT_ROTATION_MAX = 180f
+
 data class TextItem(
     override val id: Long,
     val content: String,
@@ -22,6 +26,8 @@ data class TextItem(
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,
+    /** Putaran searah jarum jam di sekitar titik tengah teks, dalam derajat. */
+    val rotation: Float = 0f,
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs

@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.domain.IMAGE_ROTATION_MAX
 import id.iasryu.editor.domain.IMAGE_ROTATION_MIN
+import id.iasryu.editor.domain.TEXT_ROTATION_MAX
+import id.iasryu.editor.domain.TEXT_ROTATION_MIN
 import id.iasryu.editor.domain.IMAGE_SCALE_MAX
 import id.iasryu.editor.domain.IMAGE_SCALE_MIN
 import id.iasryu.editor.domain.VIDEO_ROTATION_MAX
@@ -83,6 +85,7 @@ internal fun Modifier.layerGestures(
         val videoHit = if (textHit == null) hitVideo(down.position) else null
         val imageHit = if (textHit == null && videoHit == null) hitImage(down.position) else null
 
+        val selectedTextItem = if (editor.selection == Selection.TEXT) editor.project.text(editor.selectedText) else null
         val selectedImageItem = if (editor.selection == Selection.IMAGE) editor.project.image(editor.selectedImage) else null
         val selectedVideoItem = if (editor.selection == Selection.VIDEO) editor.project.video(editor.selectedVideo) else null
         val handleRadius = 28.dp.toPx()
@@ -105,9 +108,25 @@ internal fun Modifier.layerGestures(
             val off = Offset(sz.width / 2f + handleGap, -sz.height / 2f - handleGap)
             return Offset(cx, cy) + rotateOffset(off, item.rotation)
         }
+        fun textHandleCenter(item: TextItem, sz: IntSize): Offset {
+            val cx = size.width * item.x
+            val cy = size.height * item.y
+            val off = Offset(sz.width / 2f + handleGap, -sz.height / 2f - handleGap)
+            return Offset(cx, cy) + rotateOffset(off, item.rotation)
+        }
         var handleHit = false
         var handleVideo = false
-        if (selectedImageItem != null && textHit == null && videoHit == null && imageHit == null) {
+        var handleText = false
+        if (selectedTextItem != null && textHit == null && videoHit == null && imageHit == null) {
+            val sz = textSizes[selectedTextItem.id]
+            if (sz != null && selectedTextItem.visibleAt(position())) {
+                if ((down.position - textHandleCenter(selectedTextItem, sz)).getDistance() <= handleRadius) {
+                    handleHit = true
+                    handleText = true
+                }
+            }
+        }
+        if (!handleHit && selectedImageItem != null && textHit == null && videoHit == null && imageHit == null) {
             val sz = imageSizes[selectedImageItem.id]
             if (sz != null && selectedImageItem.visibleAt(position())) {
                 if ((down.position - imageHandleCenter(selectedImageItem, sz)).getDistance() <= handleRadius) {
@@ -128,7 +147,14 @@ internal fun Modifier.layerGestures(
         var baseRotation = 0f
         var baseAngle = 0f
         if (handleHit) {
-            if (handleVideo) {
+            if (handleText) {
+                val item = selectedTextItem!!
+                val cx = size.width * item.x
+                val cy = size.height * item.y
+                val v = down.position - Offset(cx, cy)
+                baseRotation = item.rotation
+                baseAngle = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+            } else if (handleVideo) {
                 val item = selectedVideoItem!!
                 val cx = size.width * item.x
                 val cy = size.height * item.y
@@ -169,7 +195,20 @@ internal fun Modifier.layerGestures(
             val pan = event.calculatePan()
             if (handleHit) {
                 if (fingers == 1) {
-                    if (handleVideo) {
+                    if (handleText) {
+                        val item = editor.project.text(editor.selectedText)
+                        if (item != null) {
+                            val cx = size.width * item.x
+                            val cy = size.height * item.y
+                            val pressed = event.changes.firstOrNull { it.pressed }
+                            val pos = pressed?.position ?: down.position
+                            val v = pos - Offset(cx, cy)
+                            val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
+                            val newRot = baseRotation + (cur - baseAngle)
+                            val clamped = newRot.coerceIn(TEXT_ROTATION_MIN, TEXT_ROTATION_MAX)
+                            editor.updateText { it.copy(rotation = clamped) }
+                        }
+                    } else if (handleVideo) {
                         val item = editor.project.video(editor.selectedVideo)
                         if (item != null) {
                             val cx = size.width * item.x

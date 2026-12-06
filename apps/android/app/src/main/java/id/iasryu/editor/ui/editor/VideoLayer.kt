@@ -124,7 +124,7 @@ internal fun VideoLayer(
                     .alpha(item.alpha.coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }) {
                     AndroidView(
                         factory = {
                             (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView).apply {
@@ -139,9 +139,7 @@ internal fun VideoLayer(
                         },
                         update = { it.player = player },
                         onRelease = { it.player = null },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { rotationZ = item.rotation },
+                        modifier = Modifier.fillMaxSize(),
                     )
                     if (selectedNow) {
                         Box(

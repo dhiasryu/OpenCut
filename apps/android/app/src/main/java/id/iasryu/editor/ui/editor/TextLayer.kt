@@ -6,15 +6,23 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import id.iasryu.editor.R
 import id.iasryu.editor.domain.TextItem
 import kotlin.math.roundToInt
 
@@ -34,25 +42,53 @@ internal fun TextLayer(
         key(item.id) {
             val size = with(LocalDensity.current) { (shortSide / 18 * item.size).toSp() }
             Box(Modifier.fillMaxSize()) {
-                Text(
-                    item.content,
+                Box(
                     Modifier.layout { measurable, constraints ->
-                        val text = measurable.measure(Constraints())
+                        val child = measurable.measure(Constraints())
                         layout(constraints.maxWidth, constraints.maxHeight) {
-                            text.place(
-                                (constraints.maxWidth * item.x - text.width / 2f).roundToInt(),
-                                (constraints.maxHeight * item.y - text.height / 2f).roundToInt(),
+                            child.place(
+                                (constraints.maxWidth * item.x - child.width / 2f).roundToInt(),
+                                (constraints.maxHeight * item.y - child.height / 2f).roundToInt(),
                             )
                         }
+                    },
+                ) {
+                    Box(
+                        Modifier
+                            .graphicsLayer { rotationZ = item.rotation }
+                            .onSizeChanged { sizes[item.id] = it },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            item.content,
+                            Modifier.border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
+                            color = Color(item.color),
+                            fontSize = size,
+                            lineHeight = size * 1.17f,
+                            textAlign = TextAlign.Start,
+                            softWrap = false,
+                        )
+                        if (item.id == selected) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(6.dp, (-6).dp)
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(SelectedColor)
+                                    .border(1.dp, Color.Black, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_rotate),
+                                    contentDescription = "Putar",
+                                    tint = Color.Black,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                        }
                     }
-                        .onSizeChanged { sizes[item.id] = it }
-                        .border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
-                    color = Color(item.color),
-                    fontSize = size,
-                    lineHeight = size * 1.17f,
-                    textAlign = TextAlign.Start,
-                    softWrap = false,
-                )
+                }
             }
         }
     }

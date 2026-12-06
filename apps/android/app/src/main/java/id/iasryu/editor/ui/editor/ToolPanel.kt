@@ -16,6 +16,8 @@ import id.iasryu.editor.domain.text
 import id.iasryu.editor.domain.video
 import id.iasryu.editor.domain.IMAGE_ROTATION_MAX
 import id.iasryu.editor.domain.IMAGE_ROTATION_MIN
+import id.iasryu.editor.domain.TEXT_ROTATION_MAX
+import id.iasryu.editor.domain.TEXT_ROTATION_MIN
 import id.iasryu.editor.domain.VIDEO_ROTATION_MAX
 import id.iasryu.editor.domain.VIDEO_ROTATION_MIN
 import id.iasryu.editor.domain.VIDEO_SCALE_MAX
@@ -130,6 +132,11 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
             Tool.TEXT_SIZE -> item?.let {
                 Text("Ukuran: ${(it.size * 100).roundToInt()}%", fontSize = 12.sp)
                 Slider(it.size, { value -> editor.updateText { old -> old.copy(size = value) } }, valueRange = TEXT_SIZE_RANGE)
+                Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
+                Slider(
+                    it.rotation, { value -> editor.updateText { old -> old.copy(rotation = value) } },
+                    valueRange = TEXT_ROTATION_MIN..TEXT_ROTATION_MAX,
+                )
             }
             Tool.TEXT_PLACE -> item?.let {
                 Text("Mendatar", fontSize = 12.sp)
