@@ -22,6 +22,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.canSplitAudio
+import id.iasryu.editor.domain.canSplitImage
 import id.iasryu.editor.domain.canSplitText
 
 /** Menempatkan menu di atas item, tetap di dalam layar walau itemnya sangat lebar. */
@@ -53,7 +54,8 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         project.locate(position()).first == project.selectedIndex
                     Selection.TEXT -> editor.selectedText?.let { project.canSplitText(it, position()) } == true
                     Selection.AUDIO -> editor.selectedAudio?.let { project.canSplitAudio(it, position()) } == true
-                    Selection.IMAGE, Selection.NONE -> false
+                    Selection.IMAGE -> editor.selectedImage?.let { project.canSplitImage(it, position()) } == true
+                    Selection.NONE -> false
                 }
                 val locked = editor.selectionLocked
                 val canDelete = !locked && (editor.selection != Selection.CLIP || project.clips.size > 1)
@@ -62,7 +64,8 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.CLIP -> editor.split(position())
                         Selection.TEXT -> editor.splitText(position())
                         Selection.AUDIO -> editor.splitAudio(position())
-                        Selection.IMAGE, Selection.NONE -> Unit
+                        Selection.IMAGE -> editor.splitImage(position())
+                        Selection.NONE -> Unit
                     }
                     editor.closeQuickMenu()
                 }

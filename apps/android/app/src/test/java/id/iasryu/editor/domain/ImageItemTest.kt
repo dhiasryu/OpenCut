@@ -80,6 +80,36 @@ class ImageItemTest {
         assertEquals(0f, p.updateImage(1) { it.copy(rotation = 0f) }.images.single().rotation)
     }
 
+    @Test fun potongFotoMenjadiDua() {
+        val p = project.addImage("a", 1000).updateImage(1) { it.copy(scale = 0.8f, alpha = 0.6f) }
+        assertTrue(p.canSplitImage(1, 2500))
+        val split = p.splitImage(1, 2500)
+        assertEquals(listOf(1000L to 2500L, 2500L to 4000L), ranges(split))
+        assertEquals(listOf(0.8f, 0.8f), split.images.map { it.scale })
+        assertEquals(listOf(0.6f, 0.6f), split.images.map { it.alpha })
+        // semuanya di baris yang sama karena tidak bertumpuk
+        assertEquals(listOf(0, 0), lanesOf(split.images).values.toList())
+    }
+
+    @Test fun potongFotoDitolakBilaTerlaluPendekAtauTerkunci() {
+        val p = project.addImage("a", 1000)
+        assertFalse(p.canSplitImage(1, 1200))
+        assertFalse(p.canSplitImage(1, 3900))
+        assertEquals(p, p.splitImage(1, 1200))
+        val locked = p.toggleImageLock(1)
+        assertFalse(locked.canSplitImage(1, 2500))
+        assertEquals(locked, locked.splitImage(1, 2500))
+    }
+
+    @Test fun potongFotoHanyaMemotongBagianSendiri() {
+        val p = project.addImage("a", 0).updateImage(1) { it.copy(endMs = 2500) }
+            .addImage("b", 2500)
+        val split = p.splitImage(1, 2000)
+        assertEquals(listOf(1L to (0L to 2000L), 2L to (2500L to 5500L), 3L to (2000L to 2500L)),
+            split.images.map { it.id to (it.startMs to it.endMs) }.sortedBy { it.first })
+        assertEquals("a", split.images.first { it.id == 3L }.uri)
+    }
+
     @Test fun tampilHanyaDalamRentangnya() {
         val item = project.addImage("a", 1000).images.single()
         assertFalse(item.visibleAt(999))

@@ -72,6 +72,7 @@ import id.iasryu.editor.domain.replaceImage
 import id.iasryu.editor.domain.setImageEnd
 import id.iasryu.editor.domain.setImageLane
 import id.iasryu.editor.domain.setImageStart
+import id.iasryu.editor.domain.splitImage
 import id.iasryu.editor.domain.toggleImageHidden
 import id.iasryu.editor.domain.toggleImageLock
 import id.iasryu.editor.domain.updateImage
@@ -693,6 +694,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         keepAccess(uri)
         pause()
         project = project.replaceImage(id, uri.toString())
+    }
+
+    fun splitImage(positionMs: Long) {
+        selectedImage?.let { project = project.splitImage(it, positionMs) }
     }
 
     fun duplicateImage() {

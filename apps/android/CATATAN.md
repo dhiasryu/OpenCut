@@ -3,6 +3,12 @@
 Entri terbaru di atas. Setiap tugas menambah satu entri singkat:
 tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, sisa pekerjaan.
 
+## 2026-12-06, Freebuff, `freebuff/split-foto`
+- Versi 0.21.0 (versionCode 27). Belum diuji pemilik di perangkat.
+- Ditambahkan **Split** untuk foto: memotong satu area foto menjadi dua di posisi garis putar, dengan posisi, ukuran, transparansi, dan putaran yang sama di kedua bagian. Tombol ada di menu bawah saat foto dipilih dan di menu tahan; hanya aktif bila garis putar berada di dalam foto dan kedua bagian minimal 0,5 detik. Objek terkunci tidak bisa dipotong. Dua test baru di `ImageItemTest`.
+- Belum diubah: pratinjau dan ekspor tetap memakai `startMs`/`endMs` yang sama, jadi kedua potongan tampil seperti sebelumnya. Format proyek tidak berubah (`VERSION` 6).
+- Sisa: masker/bentuk potong foto.
+
 ## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
 - Versi 0.20.0 (versionCode 26). Belum diuji pemilik di perangkat.
 - Perbaikan: proyek lama menampilkan "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut" lalu tidak bisa dibuka. Pemeriksaan keterbacaan kini mencoba `openInputStream` sebelum `openAssetFileDescriptor`, karena sebagian penyedia (pemilih foto/galeri) hanya melayani salah satunya.
