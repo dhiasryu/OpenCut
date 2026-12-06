@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.3 (versionCode 33). Belum diuji pemilik di perangkat.
+- Perbaikan lanjutan lapisan video: geser/cubit overlay kini ditangani lapisan transparan di atas video (tidak bergantung pada PlayerView), shutter overlay dibuat transparan untuk menghilangkan kilat hitam di awal, dan kondisi geser di LayerGestures tetap mencakup video.
+- Sisa: uji perangkat untuk geser/cubit overlay, kilat hitam, kesesuaian pratinjau/ekspor, dan kinerja ekspor.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.2 (versionCode 32). Belum diuji pemilik di perangkat.
 - Perbaikan: overlay video kini bisa digeser di pratinjau (sentuhan satu jari) — sebelumnya kondisi geser hanya memasukkan teks dan foto, video tidak ikut, dan `PlayerView` overlay kini tidak mengambil sentuhan. Ekspor tetap memakai bingkai per frame.
 - Sisa: uji perangkat untuk geser overlay video, perbesaran hingga memenuhi layar, kesesuaian pratinjau/ekspor, dan kinerja ekspor.

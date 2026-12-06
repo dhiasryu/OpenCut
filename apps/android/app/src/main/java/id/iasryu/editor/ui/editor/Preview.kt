@@ -100,6 +100,7 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                 sizes = imageSizes,
             )
             VideoLayer(
+                editor,
                 project.visibleVideos(), position,
                 playing = playing,
                 selected = editor.selectedVideo.takeIf { editor.selection == Selection.VIDEO },
