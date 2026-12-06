@@ -10,7 +10,7 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Dipakai u
 | `media` | Pemutar, audio pratinjau, ekspor, efek, galeri, pembaca berkas | Media3 non-UI hanya di sini |
 | `ui` | Layar Compose dan ViewModel: `editor`, `export`, `gallery`, `home`, `splash` | Tanpa logika timeline |
 
-Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `ItemTracks` (area edit), `TimeRuler`, `Magnet`, `Toolbar` + `ToolPanel` + `QuickMenu` (menu), `Preview` + `TextLayer` + `TextGestures` (pratinjau).
+Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `ItemTracks` (area edit), `TimeRuler`, `Magnet`, `Toolbar` + `ToolPanel` + `QuickMenu` (menu), `Preview` + `TextLayer` + `ImageLayer` + `LayerGestures` (pratinjau), `media/ImageEffects` (foto pada ekspor).
 
 ## Perilaku yang disepakati pemilik
 - Menu bawah mengikuti pilihan: tanpa pilihan = menu umum untuk semua klip; pilih klip, teks, atau audio = menu khusus.
@@ -22,10 +22,12 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.
 - Magnet detik pada garis edit, pegangan, dan geseran item.
 - Teks bisa dipilih, digeser, dan dicubit di pratinjau.
+- Foto adalah lapisan bebas di atas video: area sendiri di timeline, waktu tidak terikat klip, titik tengah (X/Y), ukuran, transparansi, dan urutan depan-belakang lewat baris (baris atas paling depan). Foto dipilih lewat pemilih bawaan sistem, digeser dan dicubit langsung di pratinjau, dan ikut diekspor.
+- Proyek yang berkas sumbernya tidak terbaca lagi: bila hanya sebagian, ditawari membuka salinan tanpa berkas itu; bila seluruhnya, pemilik memilih ulang berkas (urut timeline) dan susunan/potongan/teks/audio tetap.
 - Tampilan editor (zoom, pembatas, gulir) bertahan sampai proyek lain dibuka atau aplikasi ditutup.
 
 ## Rencana (urutan disarankan)
-1. Lapisan foto: area baru di timeline, X/Y, ukuran, urutan depan-belakang (Z), transparansi, gestur di pratinjau, ikut diekspor.
+1. Lapisan foto: **dasar sudah ada** (area timeline, X/Y, ukuran, putaran, Z lewat baris, transparansi, gestur pratinjau, ekspor). Sisa yang belum ada: memotong (split) foto dan bentuk potong (masker).
 2. Lapisan video (lebih berat; uji kinerja di perangkat kelas bawah).
 3. Teks lanjutan (huruf, gaya, animasi; periksa lisensi huruf), rotasi.
 4. Menu FX (Dasar, Beats, Glitch, RGB, Blur, Rotasi, Split) dan menu Filter (Filter, Penyesuaian, intensitas); per klip, GLSL sendiri.

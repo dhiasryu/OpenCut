@@ -1,0 +1,90 @@
+package id.iasryu.editor.domain
+
+/*
+ * Foto sebagai lapisan di atas video. Waktunya mengacu pada timeline gabungan,
+ * tidak terikat pada klip mana pun. Posisi, ukuran, dan transparansinya
+ * dipakai bersama oleh pratinjau dan ekspor.
+ */
+
+const val IMAGE_LAYER_DEFAULT_MS = 3000L
+
+/** Lebar gambar dibanding lebar bingkai video. */
+const val IMAGE_SCALE_MIN = 0.1f
+const val IMAGE_SCALE_MAX = 2f
+
+/** Putaran foto searah jarum jam, dalam derajat. */
+const val IMAGE_ROTATION_MIN = -180f
+const val IMAGE_ROTATION_MAX = 180f
+
+data class ImageItem(
+    override val id: Long,
+    val uri: String,
+    override val startMs: Long,
+    override val endMs: Long,
+    /** Titik tengah gambar, 0..1 dari kiri dan dari atas bingkai. */
+    val x: Float = 0.5f,
+    val y: Float = 0.5f,
+    /** Lebar gambar dibanding lebar bingkai; tingginya mengikuti bentuk asli foto. */
+    val scale: Float = 0.5f,
+    /** 0..1; 0 berarti tidak terlihat. */
+    val alpha: Float = 1f,
+    /** Putaran searah jarum jam di sekitar titik tengah foto, dalam derajat. */
+    val rotation: Float = 0f,
+    override val lane: Int = 0,
+    val locked: Boolean = false,
+    val hidden: Boolean = false,
+) : Timed {
+    val lengthMs get() = endMs - startMs
+    fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
+}
+
+fun Project.image(id: Long?) = images.firstOrNull { it.id == id }
+
+private fun Project.nextImageId() = (images.maxOfOrNull { it.id } ?: 0L) + 1
+
+private fun Project.latestImageStart() = (totalMs - MIN_CLIP_MS).coerceAtLeast(0L)
+
+fun Project.addImage(uri: String, positionMs: Long): Project {
+    if (totalMs < MIN_CLIP_MS) return this
+    val start = positionMs.coerceIn(0L, latestImageStart())
+    val end = minOf(start + IMAGE_LAYER_DEFAULT_MS, totalMs)
+    return copy(images = images + ImageItem(nextImageId(), uri, start, end))
+}
+
+fun Project.updateImage(id: Long, change: (ImageItem) -> ImageItem) =
+    copy(images = images.map { if (it.id == id && !it.locked) change(it) else it })
+
+fun Project.removeImage(id: Long) = copy(images = images.filterNot { it.id == id && !it.locked })
+
+/** Mengganti berkas foto; waktu, posisi, dan pengaturan tetap. */
+fun Project.replaceImage(id: Long, uri: String) = updateImage(id) { it.copy(uri = uri) }
+
+/** Menggeser foto tanpa mengubah lamanya. */
+fun Project.moveImage(id: Long, startMs: Long) = updateImage(id) {
+    val start = startMs.coerceIn(0L, (totalMs - it.lengthMs).coerceAtLeast(0L))
+    it.copy(startMs = start, endMs = start + it.lengthMs)
+}
+
+/** Menarik pegangan kiri. */
+fun Project.setImageStart(id: Long, startMs: Long) = updateImage(id) {
+    it.copy(startMs = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L)))
+}
+
+/** Menarik pegangan kanan. */
+fun Project.setImageEnd(id: Long, endMs: Long) = updateImage(id) {
+    val lowest = it.startMs + MIN_CLIP_MS
+    it.copy(endMs = endMs.coerceIn(lowest, maxOf(totalMs, lowest)))
+}
+
+/** Salinan digeser sedikit agar terlihat. Id salinan = id terbesar. */
+fun Project.duplicateImage(id: Long): Project {
+    val item = image(id) ?: return this
+    return copy(
+        images = images + item.copy(
+            id = nextImageId(),
+            x = (item.x + 0.08f).coerceAtMost(1f),
+            y = (item.y + 0.08f).coerceAtMost(1f),
+            locked = false,
+        )
+    )
+}

@@ -58,13 +58,14 @@ internal fun Timeline(
     position: () -> Long,
     onAdd: (Int?, Int?) -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
+    onAddImage: () -> Unit,
     /** Tambahan tinggi dari pembatas yang digeser pengguna. */
     extra: Dp,
     zoom: Float,
     onZoom: (Float) -> Unit,
 ) {
     CompositionLocalProvider(LocalSecond provides BASE_SECOND * zoom) {
-        Tracks(editor, position, onAdd, onPickAudio, extra, onZoom)
+        Tracks(editor, position, onAdd, onPickAudio, onAddImage, extra, onZoom)
     }
 }
 
@@ -79,6 +80,7 @@ private fun Tracks(
     position: () -> Long,
     onAdd: (Int?, Int?) -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
+    onAddImage: () -> Unit,
     extra: Dp,
     onZoom: (Float) -> Unit,
 ) {
@@ -95,8 +97,10 @@ private fun Tracks(
     // banyaknya baris tidak dibatasi; area digulir tegak bila tidak muat
     val audioRows = rowsOf(project.audios.map { Span(it.id, it.startMs, it.endIn(project.totalMs), it.lane) })
     val textRows = rowsOf(project.texts)
+    val imageRows = rowsOf(project.images)
     val clipHeight = CLIP_HEIGHT
-    val natural = 24.dp + CLIP_HEIGHT + LANE * (minOf(audioRows, 2) + minOf(textRows, 2))
+    val natural = 24.dp + CLIP_HEIGHT +
+        LANE * (minOf(audioRows, 2) + minOf(textRows, 2) + minOf(imageRows, 2))
     val vertical = remember { ScrollState(editor.trackScroll) }
     DisposableEffect(vertical) { onDispose { editor.trackScroll = vertical.value } }
 
@@ -180,6 +184,15 @@ private fun Tracks(
                             TextTracks(editor, position, total)
                         }
                     }
+                    Area(total, ImageColor) {
+                        if (project.images.isEmpty()) {
+                            EmptyTrack(total, R.drawable.ic_photo, "Ketuk untuk menambahkan foto") {
+                                onAddImage()
+                            }
+                        } else {
+                            ImageTracks(editor, position, total)
+                        }
+                    }
                     Box {
                         Box(Modifier.matchParentSize().background(VideoColor.copy(alpha = 0.16f)))
                 // saat pegangan kiri ditarik, sisi kanan klip dibuat tetap di tempat
@@ -251,9 +264,10 @@ private fun Tracks(
                 Spacer(Modifier.width(half))
             }
             Gutter(
-                editor, LANE * audioRows, LANE * textRows, clipHeight,
+                editor, LANE * audioRows, LANE * textRows, LANE * imageRows, clipHeight,
                 onAddAudio = { onPickAudio(position(), null) },
                 onAddText = { editor.addText(position()) },
+                onAddImage = onAddImage,
                 onAddClip = { onAdd(null, null) },
             )
         }

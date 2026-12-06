@@ -1,6 +1,9 @@
 package id.iasryu.editor.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -31,6 +34,21 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
     var position by positionState
     val position0 = remember { { positionState.longValue } }
     var playing by remember { mutableStateOf(false) }
+
+    // foto dipilih lewat pemilih bawaan sistem, tanpa izin tambahan
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val pick = editor.imagePick
+        editor.imagePickHandled()
+        if (uri != null && pick != null) {
+            val target = pick.replaces
+            if (target == null) editor.onImagePicked(uri, position0()) else editor.replaceImage(target, uri)
+        }
+    }
+    LaunchedEffect(editor.imagePick) {
+        if (editor.imagePick != null) {
+            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+    }
 
     LaunchedEffect(player) {
         var current = -1
@@ -91,7 +109,10 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
             }
 
             TimeRuler(position0, BASE_SECOND * editor.zoom, project.totalMs)
-            Timeline(editor, position0, onAdd, onPickAudio, editor.extraHeight.dp, editor.zoom) { editor.zoom = zoomed(editor.zoom, it) }
+            Timeline(
+                editor, position0, onAdd, onPickAudio, { editor.requestImage() },
+                editor.extraHeight.dp, editor.zoom,
+            ) { editor.zoom = zoomed(editor.zoom, it) }
 
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
             Toolbar(editor, position0, { onAdd(null, null) }, onPickAudio)

@@ -9,7 +9,27 @@ tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, s
 - Ditulis ulang: `README.md` dan `.gitignore` khusus Android. Disesuaikan: `AGENTS.md` (ruang lingkup + bagian Kolaborasi Multi-AI).
 - Berkas ter-track 222 -> 95. Di `apps/android/` hanya berkas ini yang berubah.
 - Actions `Android arm64`: dipicu oleh push branch ini; hasilnya dilaporkan di chat, bukan di berkas ini.
-- Belum: APK tidak berubah dan tidak perlu dipasang ulang; penghapusan `crates/` menunggu keputusan pemilik sebelum digabung ke `opencut-android`.
+- APK tidak berubah dan tidak perlu dipasang ulang; pemilik sudah menyetujui penghapusan permanen sisa OpenCut. Entri ini digabung ke `opencut-android` bersama `freebuff/lapisan-foto` dan `freebuff/split-foto`.
+## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
+- Versi 0.20.0 (versionCode 26). Belum diuji pemilik di perangkat.
+- Perbaikan: proyek lama menampilkan "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut" lalu tidak bisa dibuka. Pemeriksaan keterbacaan kini mencoba `openInputStream` sebelum `openAssetFileDescriptor`, karena sebagian penyedia (pemilih foto/galeri) hanya melayani salah satunya.
+- Ditambahkan pemulihan: bila seluruh klip sebuah proyek tidak terbaca, muncul dialog "Berkas sumber tidak terbaca" dengan tombol **Pilih berkas**. Berkas dicocokkan urut timeline, potongan/teks/audio tetap, dan proyek langsung disimpan serta dibuka. Logika di `domain/Project.relinkMissing` + 2 test.
+- Sisa: split foto, masker/bentuk potong.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
+- Versi 0.19.0 (versionCode 25). Belum diuji pemilik di perangkat.
+- Perbaikan: foto terbalik pada hasil ekspor. Media3 `BitmapOverlay` membalik sumbu Y lewat `getVertexTransformation`; pembungkus `TimedImage` kini meneruskan matriks itu.
+- Ditambahkan putaran foto (derajat, searah jarum jam, -180..180) di panel Ukuran: pratinjau memakai `rotationZ`, ekspor memutar bingkai di sekitar titik tengah foto. Format proyek naik ke `VERSION` 6 dengan kunci `rotation`; berkas lama tetap terbaca.
+- Sisa: split foto, masker/bentuk potong.
+- Actions `Android arm64`: dipicu push branch ini; hasilnya dilaporkan di chat.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
+- Versi 0.18.0 (versionCode 24). Belum diuji pemilik di perangkat.
+- Ditambahkan lapisan foto: area foto di timeline (tambah lewat pemilih bawaan sistem), waktu bebas seperti teks/audio, titik tengah X/Y, ukuran (lebar terhadap bingkai), transparansi, urutan depan-belakang lewat baris timeline, pilih/geser/cubit di pratinjau, kunci, sembunyikan, duplikat, ganti berkas, dan ikut diekspor.
+- Pratinjau dan ekspor memakai aturan yang sama: lebar foto = `scale` x lebar bingkai, titik tengah di (x, y), tinggi mengikuti bentuk asli foto.
+- Format proyek naik ke `VERSION` 5 dengan kunci `images`; berkas lama tetap terbaca (test JSON tetap lulus). Foto yang berkasnya hilang ikut ditangani saat proyek dibuka.
+- Belum ada: split foto, rotasi, masker/bentuk potong.
+- Actions `Android arm64`: dipicu push branch ini; hasilnya dilaporkan di chat.
 
 ## 2026-12-05, Claude, `opencut-android`
 - Versi 0.17.0 (versionCode 23). Diuji pemilik: semua berjalan baik.

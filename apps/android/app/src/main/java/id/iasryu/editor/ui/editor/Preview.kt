@@ -28,6 +28,7 @@ import id.iasryu.editor.media.loadPreview
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.frameLook
 import id.iasryu.editor.domain.pictureHidden
+import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
 
 @OptIn(UnstableApi::class)
@@ -36,6 +37,7 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Mo
     val project = editor.project
     val player = editor.player
     val textSizes = remember { mutableStateMapOf<Long, IntSize>() }
+    val imageSizes = remember { mutableStateMapOf<Long, IntSize>() }
     // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
     val index by remember(project.clips) { derivedStateOf { project.locate(position()).first } }
     val clip = project.clips.getOrNull(index) ?: return
@@ -50,7 +52,7 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Mo
     Box(modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
             Modifier.aspectRatio(w.toFloat() / h).background(Color.Black).clipToBounds()
-                .textGestures(editor, position, textSizes),
+                .layerGestures(editor, position, textSizes, imageSizes),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
@@ -90,6 +92,11 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, modifier: Mo
             }
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 1f - look().brightness) })
             if (project.pictureHidden(index)) Box(Modifier.fillMaxSize().background(Color.Black))
+            ImageLayer(
+                project.visibleImages(), position,
+                selected = editor.selectedImage.takeIf { editor.selection == Selection.IMAGE },
+                sizes = imageSizes,
+            )
             TextLayer(
                 project.visibleTexts(), position, minOf(maxWidth, maxHeight),
                 selected = editor.selectedText.takeIf { editor.selection == Selection.TEXT },

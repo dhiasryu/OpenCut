@@ -14,7 +14,7 @@ interface Timed {
 }
 
 /** Jenis area pada timeline. */
-enum class Track { AUDIO, TEXT, VIDEO }
+enum class Track { AUDIO, TEXT, IMAGE, VIDEO }
 
 /**
  * Menentukan baris tiap item: sedekat mungkin dengan baris yang diinginkan tanpa saling menutupi.
@@ -70,10 +70,22 @@ fun Project.setAudioLane(id: Long, lane: Int): Project {
     return copy(audios = audios.map { it.copy(lane = lanes.getValue(it.id)) })
 }
 
+fun Project.setImageLane(id: Long, lane: Int): Project {
+    if (image(id)?.locked != false) return this
+    val lanes = placeInLane(images, id, lane)
+    return copy(images = images.map { it.copy(lane = lanes.getValue(it.id)) })
+}
+
 /** Urutan menggambar teks: baris paling atas di timeline tampil paling depan. */
 fun Project.textsInDrawOrder(): List<TextItem> {
     val lanes = lanesOf(texts)
     return texts.sortedByDescending { lanes.getValue(it.id) }
+}
+
+/** Urutan menggambar foto: baris paling atas di timeline tampil paling depan. */
+fun Project.imagesInDrawOrder(): List<ImageItem> {
+    val lanes = lanesOf(images)
+    return images.sortedByDescending { lanes.getValue(it.id) }
 }
 
 fun Project.toggleTextLock(id: Long) =
@@ -81,6 +93,9 @@ fun Project.toggleTextLock(id: Long) =
 
 fun Project.toggleAudioLock(id: Long) =
     copy(audios = audios.map { if (it.id == id) it.copy(locked = !it.locked) else it })
+
+fun Project.toggleImageLock(id: Long) =
+    copy(images = images.map { if (it.id == id) it.copy(locked = !it.locked) else it })
 
 fun Project.toggleClipLock() = copy(
     clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(locked = !clip.locked) else clip }
@@ -92,6 +107,9 @@ fun Project.toggleTextHidden(id: Long) =
 
 fun Project.toggleAudioHidden(id: Long) =
     copy(audios = audios.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
+
+fun Project.toggleImageHidden(id: Long) =
+    copy(images = images.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
 
 fun Project.toggleClipHidden() = copy(
     clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(hidden = !clip.hidden) else clip }
@@ -108,6 +126,10 @@ fun Project.audibleAudios() = if (Track.AUDIO in hidden) emptyList() else audios
 
 fun Project.visibleTexts() =
     if (Track.TEXT in hidden) emptyList() else textsInDrawOrder().filterNot { it.hidden }
+
+/** Foto yang tampil, paling belakang lebih dulu agar yang di depan menimpa. */
+fun Project.visibleImages() =
+    if (Track.IMAGE in hidden) emptyList() else imagesInDrawOrder().filterNot { it.hidden }
 
 fun Project.toggleHidden(track: Track) =
     copy(hidden = if (track in hidden) hidden - track else hidden + track)

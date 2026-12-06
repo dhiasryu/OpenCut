@@ -3,6 +3,7 @@ package id.iasryu.editor.data
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextItem
@@ -15,7 +16,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 4
+    private const val VERSION = 6
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -54,6 +55,19 @@ object ProjectCodec {
             )
         }
         json.put("audios", audios)
+        val images = JSONArray()
+        p.images.forEach { g ->
+            images.put(
+                JSONObject()
+                    .put("id", g.id).put("uri", g.uri)
+                    .put("startMs", g.startMs).put("endMs", g.endMs)
+                    .put("x", g.x.toDouble()).put("y", g.y.toDouble())
+                    .put("scale", g.scale.toDouble()).put("alpha", g.alpha.toDouble())
+                    .put("rotation", g.rotation.toDouble())
+                    .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden)
+            )
+        }
+        json.put("images", images)
         json.put("hidden", JSONArray(p.hidden.map { it.name }))
         return json.toString()
     }
@@ -83,7 +97,10 @@ object ProjectCodec {
             json.getString("id"),
             json.optString("name", "Proyek"),
             json.optLong("updatedAt"),
-            Project(clips = clips, ratio = ratio, texts = texts(json, array, clips), audios = audios(json), hidden = hidden(json)),
+            Project(
+                clips = clips, ratio = ratio, texts = texts(json, array, clips),
+                audios = audios(json), images = images(json), hidden = hidden(json),
+            ),
         )
     }
 
@@ -142,6 +159,22 @@ object ProjectCodec {
                 volume = a.optDouble("volume", 0.8).toFloat(),
                 fadeIn = a.optBoolean("fadeIn"), fadeOut = a.optBoolean("fadeOut"),
                 lane = a.optInt("lane"), locked = a.optBoolean("locked"), hidden = a.optBoolean("hidden"),
+            )
+        }
+    }
+
+    /** Berkas sebelum versi 5 belum punya lapisan foto. */
+    private fun images(json: JSONObject): List<ImageItem> {
+        val array = json.optJSONArray("images") ?: return emptyList()
+        return (0 until array.length()).map { i ->
+            val g = array.getJSONObject(i)
+            ImageItem(
+                id = g.getLong("id"), uri = g.getString("uri"),
+                startMs = g.getLong("startMs"), endMs = g.getLong("endMs"),
+                x = g.optDouble("x", 0.5).toFloat(), y = g.optDouble("y", 0.5).toFloat(),
+                scale = g.optDouble("scale", 0.5).toFloat(), alpha = g.optDouble("alpha", 1.0).toFloat(),
+                rotation = g.optDouble("rotation", 0.0).toFloat(),
+                lane = g.optInt("lane"), locked = g.optBoolean("locked"), hidden = g.optBoolean("hidden"),
             )
         }
     }

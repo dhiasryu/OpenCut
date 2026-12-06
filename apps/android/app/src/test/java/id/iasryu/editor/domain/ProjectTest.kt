@@ -68,4 +68,30 @@ class ProjectTest {
         assertEquals(3000L, project.trim(0, 1000, 9000).clips[0].lengthMs)
         assertEquals(project, project.trim(0, 1000, 1200))
     }
+
+    @Test fun berkasHilangBisaDigantiUrutTimeline() {
+        val project = Project(
+            clips = listOf(
+                Clip("lama1", 9000, 2000, 7000),
+                Clip("tetap", 5000, 0, 5000),
+                Clip("lama2", 9000, 1000, 4000),
+            ),
+        )
+        val result = project.relinkMissing(
+            setOf("lama1", "lama2"),
+            listOf(Clip("baru1", 3000, 0, 3000), Clip("baru2", 9000, 0, 9000)),
+        )
+        assertEquals(listOf("baru1", "tetap", "baru2"), result.clips.map { it.uri })
+        // berkas baru lebih pendek: akhir potongan disesuaikan, tidak melewati akhir berkas
+        assertEquals(2000L to 3000L, result.clips[0].let { it.startMs to it.endMs })
+        assertEquals(3000L, result.clips[0].sourceMs)
+        assertEquals(1000L to 4000L, result.clips[2].let { it.startMs to it.endMs })
+        assertEquals(9000L, result.clips[2].sourceMs)
+    }
+
+    @Test fun penggantianKurangDariKlipHilangMembiarkanSisanya() {
+        val project = Project(clips = listOf(Clip("a", 5000, 0, 5000), Clip("b", 5000, 0, 5000)))
+        val result = project.relinkMissing(setOf("a", "b"), listOf(Clip("a2", 5000, 0, 5000)))
+        assertEquals(listOf("a2", "b"), result.clips.map { it.uri })
+    }
 }

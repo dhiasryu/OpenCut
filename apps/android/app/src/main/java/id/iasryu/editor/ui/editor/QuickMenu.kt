@@ -53,7 +53,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         project.locate(position()).first == project.selectedIndex
                     Selection.TEXT -> editor.selectedText?.let { project.canSplitText(it, position()) } == true
                     Selection.AUDIO -> editor.selectedAudio?.let { project.canSplitAudio(it, position()) } == true
-                    Selection.NONE -> false
+                    Selection.IMAGE, Selection.NONE -> false
                 }
                 val locked = editor.selectionLocked
                 val canDelete = !locked && (editor.selection != Selection.CLIP || project.clips.size > 1)
@@ -62,17 +62,22 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.CLIP -> editor.split(position())
                         Selection.TEXT -> editor.splitText(position())
                         Selection.AUDIO -> editor.splitAudio(position())
-                        Selection.NONE -> Unit
+                        Selection.IMAGE, Selection.NONE -> Unit
                     }
                     editor.closeQuickMenu()
                 }
                 val isText = editor.selection == Selection.TEXT
                 Action(if (isText) "Edit" else "Ganti", if (isText) R.drawable.ic_text else R.drawable.ic_replace, !locked) {
-                    if (isText) {
-                        editor.editText()
-                    } else {
-                        editor.closeQuickMenu()
-                        onReplace()
+                    when (editor.selection) {
+                        Selection.TEXT -> editor.editText()
+                        Selection.IMAGE -> {
+                            editor.closeQuickMenu()
+                            editor.requestImage(editor.selectedImage)
+                        }
+                        else -> {
+                            editor.closeQuickMenu()
+                            onReplace()
+                        }
                     }
                 }
                 Action(if (locked) "Buka" else "Kunci", R.drawable.ic_lock, true) {
@@ -84,6 +89,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.CLIP -> editor.duplicateClip()
                         Selection.TEXT -> editor.duplicateText()
                         Selection.AUDIO -> editor.duplicateAudio()
+                        Selection.IMAGE -> editor.duplicateImage()
                         Selection.NONE -> Unit
                     }
                     editor.closeQuickMenu()
@@ -94,6 +100,7 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                         Selection.CLIP -> editor.removeSelected()
                         Selection.TEXT -> editor.removeText()
                         Selection.AUDIO -> editor.removeAudio()
+                        Selection.IMAGE -> editor.removeImage()
                         Selection.NONE -> Unit
                     }
                 }

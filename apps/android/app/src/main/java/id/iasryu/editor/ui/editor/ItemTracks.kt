@@ -30,6 +30,7 @@ import kotlin.math.roundToLong
 internal val LANE = 32.dp
 internal val TextColor = Color(0xFF8A5CC2)
 internal val AudioColor = Color(0xFF2E9B7A)
+internal val ImageColor = Color(0xFFCF7A3B)
 internal val VideoColor = Color(0xFF3D7BD9)
 
 internal fun rowsOf(items: List<Timed>) = (lanesOf(items).values.maxOrNull() ?: 0) + 1
@@ -97,6 +98,26 @@ internal fun AudioTracks(
             lane = editor::setAudioLane,
             start = editor::setAudioStart,
             end = editor::setAudioEnd,
+        ),
+    )
+}
+
+@Composable
+internal fun ImageTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
+    val blocks = editor.project.images.mapIndexed { i, it ->
+        Span(it.id, it.startMs, it.endMs, it.lane, "Foto ${i + 1}", it.locked, it.hidden)
+    }
+    Lanes(
+        blocks, width, ImageColor,
+        chosen = editor.selectedImage.takeIf { editor.selection == Selection.IMAGE },
+        BlockActions(
+            select = { editor.selectImage(it, position()) },
+            hold = editor::holdImage,
+            menu = { if (editor.quickMenu) QuickMenu(editor, position) {} },
+            move = editor::moveImage,
+            lane = editor::setImageLane,
+            start = editor::setImageStart,
+            end = editor::setImageEnd,
         ),
     )
 }
