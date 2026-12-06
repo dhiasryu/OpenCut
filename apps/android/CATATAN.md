@@ -1,5 +1,11 @@
 # Catatan serah terima
 
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.23.0 (versionCode 29). Belum diuji pemilik di perangkat.
+- Ditambahkan **domain lapisan video** (overlay video / stiker bergerak): model `VideoItem` dengan waktu bebas, X/Y, ukuran, transparansi, putaran, split, duplikat, kunci, sembunyi, dan urutan depan-belakang lewat baris. Track baru `VIDEO_OVERLAY` untuk show/hide. Format proyek naik ke `VERSION` 8 dengan kunci `videos`; berkas lama tanpa kunci itu dibaca kosong.
+- Belum ada UI/media/ekspor untuk lapisan video; pratinjau dan ekspor belum memutar overlay video. Tugas berikutnya: UI tambah dari pemilih, pratinjau, dan ekspor.
+- Test: `VideoItemTest` (6) + `ProjectCodecTest` tetap lulus (31 total).
+
 Entri terbaru di atas. Setiap tugas menambah satu entri singkat:
 tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, sisa pekerjaan.
 

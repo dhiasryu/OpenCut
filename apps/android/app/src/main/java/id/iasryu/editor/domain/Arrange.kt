@@ -14,7 +14,7 @@ interface Timed {
 }
 
 /** Jenis area pada timeline. */
-enum class Track { AUDIO, TEXT, IMAGE, VIDEO }
+enum class Track { AUDIO, TEXT, IMAGE, VIDEO, VIDEO_OVERLAY }
 
 /**
  * Menentukan baris tiap item: sedekat mungkin dengan baris yang diinginkan tanpa saling menutupi.
@@ -76,6 +76,12 @@ fun Project.setImageLane(id: Long, lane: Int): Project {
     return copy(images = images.map { it.copy(lane = lanes.getValue(it.id)) })
 }
 
+fun Project.setVideoOverlayLane(id: Long, lane: Int): Project {
+    if (video(id)?.locked != false) return this
+    val lanes = placeInLane(videos, id, lane)
+    return copy(videos = videos.map { it.copy(lane = lanes.getValue(it.id)) })
+}
+
 /** Urutan menggambar teks: baris paling atas di timeline tampil paling depan. */
 fun Project.textsInDrawOrder(): List<TextItem> {
     val lanes = lanesOf(texts)
@@ -88,6 +94,12 @@ fun Project.imagesInDrawOrder(): List<ImageItem> {
     return images.sortedByDescending { lanes.getValue(it.id) }
 }
 
+/** Urutan menggambar video overlay: baris paling atas di timeline tampil paling depan. */
+fun Project.videosInDrawOrder(): List<VideoItem> {
+    val lanes = lanesOf(videos)
+    return videos.sortedByDescending { lanes.getValue(it.id) }
+}
+
 fun Project.toggleTextLock(id: Long) =
     copy(texts = texts.map { if (it.id == id) it.copy(locked = !it.locked) else it })
 
@@ -96,6 +108,9 @@ fun Project.toggleAudioLock(id: Long) =
 
 fun Project.toggleImageLock(id: Long) =
     copy(images = images.map { if (it.id == id) it.copy(locked = !it.locked) else it })
+
+fun Project.toggleVideoOverlayLock(id: Long) =
+    copy(videos = videos.map { if (it.id == id) it.copy(locked = !it.locked) else it })
 
 fun Project.toggleClipLock() = copy(
     clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(locked = !clip.locked) else clip }
@@ -110,6 +125,9 @@ fun Project.toggleAudioHidden(id: Long) =
 
 fun Project.toggleImageHidden(id: Long) =
     copy(images = images.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
+
+fun Project.toggleVideoOverlayHidden(id: Long) =
+    copy(videos = videos.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
 
 fun Project.toggleClipHidden() = copy(
     clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(hidden = !clip.hidden) else clip }
@@ -130,6 +148,10 @@ fun Project.visibleTexts() =
 /** Foto yang tampil, paling belakang lebih dulu agar yang di depan menimpa. */
 fun Project.visibleImages() =
     if (Track.IMAGE in hidden) emptyList() else imagesInDrawOrder().filterNot { it.hidden }
+
+/** Video overlay yang tampil, paling belakang lebih dulu agar yang di depan menimpa. */
+fun Project.visibleVideos() =
+    if (Track.VIDEO_OVERLAY in hidden) emptyList() else videosInDrawOrder().filterNot { it.hidden }
 
 fun Project.toggleHidden(track: Track) =
     copy(hidden = if (track in hidden) hidden - track else hidden + track)

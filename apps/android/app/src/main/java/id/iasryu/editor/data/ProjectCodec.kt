@@ -5,6 +5,7 @@ import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PhotoShape
+import id.iasryu.editor.domain.VideoItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextItem
@@ -17,7 +18,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 7
+    private const val VERSION = 8
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -69,6 +70,19 @@ object ProjectCodec {
             )
         }
         json.put("images", images)
+        val videos = JSONArray()
+        p.videos.forEach { v ->
+            videos.put(
+                JSONObject()
+                    .put("id", v.id).put("uri", v.uri).put("sourceMs", v.sourceMs)
+                    .put("startMs", v.startMs).put("endMs", v.endMs).put("offsetMs", v.offsetMs)
+                    .put("x", v.x.toDouble()).put("y", v.y.toDouble())
+                    .put("scale", v.scale.toDouble()).put("alpha", v.alpha.toDouble())
+                    .put("rotation", v.rotation.toDouble())
+                    .put("lane", v.lane).put("locked", v.locked).put("hidden", v.hidden)
+            )
+        }
+        json.put("videos", videos)
         json.put("hidden", JSONArray(p.hidden.map { it.name }))
         return json.toString()
     }
@@ -100,7 +114,7 @@ object ProjectCodec {
             json.optLong("updatedAt"),
             Project(
                 clips = clips, ratio = ratio, texts = texts(json, array, clips),
-                audios = audios(json), images = images(json), hidden = hidden(json),
+                audios = audios(json), images = images(json), videos = videos(json), hidden = hidden(json),
             ),
         )
     }
@@ -177,6 +191,22 @@ object ProjectCodec {
                 rotation = g.optDouble("rotation", 0.0).toFloat(),
                 shape = PhotoShape.entries.firstOrNull { it.name == g.optString("shape") } ?: PhotoShape.RECT,
                 lane = g.optInt("lane"), locked = g.optBoolean("locked"), hidden = g.optBoolean("hidden"),
+            )
+        }
+    }
+
+    /** Berkas sebelum versi 8 belum punya lapisan video. */
+    private fun videos(json: JSONObject): List<VideoItem> {
+        val array = json.optJSONArray("videos") ?: return emptyList()
+        return (0 until array.length()).map { i ->
+            val v = array.getJSONObject(i)
+            VideoItem(
+                id = v.getLong("id"), uri = v.getString("uri"), sourceMs = v.optLong("sourceMs", 0L),
+                startMs = v.getLong("startMs"), endMs = v.getLong("endMs"), offsetMs = v.optLong("offsetMs"),
+                x = v.optDouble("x", 0.5).toFloat(), y = v.optDouble("y", 0.5).toFloat(),
+                scale = v.optDouble("scale", 0.5).toFloat(), alpha = v.optDouble("alpha", 1.0).toFloat(),
+                rotation = v.optDouble("rotation", 0.0).toFloat(),
+                lane = v.optInt("lane"), locked = v.optBoolean("locked"), hidden = v.optBoolean("hidden"),
             )
         }
     }

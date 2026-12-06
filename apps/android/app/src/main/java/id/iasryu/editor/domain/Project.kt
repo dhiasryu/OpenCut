@@ -57,6 +57,7 @@ data class Project(
     val texts: List<TextItem> = emptyList(),
     val audios: List<AudioItem> = emptyList(),
     val images: List<ImageItem> = emptyList(),
+    val videos: List<VideoItem> = emptyList(),
     val hidden: Set<Track> = emptySet(),
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }

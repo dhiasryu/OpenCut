@@ -91,6 +91,10 @@ fun Project.keepItemsReachable(): Project {
             if (it.startMs <= latest) it
             else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
         },
+        videos = videos.map {
+            if (it.startMs <= latest) it
+            else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
+        },
         audios = audios.map {
             if (it.startMs <= latest) it
             else it.copy(startMs = latest, endMs = latest + (it.endMs - it.startMs))
