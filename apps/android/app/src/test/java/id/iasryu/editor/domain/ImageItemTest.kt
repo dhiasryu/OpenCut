@@ -121,7 +121,8 @@ class ImageItemTest {
         assertEquals(listOf(PhotoShape.CIRCLE, PhotoShape.CIRCLE), p.splitImage(1, 2500).images.map { it.shape })
         assertEquals(PhotoShape.ROUNDED, p.updateImage(1) { it.copy(shape = PhotoShape.ROUNDED) }.images.single().shape)
         // foto terkunci tidak berubah bentuk
-        assertEquals(p, p.toggleImageLock(1).updateImage(1) { it.copy(shape = PhotoShape.ROUNDED) })
+        val terkunci = p.toggleImageLock(1)
+        assertEquals(terkunci, terkunci.updateImage(1) { it.copy(shape = PhotoShape.ROUNDED) })
     }
 
     @Test fun jariJariSudutMengikutiSisiTerpendek() {
