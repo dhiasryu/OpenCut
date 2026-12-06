@@ -242,14 +242,7 @@ private fun Tracks(
                 }
                 Spacer(Modifier.width(half))
             }
-            Gutter(
-                editor, LANE, LANE, LANE, LANE, clipHeight,
-                onAddAudio = { onPickAudio(position(), null) },
-                onAddText = { editor.addText(position()) },
-                onAddImage = onAddImage,
-                onAddVideo = onAddVideo,
-                onAddClip = { onAdd(null, null) },
-            )
+            Gutter(editor, unifiedRows, clipHeight)
         }
         Box(Modifier.align(Alignment.Center).width(2.dp).fillMaxHeight().background(Color.White))
     }

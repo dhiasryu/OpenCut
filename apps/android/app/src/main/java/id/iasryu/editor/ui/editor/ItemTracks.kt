@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import id.iasryu.editor.R
+import id.iasryu.editor.domain.OverlayKind
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.Timed
 import id.iasryu.editor.domain.lanesOf
@@ -68,96 +70,31 @@ private class BlockActions(
     val end: (Span, Long) -> Unit,
 )
 
-@Composable
-internal fun TextTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
-    val blocks = editor.project.texts.map {
-        Span(uid(TrackKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT)
+internal val TrackKind.icon: Int
+    get() = when (this) {
+        TrackKind.AUDIO -> R.drawable.ic_music
+        TrackKind.TEXT -> R.drawable.ic_text
+        TrackKind.IMAGE -> R.drawable.ic_photo
+        TrackKind.VIDEO_OVERLAY -> R.drawable.ic_video
     }
-    Lanes(
-        blocks, width,
-        chosenKind = if (editor.selection == Selection.TEXT) TrackKind.TEXT else null,
-        chosenId = editor.selectedText,
-        BlockActions(
-            select = { block -> editor.selectText(block.itemId, position()) },
-            hold = { block -> editor.holdText(block.itemId) },
-            menu = { block -> if (editor.quickMenu) QuickMenu(editor, position) {} },
-            move = { block, ms -> editor.moveText(block.itemId, ms) },
-            lane = { block, lane -> editor.setTextLane(block.itemId, lane) },
-            start = { block, ms -> editor.setTextStart(block.itemId, ms) },
-            end = { block, ms -> editor.setTextEnd(block.itemId, ms) },
-        ),
-    )
-}
 
-@Composable
-internal fun AudioTracks(
-    editor: EditorViewModel,
-    position: () -> Long,
-    width: Dp,
-    onPickAudio: (Long, Long?) -> Unit,
-) {
-    val total = editor.project.totalMs
-    // bagian setelah akhir video tidak ditampilkan karena tidak terdengar
-    val blocks = editor.project.audios.mapIndexed { i, it ->
-        Span(uid(TrackKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO)
+/** Nama jenis untuk pembaca layar. */
+internal val TrackKind.kindLabel: String
+    get() = when (this) {
+        TrackKind.AUDIO -> "audio"
+        TrackKind.TEXT -> "teks"
+        TrackKind.IMAGE -> "foto"
+        TrackKind.VIDEO_OVERLAY -> "video"
     }
-    Lanes(
-        blocks, width,
-        chosenKind = if (editor.selection == Selection.AUDIO) TrackKind.AUDIO else null,
-        chosenId = editor.selectedAudio,
-        BlockActions(
-            select = { block -> editor.selectAudio(block.itemId) },
-            hold = { block -> editor.holdAudio(block.itemId) },
-            menu = { block -> if (editor.quickMenu) QuickMenu(editor, position) { onPickAudio(position(), block.itemId) } },
-            move = { block, ms -> editor.moveAudio(block.itemId, ms) },
-            lane = { block, lane -> editor.setAudioLane(block.itemId, lane) },
-            start = { block, ms -> editor.setAudioStart(block.itemId, ms) },
-            end = { block, ms -> editor.setAudioEnd(block.itemId, ms) },
-        ),
-    )
-}
 
-@Composable
-internal fun ImageTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
-    val blocks = editor.project.images.mapIndexed { i, it ->
-        Span(uid(TrackKind.IMAGE, it.id), it.id, it.startMs, it.endMs, it.lane, "Foto ${i + 1}", it.locked, it.hidden, TrackKind.IMAGE)
+/** Jenis pada ruang baris bersama di domain. */
+internal val TrackKind.overlay: OverlayKind
+    get() = when (this) {
+        TrackKind.AUDIO -> OverlayKind.AUDIO
+        TrackKind.TEXT -> OverlayKind.TEXT
+        TrackKind.IMAGE -> OverlayKind.IMAGE
+        TrackKind.VIDEO_OVERLAY -> OverlayKind.VIDEO
     }
-    Lanes(
-        blocks, width,
-        chosenKind = if (editor.selection == Selection.IMAGE) TrackKind.IMAGE else null,
-        chosenId = editor.selectedImage,
-        BlockActions(
-            select = { block -> editor.selectImage(block.itemId, position()) },
-            hold = { block -> editor.holdImage(block.itemId) },
-            menu = { block -> if (editor.quickMenu) QuickMenu(editor, position) {} },
-            move = { block, ms -> editor.moveImage(block.itemId, ms) },
-            lane = { block, lane -> editor.setImageLane(block.itemId, lane) },
-            start = { block, ms -> editor.setImageStart(block.itemId, ms) },
-            end = { block, ms -> editor.setImageEnd(block.itemId, ms) },
-        ),
-    )
-}
-
-@Composable
-internal fun VideoTracks(editor: EditorViewModel, position: () -> Long, width: Dp) {
-    val blocks = editor.project.videos.mapIndexed { i, it ->
-        Span(uid(TrackKind.VIDEO_OVERLAY, it.id), it.id, it.startMs, it.endIn(editor.project.totalMs), it.lane, "Video ${i + 1}", it.locked, it.hidden, TrackKind.VIDEO_OVERLAY)
-    }
-    Lanes(
-        blocks, width,
-        chosenKind = if (editor.selection == Selection.VIDEO) TrackKind.VIDEO_OVERLAY else null,
-        chosenId = editor.selectedVideo,
-        BlockActions(
-            select = { block -> editor.selectVideo(block.itemId, position()) },
-            hold = { block -> editor.holdVideo(block.itemId) },
-            menu = { block -> if (editor.quickMenu) QuickMenu(editor, position) {} },
-            move = { block, ms -> editor.moveVideo(block.itemId, ms) },
-            lane = { block, lane -> editor.setVideoOverlayLane(block.itemId, lane) },
-            start = { block, ms -> editor.setVideoStart(block.itemId, ms) },
-            end = { block, ms -> editor.setVideoEnd(block.itemId, ms) },
-        ),
-    )
-}
 
 /** Baris-baris item. Item terpilih bisa digeser ke segala arah dan ditarik sisi kiri-kanannya. */
 @Composable
@@ -189,7 +126,7 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             .offset(x = widthOf(block.startMs), y = LANE * lane + with(LocalDensity.current) { lift.toDp() })
             .width(width).height(LANE - 2.dp)
             .clip(shape).background(
-                TrackColor.copy(alpha = if (block.hidden) 0.3f else if (block.locked) 0.6f else 1f)
+                color.copy(alpha = if (block.hidden) 0.35f else if (block.locked) 0.65f else 1f)
             )
             .border(2.dp, if (chosen) SelectedColor else Color.Transparent, shape)
             .combinedClickable(onClick = { actions.select(block) }, onLongClick = { actions.hold(block) })
@@ -208,14 +145,10 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
-        // warna jenis ditampilkan sebagai bar di sisi kiri objek, bukan mewarnai seluruh area
-        Box(
-            Modifier.align(Alignment.CenterStart).width(4.dp).fillMaxHeight()
-                .background(color.copy(alpha = if (block.hidden) 0.3f else 1f)),
-        )
+        // isi objek ditulis di dalam bar berwarna jenisnya
         Text(
             if (block.hidden) "${block.label} (tersembunyi)" else block.label,
-            Modifier.padding(horizontal = if (movable) 18.dp else 6.dp),
+            Modifier.padding(horizontal = if (movable) 18.dp else 8.dp),
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         if (block.locked) LockBadge(Modifier.align(Alignment.CenterEnd))
@@ -383,14 +316,8 @@ internal fun UnifiedTracks(
                 TrackKind.VIDEO_OVERLAY -> editor.moveVideo(block.itemId, ms)
             }
         },
-        lane = { block, lane ->
-            when (block.kind) {
-                TrackKind.AUDIO -> editor.setAudioLane(block.itemId, lane)
-                TrackKind.TEXT -> editor.setTextLane(block.itemId, lane)
-                TrackKind.IMAGE -> editor.setImageLane(block.itemId, lane)
-                TrackKind.VIDEO_OVERLAY -> editor.setVideoOverlayLane(block.itemId, lane)
-            }
-        },
+        // satu ruang baris untuk semua jenis, jadi objek bebas pindah ke baris mana pun
+        lane = { block, lane -> editor.setOverlayLane(block.kind.overlay, block.itemId, lane) },
         start = { block, ms ->
             when (block.kind) {
                 TrackKind.AUDIO -> editor.setAudioStart(block.itemId, ms)

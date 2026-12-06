@@ -1,6 +1,7 @@
 package id.iasryu.editor.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class ArrangeTest {
@@ -40,6 +41,20 @@ class ArrangeTest {
         assertEquals(0, p.toggleTextHidden(1).visibleTexts().size)
         assertEquals(0, p.toggleAudioHidden(1).audibleAudios().size)
         assertEquals(1, p.audibleAudios().size)
+    }
+
+    @Test fun ruangBarisBersamaLintasJenis() {
+        val p = project.addText(0, "a").addAudio("m", 3000, 0)
+        // teks dan audio bertumpuk, jadi tidak boleh menempati baris yang sama
+        assertEquals(2, p.overlayLanes().values.toSet().size)
+        // objek boleh dipindah ke baris berapa pun tanpa peduli jenisnya
+        val after = p.setOverlayLane(OverlayKind.TEXT, 1, 5).overlayLanes()
+        assertEquals(1, after.getValue(overlayKey(OverlayKind.TEXT, 1)))
+        assertEquals(2, after.values.toSet().size)
+        assertNotEquals(p.overlayLanes()[overlayKey(OverlayKind.AUDIO, 1)], after[overlayKey(OverlayKind.AUDIO, 1)])
+        // objek terkunci tidak boleh pindah baris
+        val locked = p.toggleTextLock(1)
+        assertEquals(locked, locked.setOverlayLane(OverlayKind.TEXT, 1, 3))
     }
 
     @Test fun sisipGantiDanSambungan() {

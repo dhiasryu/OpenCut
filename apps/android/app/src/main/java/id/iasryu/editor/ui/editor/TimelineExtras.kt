@@ -18,53 +18,62 @@ import androidx.compose.ui.unit.dp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Track
 import id.iasryu.editor.domain.Transition
+import id.iasryu.editor.domain.lanesOf
 
-/** Kolom ikon yang menetap di kiri: tambah per jenis dan tampil/sembunyi. */
+/**
+ * Kolom ikon yang menetap di kiri.
+ * Satu baris per objek (bukan per jenis), berisi ikon mata dan ikon jenis objek di baris itu.
+ */
 @Composable
-internal fun Gutter(
-    editor: EditorViewModel,
-    audioHeight: Dp,
-    textHeight: Dp,
-    imageHeight: Dp,
-    videoOverlayHeight: Dp,
-    videoHeight: Dp,
-    onAddAudio: () -> Unit,
-    onAddText: () -> Unit,
-    onAddImage: () -> Unit,
-    onAddVideo: () -> Unit,
-    onAddClip: () -> Unit,
-) {
-    Column(Modifier.background(Color(0xE61C1C21)), verticalArrangement = Arrangement.spacedBy(AREA_GAP)) {
-        GutterRow(editor, Track.AUDIO, R.drawable.ic_music, "audio", audioHeight, AudioColor, onAddAudio)
-        GutterRow(editor, Track.TEXT, R.drawable.ic_text, "teks", textHeight, TextColor, onAddText)
-        GutterRow(editor, Track.IMAGE, R.drawable.ic_photo, "foto", imageHeight, ImageColor, onAddImage)
-        GutterRow(editor, Track.VIDEO_OVERLAY, R.drawable.ic_plus, "video overlay", videoOverlayHeight, VideoColor, onAddVideo)
-        GutterRow(editor, Track.VIDEO, R.drawable.ic_plus, "klip", videoHeight, VideoColor, onAddClip)
-    }
-}
-
-@Composable
-private fun GutterRow(
-    editor: EditorViewModel,
-    track: Track,
-    icon: Int,
-    name: String,
-    height: Dp,
-    color: Color,
-    onAdd: () -> Unit,
-) {
-    val hidden = track in editor.project.hidden
-    Row(Modifier.height(height).background(color.copy(alpha = 0.16f)), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(30.dp, 32.dp).clickable(onClick = onAdd), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), "Tambah $name", Modifier.size(18.dp), tint = Color.White)
+internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
+    val project = editor.project
+    val spans = unifiedSpans(project)
+    val lanes = lanesOf(spans)
+    Column(Modifier.background(Color(0xE61C1C21))) {
+        (0 until rows).forEach { lane ->
+            val items = spans.filter { lanes[it.id] == lane }
+            val hidden = items.isNotEmpty() && items.all { it.hidden }
+            Row(Modifier.height(LANE), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(28.dp, LANE).clickable {
+                        // semua objek di baris ini disembunyikan atau ditampilkan bersama
+                        val target = !hidden
+                        items.filter { it.hidden != target }.forEach {
+                            editor.toggleItemHidden(it.kind.overlay, it.itemId)
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
+                        if (hidden) "Tampilkan objek baris ${lane + 1}" else "Sembunyikan objek baris ${lane + 1}",
+                        Modifier.size(18.dp),
+                        tint = if (hidden) Color(0xFF7A7A82) else Color.White,
+                    )
+                }
+                items.forEach { item ->
+                    Icon(
+                        painterResource(item.kind.icon), item.kind.kindLabel,
+                        Modifier.size(16.dp), tint = item.kind.color,
+                    )
+                }
+            }
         }
-        Box(Modifier.size(30.dp, 32.dp).clickable { editor.toggleHidden(track) }, contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                if (hidden) "Tampilkan $name" else "Sembunyikan $name",
-                Modifier.size(18.dp),
-                tint = if (hidden) Color(0xFF7A7A82) else Color.White,
-            )
+        Spacer(Modifier.height(AREA_GAP))
+        val hidden = Track.VIDEO in project.hidden
+        Row(
+            Modifier.height(clipHeight).background(VideoColor.copy(alpha = 0.16f)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(28.dp, clipHeight).clickable { editor.toggleHidden(Track.VIDEO) }, contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
+                    if (hidden) "Tampilkan video utama" else "Sembunyikan video utama",
+                    Modifier.size(18.dp),
+                    tint = if (hidden) Color(0xFF7A7A82) else Color.White,
+                )
+            }
+            Icon(painterResource(R.drawable.ic_video), "video utama", Modifier.size(16.dp), tint = VideoColor)
         }
     }
 }

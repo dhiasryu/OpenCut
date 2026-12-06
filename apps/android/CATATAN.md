@@ -1,6 +1,15 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.5 (versionCode 45). Belum diuji pemilik di perangkat.
+- Perubahan: area edit kini benar-benar satu ruang baris untuk semua objek (audio, teks, foto, video). Tidak ada lagi area "overlay" terpisah per jenis; objek bisa digeser ke baris mana pun. Baris bersama dihitung di domain (`OverlayKind`, `Project.overlayLanes`, `Project.setOverlayLane` di `domain/Arrange.kt`), jadi pratinjau, kolom kiri, dan area edit memakai susunan yang sama.
+- Kolom kiri kini satu baris per objek (mengikuti jumlah objek, bukan empat baris per jenis): setiap baris berisi ikon mata (sembunyikan/tampilkan objek di baris itu) dan ikon jenis objeknya. Ikon video baru `ic_video`.
+- Objek tampil sebagai bar berwarna penuh sesuai jenisnya dengan isi objek di dalamnya (isi teks, nama foto/video/audio); bar warna tipis di sisi kiri dihapus.
+- Tambah objek tetap lewat tombol + mengambang; tombol tambah per jenis di kolom kiri dihapus.
+- Test baru `ruangBarisBersamaLintasJenis` di `ArrangeTest`. Format proyek tidak berubah (`VERSION` 6), test JSON tetap tidak diubah.
+- Sisa: uji perangkat pada area edit baru (geser objek antar baris, tombol mata, warna bar, pemilihan objek).
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.4 (versionCode 44). Belum diuji pemilik di perangkat.
 - Perubahan: penataan bebas lintas jenis: semua item overlay (audio/teks/foto/video) kini berbagi lajur yang sama (UnifiedTracks), tanpa area terpisah per jenis. Warna jenis tetap pada bar kiri objek.
 - Tidak ada perubahan format proyek; test domain/codec tetap.

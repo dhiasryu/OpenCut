@@ -25,17 +25,20 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.History
 import id.iasryu.editor.domain.Track
+import id.iasryu.editor.domain.OverlayKind
+import id.iasryu.editor.domain.setOverlayLane
+import id.iasryu.editor.domain.toggleAudioHidden
+import id.iasryu.editor.domain.toggleImageHidden
+import id.iasryu.editor.domain.toggleOverlayHidden
+import id.iasryu.editor.domain.toggleTextHidden
+import id.iasryu.editor.domain.toggleVideoOverlayHidden
 import id.iasryu.editor.domain.audio
 import id.iasryu.editor.domain.audibleAudios
 import id.iasryu.editor.domain.clipVolume
-import id.iasryu.editor.domain.toggleAudioHidden
 import id.iasryu.editor.domain.toggleClipHidden
-import id.iasryu.editor.domain.toggleTextHidden
 import id.iasryu.editor.domain.insert
 import id.iasryu.editor.domain.replaceClip
-import id.iasryu.editor.domain.setAudioLane
 import id.iasryu.editor.domain.setBoundary
-import id.iasryu.editor.domain.setTextLane
 import id.iasryu.editor.domain.toggleAudioLock
 import id.iasryu.editor.domain.toggleClipLock
 import id.iasryu.editor.domain.toggleHidden
@@ -77,17 +80,13 @@ import id.iasryu.editor.domain.removeVideo
 import id.iasryu.editor.domain.replaceImage
 import id.iasryu.editor.domain.replaceVideo
 import id.iasryu.editor.domain.setImageEnd
-import id.iasryu.editor.domain.setImageLane
 import id.iasryu.editor.domain.setImageStart
 import id.iasryu.editor.domain.setVideoEnd
-import id.iasryu.editor.domain.setVideoOverlayLane
 import id.iasryu.editor.domain.setVideoOffset
 import id.iasryu.editor.domain.setVideoStart
 import id.iasryu.editor.domain.splitImage
 import id.iasryu.editor.domain.splitVideo
-import id.iasryu.editor.domain.toggleImageHidden
 import id.iasryu.editor.domain.toggleImageLock
-import id.iasryu.editor.domain.toggleVideoOverlayHidden
 import id.iasryu.editor.domain.toggleVideoOverlayLock
 import id.iasryu.editor.domain.updateImage
 import id.iasryu.editor.domain.updateVideo
@@ -645,10 +644,15 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleHidden(track: Track) { project = project.toggleHidden(track) }
-    fun setTextLane(id: Long, lane: Int) { project = project.setTextLane(id, lane) }
-    fun setAudioLane(id: Long, lane: Int) { project = project.setAudioLane(id, lane) }
-    fun setImageLane(id: Long, lane: Int) { project = project.setImageLane(id, lane) }
-    fun setVideoOverlayLane(id: Long, lane: Int) { project = project.setVideoOverlayLane(id, lane) }
+
+    /** Satu ruang baris untuk semua jenis objek; dipakai area edit dan kolom kiri. */
+    fun setOverlayLane(kind: OverlayKind, id: Long, lane: Int) {
+        project = project.setOverlayLane(kind, id, lane)
+    }
+
+    fun toggleItemHidden(kind: OverlayKind, id: Long) {
+        project = project.toggleOverlayHidden(kind, id)
+    }
 
     fun setBoundary(boundary: Int, value: Transition) {
         project = project.setBoundary(boundary, value)

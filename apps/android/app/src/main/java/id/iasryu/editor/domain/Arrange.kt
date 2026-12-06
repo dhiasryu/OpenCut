@@ -82,6 +82,64 @@ fun Project.setVideoOverlayLane(id: Long, lane: Int): Project {
     return copy(videos = videos.map { it.copy(lane = lanes.getValue(it.id)) })
 }
 
+/*
+ * Semua objek tampilan (teks, foto, video, audio) berbagi satu ruang baris.
+ * Tidak ada area per jenis, sehingga objek boleh diletakkan di baris mana pun.
+ */
+
+/** Jenis objek pada ruang baris bersama. */
+enum class OverlayKind { TEXT, IMAGE, VIDEO, AUDIO }
+
+private const val OVERLAY_KEY_UNIT = 1_000_000_000_000L
+
+/** Kunci unik antar jenis; id tiap jenis bisa sama. */
+fun overlayKey(kind: OverlayKind, id: Long): Long = (kind.ordinal + 1) * OVERLAY_KEY_UNIT + id
+
+private class OverlayTimed(
+    override val id: Long,
+    override val startMs: Long,
+    override val endMs: Long,
+    override val lane: Int,
+) : Timed
+
+private fun Project.overlayTimed(): List<OverlayTimed> {
+    val total = totalMs
+    return texts.map { OverlayTimed(overlayKey(OverlayKind.TEXT, it.id), it.startMs, it.endMs, it.lane) } +
+        images.map { OverlayTimed(overlayKey(OverlayKind.IMAGE, it.id), it.startMs, it.endMs, it.lane) } +
+        videos.map { OverlayTimed(overlayKey(OverlayKind.VIDEO, it.id), it.startMs, it.endIn(total), it.lane) } +
+        audios.map { OverlayTimed(overlayKey(OverlayKind.AUDIO, it.id), it.startMs, it.endIn(total), it.lane) }
+}
+
+/** Baris tiap objek pada ruang baris bersama. */
+fun Project.overlayLanes(): Map<Long, Int> = lanesOf(overlayTimed())
+
+fun Project.overlayLocked(kind: OverlayKind, id: Long): Boolean = when (kind) {
+    OverlayKind.TEXT -> text(id)?.locked == true
+    OverlayKind.IMAGE -> image(id)?.locked == true
+    OverlayKind.VIDEO -> video(id)?.locked == true
+    OverlayKind.AUDIO -> audio(id)?.locked == true
+}
+
+/** Memindahkan satu objek ke baris mana pun pada ruang baris bersama. */
+fun Project.setOverlayLane(kind: OverlayKind, id: Long, lane: Int): Project {
+    if (overlayLocked(kind, id)) return this
+    val lanes = placeInLane(overlayTimed(), overlayKey(kind, id), lane)
+    fun row(kind: OverlayKind, id: Long, now: Int) = lanes[overlayKey(kind, id)] ?: now
+    return copy(
+        texts = texts.map { it.copy(lane = row(OverlayKind.TEXT, it.id, it.lane)) },
+        images = images.map { it.copy(lane = row(OverlayKind.IMAGE, it.id, it.lane)) },
+        videos = videos.map { it.copy(lane = row(OverlayKind.VIDEO, it.id, it.lane)) },
+        audios = audios.map { it.copy(lane = row(OverlayKind.AUDIO, it.id, it.lane)) },
+    )
+}
+
+fun Project.toggleOverlayHidden(kind: OverlayKind, id: Long): Project = when (kind) {
+    OverlayKind.TEXT -> toggleTextHidden(id)
+    OverlayKind.IMAGE -> toggleImageHidden(id)
+    OverlayKind.VIDEO -> toggleVideoOverlayHidden(id)
+    OverlayKind.AUDIO -> toggleAudioHidden(id)
+}
+
 /** Urutan menggambar teks: baris paling atas di timeline tampil paling depan. */
 fun Project.textsInDrawOrder(): List<TextItem> {
     val lanes = lanesOf(texts)
