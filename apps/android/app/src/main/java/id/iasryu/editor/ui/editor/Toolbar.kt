@@ -2,6 +2,8 @@ package id.iasryu.editor.ui.editor
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -41,7 +43,8 @@ internal enum class Tool(val label: String, val icon: Int) {
 internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
     // tiap jenis menu punya posisi gulir sendiri
     key(editor.selection) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (editor.selection != Selection.NONE) {
                 Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
             }

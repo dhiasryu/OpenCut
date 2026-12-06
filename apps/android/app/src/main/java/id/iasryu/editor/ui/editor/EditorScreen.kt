@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,6 +29,24 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.PlayClock
 
 internal val PanelColor = Color(0xFF1C1C21)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun AddOption(label: String, icon: Int, onClick: () -> Unit) {
+    Column(
+        Modifier.width(88.dp).clickable(onClick = onClick).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(56.dp).background(Color(0xFF2A2A32), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.White)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 12.sp, color = Color.White)
+    }
+}
 
 @Composable
 fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAudio: (Long, Long?) -> Unit) {
@@ -138,12 +160,28 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 ) {
                     Icon(painterResource(R.drawable.ic_plus), "Tambah")
                 }
-                DropdownMenu(addMenu, { addMenu = false }) {
-                    DropdownMenuItem({ Text("Tambah klip") }, { addMenu = false; onAdd(null, null) })
-                    DropdownMenuItem({ Text("Teks") }, { addMenu = false; editor.addText(position0()) })
-                    DropdownMenuItem({ Text("Foto") }, { addMenu = false; editor.requestImage() })
-                    DropdownMenuItem({ Text("Video") }, { addMenu = false; editor.requestVideo() })
-                    DropdownMenuItem({ Text("Audio") }, { addMenu = false; onPickAudio(position0(), null) })
+            }
+            if (addMenu) {
+                val sheetState = rememberModalBottomSheetState()
+                ModalBottomSheet(
+                    onDismissRequest = { addMenu = false },
+                    sheetState = sheetState,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Tambah", fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AddOption("Klip", R.drawable.ic_plus) { addMenu = false; onAdd(null, null) }
+                            AddOption("Teks", R.drawable.ic_text) { addMenu = false; editor.addText(position0()) }
+                            AddOption("Foto", R.drawable.ic_photo) { addMenu = false; editor.requestImage() }
+                            AddOption("Video", R.drawable.ic_plus) { addMenu = false; editor.requestVideo() }
+                            AddOption("Audio", R.drawable.ic_music) { addMenu = false; onPickAudio(position0(), null) }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }

@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.1 (versionCode 41). Belum diuji pemilik di perangkat.
+- Perubahan: menu tombol + diubah dari DropdownMenu menjadi bottom sheet (ModalBottomSheet) dengan opsi tambah berupa kotak ikon+label (Klip, Teks, Foto, Video, Audio) menyerupai panel media referensi. Menu item/object di bilah bawah diubah dari baris gulir horizontal menjadi FlowRow (beberapa baris) agar lebih dekat dengan tata letak referensi.
+- Belum: tampilan proyek baru dengan pengaturan resolusi/frame rate/dll, panel Move & Transform gaya referensi, penataan bebas lintas jenis.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.0 (versionCode 40). Belum diuji pemilik di perangkat.
 - Perubahan: area edit tidak lagi diwarnai per jenis; warna jenis dipindah menjadi bar di sisi kiri setiap objek; menu umum (pengaturan umum) dihilangkan dari bilah bawah dan diganti tombol + mengambang (FAB) yang membuka pilihan tambah (klip, teks, foto, video, audio). Tata letak dibuat lebih kreatif namun tetap memakai tema warna saat ini.
 - Tidak ada perubahan format proyek; test domain/codec tetap.
