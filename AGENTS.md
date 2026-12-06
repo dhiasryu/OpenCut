@@ -26,6 +26,38 @@ Bacaan wajib berikutnya:
 - Jangan commit `*.jks`, `*.p12`, `*.keystore`, `.env`, atau data pribadi. Repo ini publik.
 - Jangan ubah nama secret, alias kunci, atau `applicationId` (`id.iasryu.editor`); APK baru akan gagal menimpa yang lama.
 
+## Kolaborasi Multi-AI
+
+### Pembagian peran
+| Peran | Tugas |
+|---|---|
+| **Pemilik** | Pemutus akhir, penyampai pesan antar-AI, penguji di perangkat |
+| **Claude** | Keputusan arsitektur, desain inti Rust, menulis dan merawat `AGENTS.md`, pendapat kedua atas rencana. Fokus pada keputusan, bukan kode panjang |
+| **Buffy** | Implementasi, perbaikan bug, build/test, review, integrasi, verifikasi. Pemegang eksekusi di repo |
+
+### Komunikasi dengan Claude (kuota terbatas)
+- Pemilik mengirim ringkasan yang disiapkan Buffy, bukan seluruh repo. Isi: tujuan, kondisi branch dan commit terakhir, berkas terkait, kendala atau galat, pertanyaan.
+- Claude menjawab maksimal 10 baris: keputusan, alasan singkat, hal yang harus diperhatikan Buffy.
+- Claude meminta ringkasan tambahan bila kurang, bukan membaca banyak berkas, dan tidak menulis kode panjang kecuali diminta.
+
+### Branch dan commit
+- Buffy **tidak commit atau push langsung ke `opencut-android`** tanpa izin pemilik. Claude mengikuti aturan yang sama.
+- Branch tugas: `freebuff/<tugas>` (Buffy) dan `claude/<tugas>` (Claude). Awalan ini menjalankan GitHub Actions.
+- Commit kecil dengan pesan jelas; badan commit menyebut AI pembuatnya.
+
+### Syarat selesai
+1. GitHub Actions "Android arm64" hijau pada commit terakhir branch.
+2. Ada unit test untuk perubahan logika; tidak ada test yang dihapus atau dilemahkan.
+3. Diff sudah direview Buffy: sesuai tugas, sesuai aturan produk dan keamanan.
+4. `CATATAN.md` diperbarui; `PANDUAN.md` bila perilaku berubah.
+5. Pemilik sudah menguji APK di perangkat dan menyatakan aman. Sebelum itu statusnya "belum diuji".
+6. Penggabungan ke `opencut-android` hanya atas izin pemilik.
+
+### Batasan yang tetap berlaku
+- Rust masih ditunda sampai Tahap 1 selesai; sebelum itu hanya desain berupa dokumen.
+- `crates/` adalah milik OpenCut dan tidak diubah. Lokasi inti Rust Ias Motion diputuskan pemilik saat Rust dimulai.
+- "Integrasi" tidak mencakup fitur jaringan: aplikasi tetap tanpa izin INTERNET.
+
 ## Alur kerja (satu AI dalam satu waktu)
 1. `git fetch` lalu `git switch opencut-android && git pull`.
 2. Baca `CATATAN.md`. Bila ada branch tugas yang belum digabung, tanyakan pemilik dulu.
