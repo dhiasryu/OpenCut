@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.canSplitAudio
+import id.iasryu.editor.domain.canSplitImage
 import id.iasryu.editor.domain.canSplitText
 
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
@@ -46,7 +47,7 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
                 Selection.CLIP -> ClipItems(editor, position)
                 Selection.TEXT -> TextItems(editor, position)
                 Selection.AUDIO -> AudioItems(editor, position, onPickAudio)
-                Selection.IMAGE -> ImageItems(editor)
+                Selection.IMAGE -> ImageItems(editor, position)
             }
         }
     }
@@ -115,8 +116,12 @@ private fun AudioItems(editor: EditorViewModel, position: () -> Long, onPickAudi
 }
 
 @Composable
-private fun ImageItems(editor: EditorViewModel) {
+private fun ImageItems(editor: EditorViewModel, position: () -> Long) {
     ToolItems(editor, Tool.IMAGE_PLACE, Tool.IMAGE_SIZE)
+    val canSplit by remember {
+        derivedStateOf { editor.selectedImage?.let { editor.project.canSplitImage(it, position()) } == true }
+    }
+    Item("Split", R.drawable.ic_split, canSplit) { editor.splitImage(position()) }
     Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
     VisibilityItem(editor)
     Item("Duplikat", R.drawable.ic_plus) { editor.duplicateImage() }

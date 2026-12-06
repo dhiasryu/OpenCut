@@ -76,6 +76,20 @@ fun Project.setImageEnd(id: Long, endMs: Long) = updateImage(id) {
     it.copy(endMs = endMs.coerceIn(lowest, maxOf(totalMs, lowest)))
 }
 
+/** Memotong foto menjadi dua bagian di posisi tertentu; pengaturan tampilannya ikut ke kedua bagian. */
+fun Project.canSplitImage(id: Long, positionMs: Long): Boolean {
+    val item = image(id) ?: return false
+    if (item.locked) return false
+    return positionMs - item.startMs >= MIN_CLIP_MS && item.endMs - positionMs >= MIN_CLIP_MS
+}
+
+fun Project.splitImage(id: Long, positionMs: Long): Project {
+    if (!canSplitImage(id, positionMs)) return this
+    val item = image(id)!!
+    val second = item.copy(id = nextImageId(), startMs = positionMs)
+    return updateImage(id) { it.copy(endMs = positionMs) }.let { it.copy(images = it.images + second) }
+}
+
 /** Salinan digeser sedikit agar terlihat. Id salinan = id terbesar. */
 fun Project.duplicateImage(id: Long): Project {
     val item = image(id) ?: return this

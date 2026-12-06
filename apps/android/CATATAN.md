@@ -3,13 +3,12 @@
 Entri terbaru di atas. Setiap tugas menambah satu entri singkat:
 tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, sisa pekerjaan.
 
-## 2026-12-06, Freebuff, `freebuff/bersihkan-sisa-opencut`
-- Versi tetap 0.17.0 (versionCode 23): tidak ada perubahan kode aplikasi, hanya pembersihan repo.
-- Dihapus: sisa OpenCut yang tidak berhubungan dengan Ias Motion (`apps/web`, `apps/desktop`, `apps/api`, `crates`, `brand`, `changelog`, `.moon`, `moon.yml`, `.prototools`, `bunfig.toml`, `Cargo.*`, `.vscode`, `.tokeignore`, `.env.example`, workflow `bun-ci.yml` dan `media-deps.yml`, dokumen komunitas di `.github`).
-- Ditulis ulang: `README.md` dan `.gitignore` khusus Android. Disesuaikan: `AGENTS.md` (ruang lingkup + bagian Kolaborasi Multi-AI).
-- Berkas ter-track 222 -> 95. Di `apps/android/` hanya berkas ini yang berubah.
-- Actions `Android arm64`: dipicu oleh push branch ini; hasilnya dilaporkan di chat, bukan di berkas ini.
-- APK tidak berubah dan tidak perlu dipasang ulang; pemilik sudah menyetujui penghapusan permanen sisa OpenCut. Entri ini digabung ke `opencut-android` bersama `freebuff/lapisan-foto` dan `freebuff/split-foto`.
+## 2026-12-06, Freebuff, `freebuff/split-foto`
+- Versi 0.21.0 (versionCode 27). Belum diuji pemilik di perangkat.
+- Ditambahkan **Split** untuk foto: memotong satu area foto menjadi dua di posisi garis putar, dengan posisi, ukuran, transparansi, dan putaran yang sama di kedua bagian. Tombol ada di menu bawah saat foto dipilih dan di menu tahan; hanya aktif bila garis putar berada di dalam foto dan kedua bagian minimal 0,5 detik. Objek terkunci tidak bisa dipotong. Dua test baru di `ImageItemTest`.
+- Belum diubah: pratinjau dan ekspor tetap memakai `startMs`/`endMs` yang sama, jadi kedua potongan tampil seperti sebelumnya. Format proyek tidak berubah (`VERSION` 6).
+- Sisa: masker/bentuk potong foto.
+
 ## 2026-12-06, Freebuff, `freebuff/lapisan-foto`
 - Versi 0.20.0 (versionCode 26). Belum diuji pemilik di perangkat.
 - Perbaikan: proyek lama menampilkan "Berkas sumber proyek ini tidak ditemukan atau izinnya dicabut" lalu tidak bisa dibuka. Pemeriksaan keterbacaan kini mencoba `openInputStream` sebelum `openAssetFileDescriptor`, karena sebagian penyedia (pemilih foto/galeri) hanya melayani salah satunya.
@@ -30,6 +29,14 @@ tanggal, AI, branch, versi, yang diubah, status Actions, status uji perangkat, s
 - Format proyek naik ke `VERSION` 5 dengan kunci `images`; berkas lama tetap terbaca (test JSON tetap lulus). Foto yang berkasnya hilang ikut ditangani saat proyek dibuka.
 - Belum ada: split foto, rotasi, masker/bentuk potong.
 - Actions `Android arm64`: dipicu push branch ini; hasilnya dilaporkan di chat.
+
+## 2026-12-06, Freebuff, `freebuff/bersihkan-sisa-opencut`
+- Versi tetap 0.17.0 (versionCode 23): tidak ada perubahan kode aplikasi, hanya pembersihan repo.
+- Dihapus: sisa OpenCut yang tidak berhubungan dengan Ias Motion (`apps/web`, `apps/desktop`, `apps/api`, `crates`, `brand`, `changelog`, `.moon`, `moon.yml`, `.prototools`, `bunfig.toml`, `Cargo.*`, `.vscode`, `.tokeignore`, `.env.example`, workflow `bun-ci.yml` dan `media-deps.yml`, dokumen komunitas di `.github`).
+- Ditulis ulang: `README.md` dan `.gitignore` khusus Android. Disesuaikan: `AGENTS.md` (ruang lingkup + bagian Kolaborasi Multi-AI).
+- Berkas ter-track 222 -> 95. Di `apps/android/` hanya berkas ini yang berubah.
+- Actions `Android arm64`: dipicu oleh push branch ini; hasilnya dilaporkan di chat, bukan di berkas ini.
+- APK tidak berubah dan tidak perlu dipasang ulang; pemilik sudah menyetujui penghapusan permanen sisa OpenCut. Entri ini sudah digabung ke `opencut-android` bersama `freebuff/lapisan-foto` dan `freebuff/split-foto`.
 
 ## 2026-12-05, Claude, `opencut-android`
 - Versi 0.17.0 (versionCode 23). Diuji pemilik: semua berjalan baik.
