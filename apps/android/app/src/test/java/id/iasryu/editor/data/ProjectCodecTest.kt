@@ -43,7 +43,7 @@ class ProjectCodecTest {
         val frozen = """{"version":5,"id":"x","name":"P","updatedAt":5,"ratio":"SQUARE",
             "clips":[{"uri":"a","sourceMs":4000,"startMs":0,"endMs":4000}],
             "images":[{"id":1,"uri":"content://f","startMs":0,"endMs":1000}]}"""
-        assertEquals(0f, ProjectCodec.decode(frozen).images.single().rotation)
+        assertEquals(0f, ProjectCodec.decode(frozen).project.images.single().rotation)
     }
 
     // JSON tetap: bila gagal, berkas proyek pengguna tidak lagi terbaca. Jangan ubah isinya.
