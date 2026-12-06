@@ -1,6 +1,11 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.24.7 (versionCode 37). Belum diuji pemilik di perangkat.
+- Perbaikan: outline kuning ditambahkan pada overlay video yang terpilih (sebelumnya hanya foto/teks). Perbaikan rasa putar: hapus efek magnet ke ±180° dengan membungkus sudut delta putaran, sehingga putaran bebas dan tidak loncat di setengah lingkaran.
+- Sisa: uji perangkat outline video, rasa putar bebas, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.24.6 (versionCode 36). Belum diuji pemilik di perangkat.
 - Perbaikan: ikon rotasi sekarang mengikuti rotasi objek (foto/video/teks) dan tidak terpotong oleh bentuk masker; ikon rotasi juga ditambahkan pada teks (rotasi teks didukung di pratinjau, slider, ekspor, dan format proyek VERSION 9). Perbaikan asal putar foto agar berpusat di objek. Perbaikan rasa geser foto agar mengikuti jari.
 - Sisa: uji perangkat rotasi lewat ikon, rasa geser, kilat hitam, kesesuaian pratinjau/ekspor, kinerja ekspor.

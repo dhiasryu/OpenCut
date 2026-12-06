@@ -58,6 +58,19 @@ internal fun Modifier.layerGestures(
 ) = pointerInput(editor) {
     val minTouch = 48.dp.toPx()
 
+    fun wrap180(v: Float): Float {
+        var r = v
+        while (r > 180f) r -= 360f
+        while (r < -180f) r += 360f
+        return r
+    }
+    fun deltaAngle(cur: Float, base: Float): Float {
+        var d = cur - base
+        while (d > 180f) d -= 360f
+        while (d < -180f) d += 360f
+        return d
+    }
+
     fun hitText(point: Offset): TextItem? = editor.project.visibleTexts().lastOrNull { item ->
         val measured = textSizes[item.id] ?: return@lastOrNull false
         if (!item.visibleAt(position())) return@lastOrNull false
@@ -204,9 +217,9 @@ internal fun Modifier.layerGestures(
                             val pos = pressed?.position ?: down.position
                             val v = pos - Offset(cx, cy)
                             val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
-                            val newRot = baseRotation + (cur - baseAngle)
-                            val clamped = newRot.coerceIn(TEXT_ROTATION_MIN, TEXT_ROTATION_MAX)
-                            editor.updateText { it.copy(rotation = clamped) }
+                            val newRot = baseRotation + deltaAngle(cur, baseAngle)
+                            val wrapped = wrap180(newRot)
+                            editor.updateText { it.copy(rotation = wrapped) }
                         }
                     } else if (handleVideo) {
                         val item = editor.project.video(editor.selectedVideo)
@@ -217,9 +230,9 @@ internal fun Modifier.layerGestures(
                             val pos = pressed?.position ?: down.position
                             val v = pos - Offset(cx, cy)
                             val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
-                            val newRot = baseRotation + (cur - baseAngle)
-                            val clamped = newRot.coerceIn(VIDEO_ROTATION_MIN, VIDEO_ROTATION_MAX)
-                            editor.updateVideo { it.copy(rotation = clamped) }
+                            val newRot = baseRotation + deltaAngle(cur, baseAngle)
+                            val wrapped = wrap180(newRot)
+                            editor.updateVideo { it.copy(rotation = wrapped) }
                         }
                     } else {
                         val item = editor.project.image(editor.selectedImage)
@@ -230,9 +243,9 @@ internal fun Modifier.layerGestures(
                             val pos = pressed?.position ?: down.position
                             val v = pos - Offset(cx, cy)
                             val cur = (atan2(v.x.toDouble(), (-v.y).toDouble()) * 180.0 / Math.PI).toFloat()
-                            val newRot = baseRotation + (cur - baseAngle)
-                            val clamped = newRot.coerceIn(IMAGE_ROTATION_MIN, IMAGE_ROTATION_MAX)
-                            editor.updateImage { it.copy(rotation = clamped) }
+                            val newRot = baseRotation + deltaAngle(cur, baseAngle)
+                            val wrapped = wrap180(newRot)
+                            editor.updateImage { it.copy(rotation = wrapped) }
                         }
                     }
                 }

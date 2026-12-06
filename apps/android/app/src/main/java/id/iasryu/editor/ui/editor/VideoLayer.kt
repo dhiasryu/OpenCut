@@ -125,22 +125,31 @@ internal fun VideoLayer(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }) {
-                    AndroidView(
-                        factory = {
-                            (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView).apply {
-                                this.player = player
-                                useController = false
-                                isClickable = false
-                                isFocusable = false
-                                isFocusableInTouchMode = false
-                                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                setOnTouchListener { _, _ -> false }
-                            }
-                        },
-                        update = { it.player = player },
-                        onRelease = { it.player = null },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .border(
+                                1.dp,
+                                if (selectedNow) SelectedColor else androidx.compose.ui.graphics.Color.Transparent,
+                            ),
+                    ) {
+                        AndroidView(
+                            factory = {
+                                (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView).apply {
+                                    this.player = player
+                                    useController = false
+                                    isClickable = false
+                                    isFocusable = false
+                                    isFocusableInTouchMode = false
+                                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                    setOnTouchListener { _, _ -> false }
+                                }
+                            },
+                            update = { it.player = player },
+                            onRelease = { it.player = null },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     if (selectedNow) {
                         Box(
                             Modifier
