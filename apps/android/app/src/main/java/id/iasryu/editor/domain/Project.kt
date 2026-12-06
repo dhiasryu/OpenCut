@@ -47,6 +47,7 @@ enum class AspectRatio(val label: String, val width: Int, val height: Int) {
     FEED("4:5", 4, 5),
     SQUARE("1:1", 1, 1),
     LANDSCAPE("16:9", 16, 9),
+    CLASSIC("4:3", 4, 3),
 }
 
 /** Semua pilihan edit. Setiap perubahan menghasilkan salinan baru. */

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.data.SavedProject
+import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.media.loadPicture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,12 +33,14 @@ import kotlinx.coroutines.withContext
 fun HomeScreen(
     projects: List<SavedProject>,
     message: String,
-    onNew: () -> Unit,
+    onNew: (AspectRatio) -> Unit,
     onOpen: (SavedProject) -> Unit,
     onDuplicate: (SavedProject) -> Unit,
     onDelete: (SavedProject) -> Unit,
 ) {
     var deleting by remember { mutableStateOf<SavedProject?>(null) }
+    var showNew by remember { mutableStateOf(false) }
+    var selectedRatio by remember { mutableStateOf(AspectRatio.PORTRAIT) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Ias Motion", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Column(
@@ -46,7 +49,7 @@ fun HomeScreen(
                 .height(140.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(Brush.horizontalGradient(listOf(Color(0xFF55BDF7), Color(0xFF2457CC))))
-                .clickable(onClick = onNew),
+                .clickable { showNew = true },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -69,6 +72,26 @@ fun HomeScreen(
             text = { Text("\"${item.name}\" akan dihapus. Video dan foto asli tidak ikut terhapus.") },
             confirmButton = { TextButton({ onDelete(item); deleting = null }) { Text("Hapus") } },
             dismissButton = { TextButton({ deleting = null }) { Text("Batal") } },
+        )
+    }
+    if (showNew) {
+        AlertDialog(
+            onDismissRequest = { showNew = false },
+            title = { Text("Proyek baru") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pilih rasio", fontSize = 12.sp, color = Color.Gray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AspectRatio.entries.forEach { r ->
+                            FilterChip(selectedRatio == r, { selectedRatio = r }, label = { Text(r.label) })
+                        }
+                    }
+                    val r = selectedRatio
+                    Text("Resolusi: ${r.width * 270} x ${r.height * 270}", fontSize = 12.sp, color = Color.Gray)
+                }
+            },
+            confirmButton = { TextButton({ showNew = false; onNew(selectedRatio) }) { Text("Lanjut") } },
+            dismissButton = { TextButton({ showNew = false }) { Text("Batal") } },
         )
     }
 }

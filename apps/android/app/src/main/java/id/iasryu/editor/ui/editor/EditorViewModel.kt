@@ -341,6 +341,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var picksNewProject = true
         private set
 
+    /** Rasio yang diminta untuk proyek baru (dari dialog proyek baru). */
+    var pendingNewRatio: AspectRatio? = null
+
     // tujuan klip dari galeri: disisipkan di insertAt, atau menggantikan replaceAt
     private var insertAt: Int? = null
     private var replaceAt: Int? = null
@@ -454,7 +457,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
                 lastSaved = Project()
             }
-            val base = if (newProject) Project() else project
+            val ratio = if (newProject) (pendingNewRatio ?: AspectRatio.PORTRAIT) else project.ratio
+            pendingNewRatio = null
+            val base = if (newProject) Project(ratio = ratio) else project
             val before = if (newProject) null
             else project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
             val replace = replaceAt

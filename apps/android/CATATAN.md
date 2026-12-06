@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.3 (versionCode 43). Belum diuji pemilik di perangkat.
+- Perubahan: tampilan proyek baru diperbarui: dialog pemilihan rasio (16:9, 9:16, 4:5, 1:1, 4:3) sebelum membuka galeri; rasio dipakai untuk proyek baru. Ditambahkan preset 4:3 pada AspectRatio.
+- Belum: panel dial putar terpisah, pengaturan resolusi/frame rate/background/precompose/re-timing (belum didukung), penataan bebas lintas jenis.
+- Tidak ada perubahan format proyek; test domain/codec tetap.
+
+## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.2 (versionCode 42). Belum diuji pemilik di perangkat.
 - Perubahan: panel Posisi (teks/foto/video) diperkaya menyerupai Move & Transform referensi: input angka X/Y, area geser "Geser di sini untuk memindah lapisan", serta slider ukuran dan putaran (selain slider X/Y yang sudah ada). Menu item tetap sama; pengaturan lama masih tersedia.
 - Belum: tampilan proyek baru dengan pengaturan resolusi/frame rate/dll, panel dial putar terpisah, penataan bebas lintas jenis.
