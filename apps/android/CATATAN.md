@@ -1,5 +1,13 @@
 # Catatan serah terima
 
+## 2026-12-07, Freebuff, `freebuff/preview-export-parity`
+- Versi 0.26.2 (versionCode 52). Belum diuji pemilik di perangkat.
+- Perbaikan kesesuaian pratinjau/ekspor: foto dan video overlay tidak lagi dibatasi ke lebar bingkai di pratinjau (skala bisa melebihi kanvas), sehingga pratinjau dan ekspor menampilkan area yang sama; ekspor tetap memotong ke area kanvas.
+- Batas skala foto/video dinaikkan dari 2x menjadi 10x (ganda pinch dan slider).
+- Teks: tinggi baris pratinjau disesuaikan ke nilai bawaan agar sesuai ekspor.
+- Ekspor transparan dibatalkan: hasil tetap MP4 buram (hitam untuk latar transparan), tanpa perubahan encoder.
+- Format proyek tidak berubah (VERSION 12); test JSON tetap.
+
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
 - Versi 0.26.1 (versionCode 51). Belum diuji pemilik di perangkat.
 - Dialog proyek baru diperkaya: rasio, resolusi kustom dengan tombol kunci rasio, frame rate, latar transparan/warna (palet banyak + slider kecerahan), serta tampilan Precompose/Re-timing dan total edit time. Resolusi dan frame rate disimpan ke proyek dan dipakai sebagai awal di ekspor.

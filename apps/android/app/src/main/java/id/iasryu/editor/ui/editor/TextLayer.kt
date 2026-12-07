@@ -67,7 +67,6 @@ internal fun TextLayer(
                             Modifier.border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
                             color = Color(item.color),
                             fontSize = size,
-                            lineHeight = size * 1.17f,
                             textAlign = TextAlign.Start,
                             softWrap = false,
                         )

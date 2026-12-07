@@ -67,7 +67,7 @@ internal fun ImageLayer(
                 Modifier
                     .layout { measurable, constraints ->
                         val wide = constraints.maxWidth.coerceAtLeast(1)
-                        val w = (wide * item.scale).roundToInt().coerceIn(1, wide)
+                        val w = (wide * item.scale).roundToInt().coerceAtLeast(1)
                         val h = (w / ratio).roundToInt().coerceAtLeast(1)
                         val child = measurable.measure(Constraints.fixed(w, h))
                         sizes[item.id] = IntSize(w, h)

@@ -10,7 +10,7 @@ const val IMAGE_LAYER_DEFAULT_MS = 3000L
 
 /** Lebar gambar dibanding lebar bingkai video. */
 const val IMAGE_SCALE_MIN = 0.1f
-const val IMAGE_SCALE_MAX = 2f
+const val IMAGE_SCALE_MAX = 10f
 
 /** Putaran foto searah jarum jam, dalam derajat. */
 const val IMAGE_ROTATION_MIN = -180f

@@ -109,7 +109,7 @@ internal fun VideoLayer(
                     .layout { measurable, constraints ->
                         val wide = constraints.maxWidth.coerceAtLeast(1)
                         val tall = constraints.maxHeight.coerceAtLeast(1)
-                        val w = (wide * item.scale).roundToInt().coerceIn(1, (wide * VIDEO_SCALE_MAX).roundToInt())
+                        val w = (wide * item.scale).roundToInt().coerceAtLeast(1)
                         val h = (w / aspect).roundToInt().coerceAtLeast(1)
                         val child = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
                         sizes[item.id] = IntSize(w, h)

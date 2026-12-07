@@ -8,7 +8,7 @@ package id.iasryu.editor.domain
 
 const val VIDEO_LAYER_DEFAULT_MS = 3000L
 const val VIDEO_SCALE_MIN = 0.1f
-const val VIDEO_SCALE_MAX = 2f
+const val VIDEO_SCALE_MAX = 10f
 const val VIDEO_ROTATION_MIN = -180f
 const val VIDEO_ROTATION_MAX = 180f
 
