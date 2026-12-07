@@ -29,8 +29,8 @@ import id.iasryu.editor.R
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.PlayClock
 
-internal val PanelColor = Color(0xFF151A2E)
-internal val SurfaceSoft = Color(0xFF1E253D)
+internal val PanelColor = Color(0xFF1C1C21)
+internal val SurfaceSoft = Color(0xFF2A2A32)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -41,7 +41,7 @@ private fun AddOption(label: String, icon: Int, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.size(64.dp).background(SurfaceSoft, RoundedCornerShape(18.dp))
-                .border(1.dp, Color(0xFF2A3150), RoundedCornerShape(18.dp)),
+                .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(icon), null, Modifier.size(30.dp), tint = Color.White)
@@ -241,7 +241,7 @@ private fun TopBar(editor: EditorViewModel) {
                     Icon(
                         painterResource(R.drawable.ic_guide),
                         "Garis panduan simetri",
-                        tint = if (editor.showAlignGuides) SelectedColor else Color(0xFF9AA4BF),
+                        tint = if (editor.showAlignGuides) SelectedColor else Color(0xFF66666E),
                     )
                 }
                 TextButton(onClick = { menu = true }) {

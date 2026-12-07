@@ -186,7 +186,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                             Modifier.size(36.dp).clip(CircleShape).background(Color(value))
                                 .border(
                                     if (value == background.color) 3.dp else 1.dp,
-                                    if (value == background.color) MaterialTheme.colorScheme.primary else Color(0xFF2A3150),
+                                    if (value == background.color) MaterialTheme.colorScheme.primary else Color.Gray,
                                     CircleShape,
                                 )
                                 .clickable { editor.updateBackground { it.copy(color = value) } },

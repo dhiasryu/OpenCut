@@ -151,7 +151,7 @@ private fun Item(label: String, icon: Int, enabled: Boolean = true, active: Bool
         Modifier.width(74.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else SurfaceSoft)
-            .border(1.dp, if (active) MaterialTheme.colorScheme.primary else Color(0xFF2A3150), RoundedCornerShape(14.dp))
+            .border(1.dp, if (active) MaterialTheme.colorScheme.primary else Color(0xFF3A3A42), RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

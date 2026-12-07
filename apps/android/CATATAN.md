@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.6 (versionCode 56). Belum diuji pemilik di perangkat.
+- Warna dikembalikan ke palet sebelum 0.26.4 (biru primer #2F7CF6, latar gelap #17171B, permukaan abu #2A2A32/#3A3A42, aksen gradien biru #55BDF7/#2457CC) tanpa mengubah penataan tombol/panel menu terbaru.
+- Tidak ada perubahan logika/format proyek.
+- Actions: menunggu hasil.
+
+## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.5 (versionCode 55). Belum diuji pemilik di perangkat.
 - Penataan tombol dan panel menu diperbarui mengikuti referensi Alight Motion: tombol kontrol berlatar rounded, item toolbar berbentuk chip dengan border dan latar aktif, menu tambah (bottom sheet) ber sudut membulat, menu cepat dengan ikon dalam kotak, panel tool dengan tombol Selesai dan swatch lebih besar, baris proyek di beranda dengan border. Warna tetap tema navy-teal sebelumnya.
 - Tidak ada perubahan logika/format proyek.
