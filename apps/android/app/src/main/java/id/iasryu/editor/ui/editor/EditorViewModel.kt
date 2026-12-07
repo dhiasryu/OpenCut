@@ -51,6 +51,8 @@ import id.iasryu.editor.domain.setAudioStart
 import id.iasryu.editor.domain.setImageEnd
 import id.iasryu.editor.domain.setImageStart
 import id.iasryu.editor.domain.setOverlayLane
+import id.iasryu.editor.domain.setTextEnd
+import id.iasryu.editor.domain.setTextStart
 import id.iasryu.editor.domain.setVideoEnd
 import id.iasryu.editor.domain.setVideoOffset
 import id.iasryu.editor.domain.setVideoStart
