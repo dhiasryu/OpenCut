@@ -60,6 +60,8 @@ data class Project(
     val images: List<ImageItem> = emptyList(),
     val videos: List<VideoItem> = emptyList(),
     val hidden: Set<Track> = emptySet(),
+    /** Latar kanvas; selalu memenuhi bingkai, di bawah semua objek, dan tidak bisa dipindah. */
+    val background: Background = Background(),
 ) {
     val totalMs get() = clips.sumOf { it.lengthMs }
     val selectedIndex get() = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))

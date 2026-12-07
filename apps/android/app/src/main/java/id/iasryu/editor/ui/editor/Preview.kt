@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -60,11 +61,17 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                 .layerGestures(editor, position, textSizes, imageSizes, videoSizes, dragging),
             contentAlignment = Alignment.Center,
         ) {
+            // latar kanvas: warna beserta transparansinya, lalu gambarnya
+            BackgroundLayer(project.background)
             AndroidView(
                 // TextureView agar efek bisa menggeser dan memperbesar gambar
                 factory = {
                     (LayoutInflater.from(it).inflate(R.layout.preview_player, null) as PlayerView)
-                        .apply { this.player = player }
+                        .apply {
+                            this.player = player
+                            // latar kanvas harus terlihat di bagian kosong sekitar video
+                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        }
                 },
                 update = {
                     it.resizeMode = if (clip.crop) AspectRatioFrameLayout.RESIZE_MODE_ZOOM

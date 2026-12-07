@@ -1,6 +1,7 @@
 package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
@@ -89,6 +90,24 @@ class ProjectCodecTest {
             hidden = setOf(Track.TEXT),
         )
         assertEquals(expected, ProjectCodec.decode(frozen).project)
+    }
+
+    // Berkas versi 9 belum punya latar kanvas; harus dianggap hitam penuh.
+    @Test fun latarBawaanHitamPenuh() {
+        val old = """{"version":9,"id":"x","name":"P","updatedAt":5,"ratio":"SQUARE",
+            "clips":[{"uri":"a","sourceMs":4000,"startMs":0,"endMs":4000}]}"""
+        assertEquals(Background(), ProjectCodec.decode(old).project.background)
+    }
+
+    @Test fun latarTersimpanDanTerbaca() {
+        val saved = SavedProject(
+            "id4", "Latar", 9L,
+            Project(
+                clips = listOf(Clip("a", 4000, 0, 4000)),
+                background = Background(color = -65536, alpha = 0.4f, uri = "content://bg"),
+            ),
+        )
+        assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
     }
 
     @Test fun musikLamaDiubahMenjadiAudioBebas() {

@@ -18,40 +18,40 @@ import androidx.compose.ui.unit.dp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Track
 import id.iasryu.editor.domain.Transition
-import id.iasryu.editor.domain.lanesOf
+import id.iasryu.editor.domain.overlayLanes
 
 /**
  * Kolom ikon yang menetap di kiri.
  * Satu baris per objek (bukan per jenis), berisi ikon mata dan ikon jenis objek di baris itu.
+ * Di bawahnya baris klip dan baris latar yang tidak bisa dipindah.
  */
 @Composable
 internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
     val project = editor.project
     val spans = unifiedSpans(project)
-    val lanes = lanesOf(spans)
+    val lanes = project.overlayLanes()
     Column(Modifier.background(Color(0xE61C1C21))) {
         (0 until rows).forEach { lane ->
-            val items = spans.filter { lanes[it.id] == lane }
-            val hidden = items.isNotEmpty() && items.all { it.hidden }
+            val item = spans.firstOrNull { lanes[it.id] == lane }
             Row(Modifier.height(LANE), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(28.dp, LANE).clickable {
-                        // semua objek di baris ini disembunyikan atau ditampilkan bersama
-                        val target = !hidden
-                        items.filter { it.hidden != target }.forEach {
-                            editor.toggleItemHidden(it.kind.overlay, it.itemId)
-                        }
-                    },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                        if (hidden) "Tampilkan objek baris ${lane + 1}" else "Sembunyikan objek baris ${lane + 1}",
-                        Modifier.size(18.dp),
-                        tint = if (hidden) Color(0xFF7A7A82) else Color.White,
-                    )
-                }
-                items.forEach { item ->
+                if (item == null) {
+                    Spacer(Modifier.size(28.dp, LANE))
+                } else {
+                    val hidden = item.hidden
+                    Box(
+                        Modifier.size(28.dp, LANE).clickable {
+                            editor.toggleItemHidden(item.kind.overlay, item.itemId)
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
+                            if (hidden) "Tampilkan ${item.kind.kindLabel} baris ${lane + 1}"
+                            else "Sembunyikan ${item.kind.kindLabel} baris ${lane + 1}",
+                            Modifier.size(18.dp),
+                            tint = if (hidden) Color(0xFF7A7A82) else Color.White,
+                        )
+                    }
                     Icon(
                         painterResource(item.kind.icon), item.kind.kindLabel,
                         Modifier.size(16.dp), tint = item.kind.color,
@@ -60,20 +60,34 @@ internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
             }
         }
         Spacer(Modifier.height(AREA_GAP))
-        val hidden = Track.VIDEO in project.hidden
+        // baris klip: jenisnya sama dengan video, tidak bisa dipindah
+        val clipsHidden = Track.VIDEO in project.hidden
         Row(
             Modifier.height(clipHeight).background(VideoColor.copy(alpha = 0.16f)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(28.dp, clipHeight).clickable { editor.toggleHidden(Track.VIDEO) }, contentAlignment = Alignment.Center) {
                 Icon(
-                    painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                    if (hidden) "Tampilkan video utama" else "Sembunyikan video utama",
+                    painterResource(if (clipsHidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
+                    if (clipsHidden) "Tampilkan klip video" else "Sembunyikan klip video",
                     Modifier.size(18.dp),
-                    tint = if (hidden) Color(0xFF7A7A82) else Color.White,
+                    tint = if (clipsHidden) Color(0xFF7A7A82) else Color.White,
                 )
             }
-            Icon(painterResource(R.drawable.ic_video), "video utama", Modifier.size(16.dp), tint = VideoColor)
+            Icon(painterResource(R.drawable.ic_video), "klip video", Modifier.size(16.dp), tint = VideoColor)
+        }
+        Spacer(Modifier.height(AREA_GAP))
+        // baris latar: menetap di paling bawah dan tidak bisa dipindah
+        val background = project.background
+        Row(
+            Modifier.height(LANE).clickable { editor.toggleTool(Tool.BACKGROUND) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.size(28.dp, LANE))
+            Icon(
+                painterResource(R.drawable.ic_background), "latar", Modifier.size(16.dp),
+                tint = if (background.hasImage) Color.White else Color(0xFFB9B9C2),
+            )
         }
     }
 }

@@ -259,6 +259,37 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
                 Slider(it.rotation, { value -> editor.updateVideo { old -> old.copy(rotation = value) } }, valueRange = VIDEO_ROTATION_MIN..VIDEO_ROTATION_MAX)
             }
+            Tool.BACKGROUND -> {
+                val background = project.background
+                Text("Warna latar", fontSize = 12.sp)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BackgroundColors.forEach { value ->
+                        Box(
+                            Modifier.size(32.dp).clip(CircleShape).background(Color(value))
+                                .border(
+                                    if (value == background.color) 3.dp else 1.dp,
+                                    if (value == background.color) MaterialTheme.colorScheme.primary else Color.Gray,
+                                    CircleShape,
+                                )
+                                .clickable { editor.updateBackground { it.copy(color = value) } },
+                        )
+                    }
+                }
+                Text("Transparansi: ${((1f - background.alpha) * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(1f - background.alpha, { value -> editor.updateBackground { it.copy(alpha = 1f - value) } })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { editor.requestBackgroundImage() }) {
+                        Text(if (background.hasImage) "Ganti gambar" else "Pilih gambar")
+                    }
+                    if (background.hasImage) {
+                        TextButton(onClick = { editor.clearBackgroundImage() }) { Text("Hapus gambar") }
+                    }
+                }
+                Text("Latar memenuhi layar dan tidak bisa dipindah.", fontSize = 11.sp, color = Color.Gray)
+            }
             Tool.VIDEO_SIZE -> video?.let {
                 Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
                 Slider(
@@ -276,6 +307,10 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
         }
     }
 }
+
+private val BackgroundColors = listOf(
+    0xFF000000, 0xFFFFFFFF, 0xFF1C1C21, 0xFFFFC928, 0xFF3D7BD9, 0xFF2E9B7A, 0xFFCF7A3B, 0xFF8A5CC2, 0xFFFF7AB6,
+).map { it.toInt() }
 
 private val TextColors = listOf(
     0xFFFFFFFF, 0xFF000000, 0xFFFF5252, 0xFFFFC928, 0xFF4ADE80, 0xFF22D3EE, 0xFF2F7CF6, 0xFFC084FC, 0xFFFF7AB6,

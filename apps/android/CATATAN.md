@@ -1,5 +1,15 @@
 # Catatan serah terima
 
+## 2026-12-07, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.6 (versionCode 46). Belum diuji pemilik di perangkat.
+- Perubahan: satu objek satu baris. Objek tidak lagi berbagi baris walau rentang waktunya tidak bertumpuk; memindah objek ke baris lain menggeser urutan objek lain (`Project.overlayLanes` / `Project.setOverlayLane` di `domain/Arrange.kt`).
+- Baris klip di bawah area edit kini berjenis sama dengan bar video di atasnya: tinggi sama (32dp), warna video, sudut membulat, dan potongan gambar (thumbnail) sebagai isi. Baris ini tetap terkunci posisinya.
+- Bar berwarna foto dan video kini memuat potongan gambarnya (thumbnail) di dalam bar, dan label isi objek diberi latar gelap agar tetap terbaca.
+- Latar kanvas baru (`domain/Background.kt`): warna, transparansi, dan gambar opsional. Latar memenuhi bingkai pratinjau, selalu di bawah semua objek, dan tidak bisa dipindah. Baris latar ada di paling bawah area edit (kolom kiri memakai ikon `ic_background`); ketuk baris itu atau panel Latar untuk memilih warna, transparansi, dan gambar (pemilih foto bawaan sistem).
+- Format proyek naik ke `VERSION` 10 dengan kunci `background` (nilai bawaan hitam penuh bila tidak ada). Test JSON tetap tidak diubah; test baru: `satuObjekSatuBarisWalauTidakBertumpuk` (`ArrangeTest`), `latarBawaanHitamPenuh` dan `latarTersimpanDanTerbaca` (`ProjectCodecTest`).
+- Belum: latar belum ikut ke hasil ekspor (ekspor masih hitam di luar gambar video); lihat sisa pekerjaan.
+- Sisa: uji perangkat untuk baris satu objek, baris klip, thumbnail di dalam bar, latar warna/transparansi/gambar, dan pemilihan objek.
+
 ## 2026-12-06, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.5 (versionCode 45). Belum diuji pemilik di perangkat.
 - Perubahan: area edit kini benar-benar satu ruang baris untuk semua objek (audio, teks, foto, video). Tidak ada lagi area "overlay" terpisah per jenis; objek bisa digeser ke baris mana pun. Baris bersama dihitung di domain (`OverlayKind`, `Project.overlayLanes`, `Project.setOverlayLane` di `domain/Arrange.kt`), jadi pratinjau, kolom kiri, dan area edit memakai susunan yang sama.

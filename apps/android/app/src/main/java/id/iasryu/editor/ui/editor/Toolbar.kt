@@ -36,6 +36,7 @@ internal enum class Tool(val label: String, val icon: Int) {
     VOLUME("Suara", R.drawable.ic_volume),
     RATIO("Bingkai", R.drawable.ic_ratio),
     FILL("Mengisi", R.drawable.ic_fill),
+    BACKGROUND("Latar", R.drawable.ic_background),
 }
 
 /** Menu bawah mengikuti item yang dipilih. */

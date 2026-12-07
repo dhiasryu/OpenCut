@@ -1,6 +1,7 @@
 package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
@@ -18,7 +19,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 9
+    private const val VERSION = 10
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -84,6 +85,13 @@ object ProjectCodec {
         }
         json.put("videos", videos)
         json.put("hidden", JSONArray(p.hidden.map { it.name }))
+        json.put(
+            "background",
+            JSONObject()
+                .put("color", p.background.color)
+                .put("alpha", p.background.alpha.toDouble())
+                .put("uri", p.background.uri),
+        )
         return json.toString()
     }
 
@@ -115,6 +123,7 @@ object ProjectCodec {
             Project(
                 clips = clips, ratio = ratio, texts = texts(json, array, clips),
                 audios = audios(json), images = images(json), videos = videos(json), hidden = hidden(json),
+                background = background(json),
             ),
         )
     }
@@ -210,6 +219,16 @@ object ProjectCodec {
                 lane = v.optInt("lane"), locked = v.optBoolean("locked"), hidden = v.optBoolean("hidden"),
             )
         }
+    }
+
+    /** Berkas sebelum versi 10 belum punya latar kanvas; dianggap hitam penuh. */
+    private fun background(json: JSONObject): Background {
+        val bg = json.optJSONObject("background") ?: return Background()
+        return Background(
+            color = bg.optInt("color", 0xFF000000.toInt()),
+            alpha = bg.optDouble("alpha", 1.0).toFloat(),
+            uri = bg.optString("uri"),
+        )
     }
 
     private fun hidden(json: JSONObject): Set<Track> {

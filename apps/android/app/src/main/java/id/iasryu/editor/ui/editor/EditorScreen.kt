@@ -62,14 +62,19 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
     // foto dipilih lewat pemilih bawaan sistem, tanpa izin tambahan
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val pick = editor.imagePick
+        val forBackground = editor.backgroundPick
         editor.imagePickHandled()
-        if (uri != null && pick != null) {
-            val target = pick.replaces
-            if (target == null) editor.onImagePicked(uri, position0()) else editor.replaceImage(target, uri)
+        editor.backgroundPickHandled()
+        when {
+            forBackground -> if (uri != null) editor.backgroundImagePicked(uri)
+            uri != null && pick != null -> {
+                val target = pick.replaces
+                if (target == null) editor.onImagePicked(uri, position0()) else editor.replaceImage(target, uri)
+            }
         }
     }
-    LaunchedEffect(editor.imagePick) {
-        if (editor.imagePick != null) {
+    LaunchedEffect(editor.imagePick, editor.backgroundPick) {
+        if (editor.imagePick != null || editor.backgroundPick) {
             imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }

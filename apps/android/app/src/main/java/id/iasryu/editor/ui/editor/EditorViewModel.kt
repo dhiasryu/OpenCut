@@ -23,6 +23,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.History
 import id.iasryu.editor.domain.Track
 import id.iasryu.editor.domain.OverlayKind
@@ -653,6 +654,28 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleItemHidden(kind: OverlayKind, id: Long) {
         project = project.toggleOverlayHidden(kind, id)
     }
+
+    /** Permintaan memilih gambar untuk latar kanvas. */
+    var backgroundPick by mutableStateOf(false)
+        private set
+
+    fun requestBackgroundImage() {
+        pause()
+        backgroundPick = true
+    }
+
+    internal fun backgroundPickHandled() { backgroundPick = false }
+
+    fun updateBackground(change: (Background) -> Background) {
+        project = project.copy(background = change(project.background))
+    }
+
+    fun backgroundImagePicked(uri: Uri) {
+        keepAccess(uri)
+        updateBackground { it.copy(uri = uri.toString()) }
+    }
+
+    fun clearBackgroundImage() = updateBackground { it.copy(uri = "") }
 
     fun setBoundary(boundary: Int, value: Transition) {
         project = project.setBoundary(boundary, value)

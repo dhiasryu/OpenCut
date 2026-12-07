@@ -110,8 +110,16 @@ private fun Project.overlayTimed(): List<OverlayTimed> {
         audios.map { OverlayTimed(overlayKey(OverlayKind.AUDIO, it.id), it.startMs, it.endIn(total), it.lane) }
 }
 
-/** Baris tiap objek pada ruang baris bersama. */
-fun Project.overlayLanes(): Map<Long, Int> = lanesOf(overlayTimed())
+/** Urutan objek pada ruang baris bersama; satu objek menempati satu baris. */
+private fun Project.overlayOrder(): List<OverlayTimed> =
+    overlayTimed().sortedWith(compareBy({ it.lane }, { it.startMs }, { it.id }))
+
+/**
+ * Baris tiap objek pada ruang baris bersama. Tidak ada dua objek dalam satu baris,
+ * walau rentang waktunya tidak bertumpuk.
+ */
+fun Project.overlayLanes(): Map<Long, Int> =
+    overlayOrder().mapIndexed { row, item -> item.id to row }.toMap()
 
 fun Project.overlayLocked(kind: OverlayKind, id: Long): Boolean = when (kind) {
     OverlayKind.TEXT -> text(id)?.locked == true
@@ -120,10 +128,19 @@ fun Project.overlayLocked(kind: OverlayKind, id: Long): Boolean = when (kind) {
     OverlayKind.AUDIO -> audio(id)?.locked == true
 }
 
-/** Memindahkan satu objek ke baris mana pun pada ruang baris bersama. */
+/**
+ * Memindahkan satu objek ke baris mana pun pada ruang baris bersama.
+ * Objek lain bergeser mengikuti urutannya karena satu baris hanya memuat satu objek.
+ */
 fun Project.setOverlayLane(kind: OverlayKind, id: Long, lane: Int): Project {
     if (overlayLocked(kind, id)) return this
-    val lanes = placeInLane(overlayTimed(), overlayKey(kind, id), lane)
+    val key = overlayKey(kind, id)
+    val ordered = overlayOrder().toMutableList()
+    val from = ordered.indexOfFirst { it.id == key }
+    if (from < 0) return this
+    val moving = ordered.removeAt(from)
+    ordered.add(lane.coerceIn(0, ordered.size), moving)
+    val lanes = ordered.mapIndexed { row, item -> item.id to row }.toMap()
     fun row(kind: OverlayKind, id: Long, now: Int) = lanes[overlayKey(kind, id)] ?: now
     return copy(
         texts = texts.map { it.copy(lane = row(OverlayKind.TEXT, it.id, it.lane)) },

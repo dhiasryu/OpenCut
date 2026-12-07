@@ -27,10 +27,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.overlayLanes
 import id.iasryu.editor.domain.pictureHidden
 import androidx.compose.ui.draw.clipToBounds
 import kotlin.math.ceil
+import id.iasryu.editor.media.cachedPreview
+import id.iasryu.editor.media.loadPreview
 import id.iasryu.editor.media.loadThumbnails
 import kotlin.math.roundToInt
 import kotlinx.coroutines.currentCoroutineContext
@@ -45,8 +49,6 @@ private const val MAX_ZOOM = 4f
 internal val SelectedColor = Color(0xFFFFC928)
 internal val TrackColor = Color(0xFF2A2A31)
 internal val AREA_GAP = 4.dp
-/** Sedikit lebih tinggi dari baris teks dan audio agar mudah dibedakan. */
-private val CLIP_HEIGHT = 42.dp
 
 @Composable
 internal fun widthOf(ms: Long): Dp = LocalSecond.current * (ms / 1000f)
@@ -97,9 +99,11 @@ private fun Tracks(
     // klip yang sedang ditarik; diterapkan saat jari dilepas agar pemutar tidak dimuat terus-menerus
     var draft by remember { mutableStateOf<Draft?>(null) }
     // banyaknya baris tidak dibatasi; area digulir tegak bila tidak muat
-    val unifiedRows = rowsOf(unifiedSpans(project))
-    val clipHeight = CLIP_HEIGHT
-    val natural = 24.dp + CLIP_HEIGHT + LANE * minOf(unifiedRows.coerceAtLeast(1), 6)
+    val unifiedRows = project.overlayLanes().size
+    // baris klip dibuat setinggi baris objek agar terlihat satu jenis
+    val clipHeight = LANE
+    // baris objek, baris klip, dan baris latar
+    val natural = 24.dp + LANE * (minOf(unifiedRows.coerceAtLeast(1), 6) + 2) + AREA_GAP * 2
     val vertical = remember { ScrollState(editor.trackScroll) }
     DisposableEffect(vertical) { onDispose { editor.trackScroll = vertical.value } }
 
@@ -193,7 +197,8 @@ private fun Tracks(
                             Modifier
                                 .width(width)
                                 .height(clipHeight)
-                                .background(TrackColor)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(VideoColor)
                                 .combinedClickable(
                                     onClick = { editor.selectClip(index, position()) },
                                     onLongClick = { editor.holdClip(index) },
@@ -239,6 +244,7 @@ private fun Tracks(
                             }
                         }
                     }
+                    BackgroundTrack(editor, total)
                 }
                 Spacer(Modifier.width(half))
             }
@@ -268,9 +274,56 @@ private fun EmptyTrack(width: Dp, icon: Int, label: String, onClick: () -> Unit)
     }
 }
 
+/**
+ * Bar latar di bawah area edit: berisi warna dan gambar latar.
+ * Latar tidak bisa dipindah, selalu memenuhi bingkai, dan selalu di bawah semua objek.
+ */
+@Composable
+private fun BackgroundTrack(editor: EditorViewModel, width: Dp) {
+    val background = editor.project.background
+    val fill = if (background.alpha > 0f) Color(background.color).copy(alpha = background.alpha) else TrackColor
+    Row(
+        Modifier
+            .width(width).height(LANE)
+            .clip(RoundedCornerShape(4.dp))
+            .background(fill)
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(4.dp))
+            .clickable {
+                editor.pause()
+                editor.toggleTool(Tool.BACKGROUND)
+            }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BackgroundPreview(background)
+        Spacer(Modifier.width(6.dp))
+        Text(
+            if (background.hasImage) "Latar: gambar" else "Latar: warna",
+            Modifier.background(Color(0x66000000), RoundedCornerShape(3.dp))
+                .padding(horizontal = 4.dp, vertical = 1.dp),
+            fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun BackgroundPreview(background: Background) {
+    if (!background.hasImage) return
+    val context = LocalContext.current
+    var picture by remember(background.uri) { mutableStateOf(cachedPreview(background.uri)) }
+    LaunchedEffect(background.uri) { picture = loadPreview(context, background.uri) }
+    picture?.let {
+        Image(
+            it.asImageBitmap(), null,
+            Modifier.size(24.dp).clip(RoundedCornerShape(3.dp)),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
 /** Potongan gambar berukuran tetap, sehingga tidak gepeng atau melar saat timeline diperbesar. */
 @Composable
-private fun Thumbnails(clip: Clip, height: Dp) {
+internal fun Thumbnails(clip: Clip, height: Dp) {
     val context = LocalContext.current
     val key = Triple(clip.uri, clip.startMs, clip.endMs)
     var frames by remember(key) { mutableStateOf<List<Bitmap>>(emptyList()) }

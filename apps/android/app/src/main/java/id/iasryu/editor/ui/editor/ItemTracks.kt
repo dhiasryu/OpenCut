@@ -23,10 +23,12 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.OverlayKind
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.Timed
-import id.iasryu.editor.domain.lanesOf
+import id.iasryu.editor.domain.overlayKey
+import id.iasryu.editor.domain.overlayLanes
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -46,8 +48,6 @@ internal val TrackKind.color: Color
         TrackKind.VIDEO_OVERLAY -> VideoColor
     }
 
-internal fun rowsOf(items: List<Timed>) = (lanesOf(items).values.maxOrNull() ?: 0) + 1
-
 internal class Span(
     override val id: Long,
     val itemId: Long,
@@ -58,6 +58,11 @@ internal class Span(
     val locked: Boolean = false,
     val hidden: Boolean = false,
     val kind: TrackKind = TrackKind.TEXT,
+    /** Berkas sumber untuk potongan gambar di dalam bar (foto/video). */
+    val uri: String = "",
+    val isImage: Boolean = false,
+    /** Titik awal di berkas sumber, untuk mengambil potongan gambar video. */
+    val sourceStartMs: Long = 0L,
 ) : Timed
 
 private class BlockActions(
@@ -98,13 +103,21 @@ internal val TrackKind.overlay: OverlayKind
 
 /** Baris-baris item. Item terpilih bisa digeser ke segala arah dan ditarik sisi kiri-kanannya. */
 @Composable
-private fun Lanes(blocks: List<Span>, width: Dp, chosenKind: TrackKind?, chosenId: Long?, actions: BlockActions) {
-    val lanes = lanesOf(blocks)
-    Box(Modifier.width(width).height(LANE * rowsOf(blocks))) {
+private fun Lanes(
+    blocks: List<Span>,
+    lanes: Map<Long, Int>,
+    width: Dp,
+    chosenKind: TrackKind?,
+    chosenId: Long?,
+    actions: BlockActions,
+) {
+    // satu objek satu baris, jadi tingginya mengikuti jumlah baris
+    val rows = (lanes.values.maxOrNull() ?: 0) + 1
+    Box(Modifier.width(width).height(LANE * rows)) {
         blocks.forEach { block ->
             // satu induk untuk semua item agar geseran tidak terputus saat pindah baris
             key(block.id) {
-                ItemBlock(block, lanes.getValue(block.id), block.kind.color, block.kind == chosenKind && block.itemId == chosenId, actions)
+                ItemBlock(block, lanes[block.id] ?: 0, block.kind.color, block.kind == chosenKind && block.itemId == chosenId, actions)
             }
         }
     }
@@ -145,10 +158,17 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
+        // potongan foto/video ditampilkan di dalam bar agar isinya bisa dikenali
+        val stills = remember(block.uri, block.isImage, block.sourceStartMs, block.startMs, block.endMs) {
+            thumbnailsOf(block)
+        }
+        stills?.let { Thumbnails(it, LANE - 2.dp) }
         // isi objek ditulis di dalam bar berwarna jenisnya
         Text(
             if (block.hidden) "${block.label} (tersembunyi)" else block.label,
-            Modifier.padding(horizontal = if (movable) 18.dp else 8.dp),
+            Modifier.padding(horizontal = if (movable) 18.dp else 8.dp)
+                .background(Color(0x66000000), RoundedCornerShape(3.dp))
+                .padding(horizontal = 4.dp, vertical = 1.dp),
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         if (block.locked) LockBadge(Modifier.align(Alignment.CenterEnd))
@@ -242,21 +262,33 @@ internal fun Modifier.dragTime(
     }
 }
 
-private fun uid(kind: TrackKind, id: Long): Long = (kind.ordinal + 1) * 1_000_000_000_000L + id
+/** Klip sementara untuk mengambil potongan gambar foto/video di dalam bar. */
+private fun thumbnailsOf(block: Span): Clip? {
+    if (block.kind != TrackKind.IMAGE && block.kind != TrackKind.VIDEO_OVERLAY) return null
+    if (block.uri.isEmpty()) return null
+    val length = (block.endMs - block.startMs).coerceAtLeast(1L)
+    return Clip(
+        uri = block.uri,
+        sourceMs = block.sourceStartMs + length,
+        startMs = block.sourceStartMs,
+        endMs = block.sourceStartMs + length,
+        isImage = block.isImage,
+    )
+}
 
 internal fun unifiedSpans(project: Project): List<Span> {
     val total = project.totalMs
     val audio = project.audios.mapIndexed { i, it ->
-        Span(uid(TrackKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO)
+        Span(overlayKey(OverlayKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO)
     }
     val text = project.texts.map { it ->
-        Span(uid(TrackKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT)
+        Span(overlayKey(OverlayKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT)
     }
     val image = project.images.mapIndexed { i, it ->
-        Span(uid(TrackKind.IMAGE, it.id), it.id, it.startMs, it.endMs, it.lane, "Foto ${i + 1}", it.locked, it.hidden, TrackKind.IMAGE)
+        Span(overlayKey(OverlayKind.IMAGE, it.id), it.id, it.startMs, it.endMs, it.lane, "Foto ${i + 1}", it.locked, it.hidden, TrackKind.IMAGE, it.uri, isImage = true)
     }
     val video = project.videos.mapIndexed { i, it ->
-        Span(uid(TrackKind.VIDEO_OVERLAY, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Video ${i + 1}", it.locked, it.hidden, TrackKind.VIDEO_OVERLAY)
+        Span(overlayKey(OverlayKind.VIDEO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Video ${i + 1}", it.locked, it.hidden, TrackKind.VIDEO_OVERLAY, it.uri, sourceStartMs = it.offsetMs)
     }
     return audio + text + image + video
 }
@@ -335,5 +367,5 @@ internal fun UnifiedTracks(
             }
         },
     )
-    Lanes(blocks, width, chosenKind, chosenId, actions)
+    Lanes(blocks, project.overlayLanes(), width, chosenKind, chosenId, actions)
 }
