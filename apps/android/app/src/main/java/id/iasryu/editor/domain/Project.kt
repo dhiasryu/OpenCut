@@ -57,6 +57,10 @@ data class Project(
     val hidden: Set<Track> = emptySet(),
     /** Latar kanvas; selalu memenuhi bingkai dan berada di bawah semua objek. */
     val background: Background = Background(),
+    /** Resolusi ekspor (sisi pendek), disimpan dari dialog proyek baru. */
+    val resolution: Int = 1080,
+    /** Frame rate ekspor, disimpan dari dialog proyek baru. */
+    val fps: Int = 30,
     /** Panjang kanvas yang diinginkan pengguna; objek boleh melebihinya. */
     val lengthMs: Long = 0L,
 ) {

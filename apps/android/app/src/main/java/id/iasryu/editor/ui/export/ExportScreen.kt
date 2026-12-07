@@ -32,6 +32,12 @@ private val frameRates = listOf(24, 25, 30, 50, 60)
 fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClose: () -> Unit) {
     val running = export.running
 
+    // ambil pengaturan awal dari proyek bila ada
+    LaunchedEffect(project) {
+        export.resolution = project.resolution
+        export.fps = project.fps
+    }
+
     val view = LocalView.current
     DisposableEffect(running) {
         view.keepScreenOn = running

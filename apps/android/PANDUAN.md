@@ -21,7 +21,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Di bawah baris objek hanya ada baris latar (warna dan gambar) yang tidak bisa dipindah. Tidak ada baris klip, tombol tambah klip, atau efek sambungan.
 - Panjang video mengikuti objek (teks, foto, video) yang paling belakang, atau panjang kanvas (`Project.lengthMs`), dengan panjang awal `CANVAS_MIN_MS` untuk proyek baru. Memanjangkan pegangan kanan teks atau foto otomatis memanjangkan video. Audio tidak memanjangkan video.
 - Latar kanvas ikut ke hasil ekspor: `media/BackgroundFrames` melukis warna dan gambar latar seukuran bingkai, lalu menyimpannya sebagai PNG yang menjadi satu-satunya media acuan ekspor sepanjang video (`media/VideoExporter`). Foto, video, dan teks digambar sebagai lapisan di atasnya, jadi hasil ekspor sama dengan pratinjau. Video MP4 (H.264) tidak menyimpan kanal alfa.
-- Proyek baru dibuat dari dialog rasio dan langsung membuka editor kosong; video, foto, teks, dan audio ditambahkan lewat tombol + di dalam editor (pemilih bawaan sistem, tanpa izin galeri).
+- Proyek baru dibuat dari dialog yang memuat rasio, resolusi (kustom dengan kunci rasio), frame rate, dan latar (transparan atau warna), lalu langsung membuka editor kosong; video, foto, teks, dan audio ditambahkan lewat tombol + di dalam editor (pemilih bawaan sistem, tanpa izin galeri).
 - Baris atas tampil paling depan.
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.

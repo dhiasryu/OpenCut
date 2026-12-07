@@ -200,7 +200,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Proyek baru: kanvas kosong dengan rasio pilihan. Media ditambahkan di dalam editor. */
-    fun newProject(ratio: AspectRatio) {
+    fun newProject(ratio: AspectRatio, resolution: Int = 1080, fps: Int = 30, background: Background = Background()) {
         pause()
         clearSelection()
         resetView()
@@ -208,7 +208,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         projectId = UUID.randomUUID().toString()
         projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
         lastSaved = Project()
-        project = Project(ratio = ratio)
+        project = Project(ratio = ratio, resolution = resolution, fps = fps, background = background)
         history = History(project)
         anchorMs = 0L
         positionMs = 0L
@@ -535,7 +535,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         tool = null
     }
 
-    internal fun toggleTool(value: Tool) { tool = if (tool == value) null else value }
+    internal fun toggleTool(value: Tool) { quickMenu = false; tool = if (tool == value) null else value }
     fun closeTool() { tool = null }
 
     fun selectText(id: Long, positionMs: Long) {

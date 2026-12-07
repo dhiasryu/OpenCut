@@ -119,6 +119,17 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
         if (editor.tool != null) editor.closeTool() else editor.clearSelection()
     }
 
+    // mencegah menu bertumpuk: saat pilihan berubah, tutup panel yang tidak sesuai
+    LaunchedEffect(editor.selection) {
+        val t = editor.tool ?: return@LaunchedEffect
+        val isBackground = t == Tool.BACKGROUND
+        if (editor.selection == Selection.NONE) {
+            if (!isBackground) editor.closeTool()
+        } else {
+            if (isBackground) editor.closeTool()
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
         Preview(editor, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))

@@ -148,7 +148,7 @@ fun exportVideo(
     val base = EditedMediaItem.Builder(
         MediaItem.Builder()
             .setUri(Uri.fromFile(painted))
-            .setMimeType("image/png")
+            .setMimeType("image/jpeg")
             .setImageDurationMs(s.totalMs)
             .build()
     )

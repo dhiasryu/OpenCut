@@ -25,10 +25,10 @@ class BackgroundFrames(private val context: Context, private val width: Int, pri
         painted = null
     }
 
-    /** Menulis latar kanvas seukuran bingkai ke berkas PNG. */
+    /** Menulis latar kanvas seukuran bingkai ke berkas JPEG (lebih cepat dari PNG). */
     fun file(background: Background, target: File): File? = runCatching {
         val frame = paint(background) ?: return null
-        target.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        target.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         target
     }.getOrNull()
 

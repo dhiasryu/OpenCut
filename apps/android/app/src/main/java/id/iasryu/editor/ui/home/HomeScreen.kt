@@ -5,9 +5,14 @@ import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,8 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.iasryu.editor.R
 import id.iasryu.editor.data.SavedProject
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Background
 import id.iasryu.editor.media.loadPicture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,7 +40,7 @@ import kotlinx.coroutines.withContext
 fun HomeScreen(
     projects: List<SavedProject>,
     message: String,
-    onNew: (AspectRatio) -> Unit,
+    onNew: (AspectRatio, Int, Int, id.iasryu.editor.domain.Background) -> Unit,
     onOpen: (SavedProject) -> Unit,
     onDuplicate: (SavedProject) -> Unit,
     onDelete: (SavedProject) -> Unit,
@@ -41,6 +48,24 @@ fun HomeScreen(
     var deleting by remember { mutableStateOf<SavedProject?>(null) }
     var showNew by remember { mutableStateOf(false) }
     var selectedRatio by remember { mutableStateOf(AspectRatio.PORTRAIT) }
+    var widthText by remember { mutableStateOf("") }
+    var heightText by remember { mutableStateOf("") }
+    var lockRatio by remember { mutableStateOf(true) }
+    var fps by remember { mutableStateOf(30) }
+    var transparentBg by remember { mutableStateOf(true) }
+    var selectedColor by remember { mutableStateOf(0xFF3D7BD9.toInt()) }
+    var brightness by remember { mutableStateOf(1f) }
+
+    LaunchedEffect(showNew) {
+        if (showNew) {
+            val unit = 1080f / minOf(selectedRatio.width, selectedRatio.height)
+            widthText = (selectedRatio.width * unit).toInt().toString()
+            heightText = (selectedRatio.height * unit).toInt().toString()
+            fps = 30
+            transparentBg = true
+            brightness = 1f
+        }
+    }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Ias Motion", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Column(
@@ -75,26 +100,145 @@ fun HomeScreen(
         )
     }
     if (showNew) {
+        val finalColor = if (transparentBg) 0 else {
+            val hsv = FloatArray(3)
+            android.graphics.Color.colorToHSV(selectedColor, hsv)
+            hsv[2] = brightness.coerceIn(0f, 1f)
+            android.graphics.Color.HSVToColor(hsv)
+        }
         AlertDialog(
             onDismissRequest = { showNew = false },
             title = { Text("Proyek baru") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Pilih rasio", fontSize = 12.sp, color = Color.Gray)
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Rasio", fontSize = 12.sp, color = Color.Gray)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AspectRatio.entries.forEach { r ->
-                            FilterChip(selectedRatio == r, { selectedRatio = r }, label = { Text(r.label) })
+                            FilterChip(selectedRatio == r, {
+                                selectedRatio = r
+                                if (lockRatio) {
+                                    val w = widthText.toIntOrNull() ?: 0
+                                    if (w > 0) {
+                                        val h = (w.toFloat() * r.height / r.width).toInt()
+                                        heightText = h.toString()
+                                    }
+                                }
+                            }, label = { Text(r.label) })
                         }
                     }
-                    val r = selectedRatio
-                    Text("Resolusi: ${r.width * 270} x ${r.height * 270}", fontSize = 12.sp, color = Color.Gray)
+
+                    Text("Resolusi", fontSize = 12.sp, color = Color.Gray)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = widthText,
+                            onValueChange = { v ->
+                                widthText = v.filter { it.isDigit() }
+                                if (lockRatio) {
+                                    val w = widthText.toIntOrNull()
+                                    if (w != null && w > 0) {
+                                        heightText = (w.toFloat() * selectedRatio.height / selectedRatio.width).toInt().toString()
+                                    }
+                                }
+                            },
+                            label = { Text("Lebar") },
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { lockRatio = !lockRatio }) {
+                            Icon(
+                                painterResource(if (lockRatio) R.drawable.ic_lock else R.drawable.ic_replace),
+                                if (lockRatio) "Rasio terkunci" else "Rasio bebas",
+                            )
+                        }
+                        OutlinedTextField(
+                            value = heightText,
+                            onValueChange = { v ->
+                                heightText = v.filter { it.isDigit() }
+                                if (lockRatio) {
+                                    val h = heightText.toIntOrNull()
+                                    if (h != null && h > 0) {
+                                        widthText = (h.toFloat() * selectedRatio.width / selectedRatio.height).toInt().toString()
+                                    }
+                                }
+                            },
+                            label = { Text("Tinggi") },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    Text("Frame rate", fontSize = 12.sp, color = Color.Gray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(24, 25, 30, 50, 60).forEach { f ->
+                            FilterChip(fps == f, { fps = f }, label = { Text("$f fps") })
+                        }
+                    }
+
+                    Text("Latar", fontSize = 12.sp, color = Color.Gray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(transparentBg, { transparentBg = true }, label = { Text("Transparan") })
+                        FilterChip(!transparentBg, { transparentBg = false }, label = { Text("Warna") })
+                    }
+                    if (!transparentBg) {
+                        // palet banyak warna
+                        val swatches = listOf(
+                            0xFFFFFFFF, 0xFF000000, 0xFF1C1C21, 0xFFFFC928, 0xFF3D7BD9, 0xFF2E9B7A,
+                            0xFFCF7A3B, 0xFF8A5CC2, 0xFFFF7AB6, 0xFF55BDF7, 0xFF2457CC, 0xFF4ADE80,
+                            0xFF22D3EE, 0xFFC084FC, 0xFFFF5252, 0xFFF97316, 0xFFEAB308, 0xFF10B981,
+                            0xFF0EA5E9, 0xFF6366F1, 0xFFD946EF, 0xFFF43F5E, 0xFF84CC16, 0xFF14B8A6,
+                        ).map { it.toInt() }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(8),
+                            modifier = Modifier.height(120.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            items(swatches.size) { i ->
+                                val c = swatches[i]
+                                Box(
+                                    Modifier.size(30.dp).clip(CircleShape).background(Color(c))
+                                        .border(
+                                            if (c == selectedColor) 3.dp else 1.dp,
+                                            if (c == selectedColor) MaterialTheme.colorScheme.primary else Color.Gray,
+                                            CircleShape,
+                                        )
+                                        .clickable { selectedColor = c; brightness = 1f },
+                                )
+                            }
+                        }
+                        Text("Kecerahan", fontSize = 12.sp, color = Color.Gray)
+                        Slider(brightness, { brightness = it }, valueRange = 0.2f..1f)
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(Color(finalColor))
+                                .border(1.dp, Color.Gray, CircleShape),
+                        )
+                    }
+
+                    Text("Precompose", fontSize = 12.sp, color = Color.Gray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(true, {}, label = { Text("Fixed Resolution") })
+                    }
+                    Text("Re-timing", fontSize = 12.sp, color = Color.Gray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(true, {}, label = { Text("Loop & Stretch") })
+                    }
+                    Text(
+                        "Total edit time: 00:00",
+                        fontSize = 12.sp, color = Color.Gray,
+                    )
                     Text(
                         "Kanvas dibuat kosong. Video, foto, teks, dan audio ditambahkan di dalam editor.",
                         fontSize = 12.sp, color = Color.Gray,
                     )
                 }
             },
-            confirmButton = { TextButton({ showNew = false; onNew(selectedRatio) }) { Text("Mulai") } },
+            confirmButton = {
+                TextButton({
+                    showNew = false
+                    val w = widthText.toIntOrNull() ?: 1080
+                    val h = heightText.toIntOrNull() ?: 1080
+                    val res = minOf(w, h).coerceAtLeast(1)
+                    onNew(selectedRatio, res, fps, Background(color = finalColor))
+                }) { Text("Mulai") }
+            },
             dismissButton = { TextButton({ showNew = false }) { Text("Batal") } },
         )
     }

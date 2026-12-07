@@ -34,7 +34,7 @@ fun IasMotionApp(editor: EditorViewModel = viewModel()) {
                 HomeScreen(
                     projects = editor.saved,
                     message = editor.message,
-                    onNew = { ratio -> editor.newProject(ratio) },
+                    onNew = { ratio, resolution, fps, background -> editor.newProject(ratio, resolution, fps, background) },
                     onOpen = { editor.openProject(it) },
                     onDuplicate = { editor.duplicate(it) },
                     onDelete = { editor.delete(it) },

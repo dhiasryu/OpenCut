@@ -208,6 +208,7 @@ private fun BackgroundTrack(editor: EditorViewModel, width: Dp) {
             .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(4.dp))
             .clickable {
                 editor.pause()
+                editor.clearSelection()
                 editor.toggleTool(Tool.BACKGROUND)
             }
             .padding(horizontal = 8.dp),

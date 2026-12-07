@@ -1,6 +1,14 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
+- Versi 0.26.0 (versionCode 50). Belum diuji pemilik di perangkat.
+- Dialog proyek baru diperkaya: rasio, resolusi kustom dengan tombol kunci rasio, frame rate, latar transparan/warna (palet banyak + slider kecerahan), serta tampilan Precompose/Re-timing dan total edit time. Resolusi dan frame rate disimpan ke proyek dan dipakai sebagai awal di ekspor.
+- Perbaikan menu bertumpuk: panel ditutup saat pilihan berubah; mengetuk baris latar membersihkan pilihan sebelum membuka panel latar; toggle panel menutup menu tahan.
+- Latar transparan ditandai papan catur di pratinjau; ekspor tetap pada hitam (MP4 tidak menyimpan alfa).
+- Micro-optimasi ekspor: bingkai latar kanvas disimpan sebagai JPEG (bukan PNG).
+- Format proyek naik ke VERSION 12 dengan kunci resolution dan fps; berkas lama tetap terbaca (nilai bawaan 1080/30).
+
+## 2026-12-07, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.9 (versionCode 49). Belum diuji pemilik di perangkat.
 - **Klip video utama dihapus.** `Project` kini hanya kanvas: latar, teks, foto, video, dan audio (`domain/Project.kt`). Tidak ada lagi daftar klip, pilihan klip, split/trim/insert/ganti klip, transisi, atau `Track.VIDEO`. Berkas proyek lama tetap terbaca: tiap klip diubah menjadi objek video/foto sepanjang durasinya saat dibuka (`data/ProjectCodec.kt`, `VERSION` 11; kunci `clips` tetap ditulis kosong agar berkas tetap terbaca versi sebelumnya, kunci baru `lengthMs`).
 - Proyek baru: dialog rasio membuat kanvas kosong dan langsung membuka editor. Tidak ada pemilihan media di awal; video, foto, teks, dan audio ditambahkan lewat tombol + di dalam editor. Galeri internal dan izin baca media dihapus (media dipilih lewat pemilih bawaan sistem).

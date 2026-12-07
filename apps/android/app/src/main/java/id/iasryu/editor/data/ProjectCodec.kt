@@ -17,7 +17,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 11
+    private const val VERSION = 12
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -27,6 +27,8 @@ object ProjectCodec {
             // kunci lama dipertahankan agar berkas ini tetap terbaca versi sebelumnya
             .put("clips", JSONArray())
             .put("lengthMs", p.lengthMs)
+            .put("resolution", p.resolution)
+            .put("fps", p.fps)
         val texts = JSONArray()
         p.texts.forEach { t ->
             texts.put(
@@ -97,6 +99,8 @@ object ProjectCodec {
             hidden = hidden(json),
             background = background(json),
             lengthMs = json.optLong("lengthMs", 0L),
+            resolution = json.optInt("resolution", 1080),
+            fps = json.optInt("fps", 30),
         )
         // berkas lama menyimpan video utama sebagai klip; diubah menjadi objek video/foto
         val migrated = migrateClips(base, rawClips)
