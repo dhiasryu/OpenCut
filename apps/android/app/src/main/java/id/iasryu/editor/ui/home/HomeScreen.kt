@@ -76,7 +76,7 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .height(140.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF55BDF7), Color(0xFF2457CC))))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF2DD4BF), Color(0xFF0F766E))))
                 .clickable { showNew = true },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -260,7 +260,7 @@ private fun ProjectRow(item: SavedProject, onOpen: () -> Unit, onDuplicate: () -
         cover = first?.let { withContext(Dispatchers.IO) { loadPicture(context, Uri.parse(it), 192) } }
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF222228))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1E253D))
             .clickable(onClick = onOpen).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
