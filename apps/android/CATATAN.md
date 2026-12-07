@@ -4,7 +4,7 @@
 - Versi 0.26.13 (versionCode 63). Belum diuji pemilik di perangkat.
 - Perubahan: tombol + kini mengambang di pojok kanan bawah area timeline dengan jarak dari tepi (end 14dp, bawah 10dp) dan tidak lagi memakai baris tersendiri. Tombol Selesai di menu bar utama dihapus; panel pengaturan (Move & Transform, Blending & Opacity, Color & Fill, Ukuran, Posisi, Latar, Audio) kini menggantikan menu bar utama, dan tombol Selesai di panel mengembalikan ke menu bar utama. Tombol Selesai panel diperkecil (tinggi 26dp, teks 11sp). Semua tombol baris atas menu objek kini setinggi tombol baris bawah (62dp) dan berbagi lebar penuh kiri-kanan (5 bagian, bagian trim/split/trim menjadi satu kelompok).
 - Tidak ada perubahan format proyek; test JSON tetap.
-- Actions: menunggu hasil.
+- Actions: hijau (run 47883826525, commit d2d38739).
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.12 (versionCode 62). Belum diuji pemilik di perangkat.
