@@ -4,6 +4,10 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
+import android.text.style.UnderlineSpan
+import android.graphics.Typeface
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.OverlaySettings
@@ -34,6 +38,10 @@ private class TimedText(
         val pixels = (shortSide / 18f * item.size).roundToInt()
         setSpan(AbsoluteSizeSpan(pixels), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(item.color), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        setSpan(TypefaceSpan(item.font.family), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        val style = (if (item.bold) Typeface.BOLD else 0) or (if (item.italic) Typeface.ITALIC else 0)
+        if (style != 0) setSpan(StyleSpan(style), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        if (item.underline) setSpan(UnderlineSpan(), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
     }
     private val shown = settings(1f)
     private val hidden = settings(0f)

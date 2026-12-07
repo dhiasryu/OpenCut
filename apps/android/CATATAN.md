@@ -1,5 +1,13 @@
 # Catatan serah terima
 
+## 2026-12-07, Freebuff, `freebuff/teks-lanjutan`
+- Versi 0.26.3 (versionCode 53). Belum diuji pemilik di perangkat.
+- Teks lanjutan (bagian huruf dan gaya): ditambahkan pilihan jenis huruf sistem (sans-serif, serif, monospace, cursive), cetak tebal, cetak miring, dan garis bawah pada pratinjau dan ekspor.
+- Format proyek naik ke VERSION 13 dengan kunci font/bold/italic/underline; berkas lama tetap terbaca (nilai bawaan sans, non-tebal, non-miring, tanpa garis bawah).
+- Animasi teks belum dikerjakan (tahap berikutnya).
+- Test JSON versi 1/2/4/5/6/9 tidak diubah.
+
+
 ## 2026-12-07, Freebuff, `freebuff/preview-export-parity`
 - Versi 0.26.2 (versionCode 52). Belum diuji pemilik di perangkat.
 - Perbaikan kesesuaian pratinjau/ekspor: foto dan video overlay tidak lagi dibatasi ke lebar bingkai di pratinjau (skala bisa melebihi kanvas), sehingga pratinjau dan ekspor menampilkan area yang sama; ekspor tetap memotong ke area kanvas.

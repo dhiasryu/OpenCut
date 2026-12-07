@@ -8,6 +8,7 @@ import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.VideoItem
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
+import id.iasryu.editor.domain.TextFont
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Track
 import org.json.JSONArray
@@ -17,7 +18,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 12
+    private const val VERSION = 13
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -37,6 +38,7 @@ object ProjectCodec {
                     .put("startMs", t.startMs).put("endMs", t.endMs)
                     .put("color", t.color).put("size", t.size.toDouble())
                     .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked).put("hidden", t.hidden).put("rotation", t.rotation.toDouble())
+                    .put("font", t.font.name).put("bold", t.bold).put("italic", t.italic).put("underline", t.underline)
             )
         }
         json.put("texts", texts)
@@ -186,6 +188,10 @@ object ProjectCodec {
                 locked = t.optBoolean("locked"),
                 hidden = t.optBoolean("hidden"),
                 rotation = t.optDouble("rotation", 0.0).toFloat(),
+                font = TextFont.entries.firstOrNull { it.name == t.optString("font") } ?: TextFont.SANS,
+                bold = t.optBoolean("bold"),
+                italic = t.optBoolean("italic"),
+                underline = t.optBoolean("underline"),
             )
         }
     }

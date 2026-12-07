@@ -12,6 +12,14 @@ const val TEXT_WHITE = 0xFFFFFFFF.toInt()
 const val TEXT_ROTATION_MIN = -180f
 const val TEXT_ROTATION_MAX = 180f
 
+/** Jenis huruf sistem yang tersedia tanpa menambah berkas font. */
+enum class TextFont(val family: String) {
+    SANS("sans-serif"),
+    SERIF("serif"),
+    MONO("monospace"),
+    CURSIVE("cursive"),
+}
+
 data class TextItem(
     override val id: Long,
     val content: String,
@@ -28,6 +36,14 @@ data class TextItem(
     val hidden: Boolean = false,
     /** Putaran searah jarum jam di sekitar titik tengah teks, dalam derajat. */
     val rotation: Float = 0f,
+    /** Jenis huruf. */
+    val font: TextFont = TextFont.SANS,
+    /** Cetak tebal. */
+    val bold: Boolean = false,
+    /** Cetak miring. */
+    val italic: Boolean = false,
+    /** Garis bawah. */
+    val underline: Boolean = false,
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs

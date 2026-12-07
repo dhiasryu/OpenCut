@@ -34,6 +34,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import id.iasryu.editor.domain.MIN_CLIP_MS
 import id.iasryu.editor.domain.PhotoShape
+import id.iasryu.editor.domain.TextFont
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +70,24 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                     it.rotation, { value -> editor.updateText { old -> old.copy(rotation = value) } },
                     valueRange = TEXT_ROTATION_MIN..TEXT_ROTATION_MAX,
                 )
+                Text("Huruf", fontSize = 12.sp)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextFont.entries.forEach { font ->
+                        FilterChip(
+                            it.font == font,
+                            { editor.updateText { old -> old.copy(font = font) } },
+                            label = { Text(font.name) },
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(it.bold, { editor.updateText { old -> old.copy(bold = !old.bold) } }, label = { Text("Tebal") })
+                    FilterChip(it.italic, { editor.updateText { old -> old.copy(italic = !old.italic) } }, label = { Text("Miring") })
+                    FilterChip(it.underline, { editor.updateText { old -> old.copy(underline = !old.underline) } }, label = { Text("Garis bawah") })
+                }
             }
             Tool.TEXT_PLACE -> item?.let {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
