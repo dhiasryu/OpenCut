@@ -1,6 +1,13 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.11 (versionCode 61). Belum diuji pemilik di perangkat.
+- Perubahan: menu bar bawah ketika objek dipilih ditata ulang menyerupai referensi: baris atas 5 tombol kecil (kecepatan, 3 tombol split terkelompok, suara), baris tengah 3 tombol besar (Color & Fill, Border & Bayangan, Blending & Opacity), baris bawah 4 tombol (Move & Transform, Edit Bentuk/Teks, Presets, Efek). Untuk teks, tombol suara dibuat abu-abu dengan coreng dan Edit Bentuk menjadi Edit Teks. Untuk audio, hanya baris atas ditampilkan lalu area kosong diisi menu Presets.
+- Trim kiri/kanan pada 3 tombol split baru memakai pengaturan start/end yang sudah ada; split tengah memakai split yang ada.
+- Tidak ada perubahan format proyek; test JSON tetap.
+- Actions: menunggu hasil.
+
+## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.10 (versionCode 60). Belum diuji pemilik di perangkat.
 - Perubahan: setiap menambah item/objek (teks, foto, video overlay, audio) kini otomatis berada di baris paling atas pada area edit (lane bernilai negatif id baru, sehingga urutan `overlayLanes` menempatkannya paling atas); perilaku geser antar baris tidak berubah.
 - Tidak ada perubahan format proyek; test JSON tetap.

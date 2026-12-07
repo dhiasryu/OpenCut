@@ -2,8 +2,6 @@ package id.iasryu.editor.ui.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,10 +18,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.border
 import id.iasryu.editor.R
-import id.iasryu.editor.domain.canSplitAudio
-import id.iasryu.editor.domain.canSplitImage
-import id.iasryu.editor.domain.canSplitText
-import id.iasryu.editor.domain.canSplitVideo
 
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
 internal enum class Tool(val label: String, val icon: Int) {
@@ -40,104 +34,243 @@ internal enum class Tool(val label: String, val icon: Int) {
 }
 
 /** Menu bawah mengikuti objek yang dipilih. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
-    // tiap jenis menu punya posisi gulir sendiri
     key(editor.selection) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            Modifier.fillMaxWidth().background(PanelColor).padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (editor.selection != Selection.NONE) {
-                Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                    Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
+                }
             }
             when (editor.selection) {
                 Selection.NONE -> BackgroundItem(editor)
-                Selection.TEXT -> TextItems(editor, position)
-                Selection.AUDIO -> AudioItems(editor, position, onPickAudio)
-                Selection.IMAGE -> ImageItems(editor, position)
-                Selection.VIDEO -> VideoItems(editor, position)
+                Selection.TEXT -> TextToolbar(editor, position)
+                Selection.AUDIO -> AudioToolbar(editor, position, onPickAudio)
+                Selection.IMAGE -> MediaToolbar(editor, position, isVideo = false)
+                Selection.VIDEO -> MediaToolbar(editor, position, isVideo = true)
             }
         }
     }
 }
 
-/** Tanpa objek terpilih, menu bawah menampilkan pengaturan latar kanvas. */
 @Composable
 private fun BackgroundItem(editor: EditorViewModel) {
-    Item("Latar", R.drawable.ic_background, active = editor.tool == Tool.BACKGROUND) {
-        editor.toggleTool(Tool.BACKGROUND)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Item("Latar", R.drawable.ic_background, active = editor.tool == Tool.BACKGROUND) {
+            editor.toggleTool(Tool.BACKGROUND)
+        }
+    }
+}
+
+/** Baris atas kecil: ikon saja. */
+@Composable
+private fun SmallButton(icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(SurfaceSoft)
+            .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp),
+            tint = if (enabled) Color.White else Color(0xFF66666E))
+    }
+}
+
+/** Tombol besar dengan label (baris tengah/bawah). */
+@Composable
+private fun LargeButton(label: String, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(SurfaceSoft)
+            .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(26.dp),
+            tint = if (enabled) Color.White else Color(0xFF66666E))
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 11.sp, color = if (enabled) Color.White else Color(0xFF66666E),
+            maxLines = 1, fontWeight = FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
 @Composable
-private fun TextItems(editor: EditorViewModel, position: () -> Long) {
-    ToolItems(editor, Tool.TEXT_EDIT, Tool.TEXT_COLOR, Tool.TEXT_SIZE, Tool.TEXT_PLACE)
-    val canSplit by remember {
-        derivedStateOf { editor.selectedText?.let { editor.project.canSplitText(it, position()) } == true }
+private fun MediaToolbar(editor: EditorViewModel, position: () -> Long, isVideo: Boolean) {
+    val locked = editor.selectionLocked
+    // Baris atas: 5 tombol kecil
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SmallButton(R.drawable.ic_speed) { /* kecepatan: placeholder */ }
+        Spacer(Modifier.width(4.dp))
+        // kelompok 3 tombol split, spasi lebih tipis
+        SmallButton(R.drawable.ic_trim_left, enabled = !locked) {
+            trimStart(editor, position())
+        }
+        SmallButton(R.drawable.ic_split, enabled = canSplitMedia(editor, position())) {
+            when (editor.selection) {
+                Selection.IMAGE -> editor.splitImage(position())
+                Selection.VIDEO -> editor.splitVideo(position())
+                else -> Unit
+            }
+        }
+        SmallButton(R.drawable.ic_trim_right, enabled = !locked) {
+            trimEnd(editor, position())
+        }
+        Spacer(Modifier.width(4.dp))
+        if (isVideo) {
+            SmallButton(R.drawable.ic_volume) { editor.toggleTool(Tool.AUDIO) }
+        } else {
+            SmallButton(R.drawable.ic_volume_off, enabled = false) { }
+        }
     }
-    Item("Split", R.drawable.ic_split, canSplit) { editor.splitText(position()) }
-    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
-    VisibilityItem(editor)
-    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateText() }
-    Item("Hapus", R.drawable.ic_delete) { editor.removeText() }
+    // Baris tengah: 3 tombol besar
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LargeButton("Color & Fill", R.drawable.ic_fill) { /* placeholder */ }
+        LargeButton("Border & Bayangan", R.drawable.ic_border) { /* placeholder */ }
+        LargeButton("Blending & Opacity", R.drawable.ic_blend) {
+            when (editor.selection) {
+                Selection.IMAGE -> editor.toggleTool(Tool.IMAGE_SIZE)
+                Selection.VIDEO -> editor.toggleTool(Tool.VIDEO_SIZE)
+                else -> Unit
+            }
+        }
+    }
+    // Baris bawah: 4 tombol
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LargeButton("Move & Transform", R.drawable.ic_move) {
+            when (editor.selection) {
+                Selection.IMAGE -> editor.toggleTool(Tool.IMAGE_PLACE)
+                Selection.VIDEO -> editor.toggleTool(Tool.VIDEO_PLACE)
+                else -> Unit
+            }
+        }
+        LargeButton("Edit Bentuk", R.drawable.ic_shape) {
+            if (editor.selection == Selection.IMAGE) editor.toggleTool(Tool.IMAGE_SIZE)
+        }
+        LargeButton("Presets", R.drawable.ic_preset) { /* placeholder */ }
+        LargeButton("Efek", R.drawable.ic_effect) { /* placeholder */ }
+    }
 }
 
 @Composable
-private fun AudioItems(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
-    ToolItems(editor, Tool.AUDIO)
-    val canSplit by remember {
-        derivedStateOf { editor.selectedAudio?.let { editor.project.canSplitAudio(it, position()) } == true }
+private fun TextToolbar(editor: EditorViewModel, position: () -> Long) {
+    val locked = editor.selectionLocked
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SmallButton(R.drawable.ic_speed) { /* placeholder */ }
+        Spacer(Modifier.width(4.dp))
+        SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
+        SmallButton(R.drawable.ic_split, enabled = canSplitText(editor, position())) {
+            editor.splitText(position())
+        }
+        SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
+        Spacer(Modifier.width(4.dp))
+        SmallButton(R.drawable.ic_volume_off, enabled = false) { }
     }
-    Item("Split", R.drawable.ic_split, canSplit) { editor.splitAudio(position()) }
-    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
-    VisibilityItem(editor)
-    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateAudio() }
-    Item("Ganti", R.drawable.ic_music) { onPickAudio(position(), editor.selectedAudio) }
-    Item("Hapus", R.drawable.ic_delete) { editor.removeAudio() }
-}
-
-@Composable
-private fun ImageItems(editor: EditorViewModel, position: () -> Long) {
-    ToolItems(editor, Tool.IMAGE_PLACE, Tool.IMAGE_SIZE)
-    val canSplit by remember {
-        derivedStateOf { editor.selectedImage?.let { editor.project.canSplitImage(it, position()) } == true }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LargeButton("Color & Fill", R.drawable.ic_fill) { editor.toggleTool(Tool.TEXT_COLOR) }
+        LargeButton("Border & Bayangan", R.drawable.ic_border) { /* placeholder */ }
+        LargeButton("Blending & Opacity", R.drawable.ic_blend) { editor.toggleTool(Tool.TEXT_SIZE) }
     }
-    Item("Split", R.drawable.ic_split, canSplit) { editor.splitImage(position()) }
-    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
-    VisibilityItem(editor)
-    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateImage() }
-    Item("Ganti", R.drawable.ic_replace) { editor.requestImage(editor.selectedImage) }
-    Item("Hapus", R.drawable.ic_delete) { editor.removeImage() }
-}
-
-@Composable
-private fun VideoItems(editor: EditorViewModel, position: () -> Long) {
-    ToolItems(editor, Tool.VIDEO_PLACE, Tool.VIDEO_SIZE)
-    val canSplit by remember {
-        derivedStateOf { editor.selectedVideo?.let { editor.project.canSplitVideo(it, position()) } == true }
-    }
-    Item("Split", R.drawable.ic_split, canSplit) { editor.splitVideo(position()) }
-    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
-    VisibilityItem(editor)
-    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateVideo() }
-    Item("Ganti", R.drawable.ic_replace) { editor.requestVideo(editor.selectedVideo) }
-    Item("Hapus", R.drawable.ic_delete) { editor.removeVideo() }
-}
-
-@Composable
-private fun VisibilityItem(editor: EditorViewModel) {
-    val hidden = editor.selectionHidden
-    Item(if (hidden) "Tampilkan" else "Sembunyi", if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye) {
-        editor.toggleSelectionHidden()
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LargeButton("Move & Transform", R.drawable.ic_move) { editor.toggleTool(Tool.TEXT_PLACE) }
+        LargeButton("Edit Teks", R.drawable.ic_text) { editor.toggleTool(Tool.TEXT_EDIT) }
+        LargeButton("Presets", R.drawable.ic_preset) { /* placeholder */ }
+        LargeButton("Efek", R.drawable.ic_effect) { /* placeholder */ }
     }
 }
 
 @Composable
-private fun ToolItems(editor: EditorViewModel, vararg tools: Tool) {
-    tools.forEach { Item(it.label, it.icon, active = editor.tool == it) { editor.toggleTool(it) } }
+private fun AudioToolbar(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
+    val locked = editor.selectionLocked
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SmallButton(R.drawable.ic_speed) { /* placeholder */ }
+        Spacer(Modifier.width(4.dp))
+        SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
+        SmallButton(R.drawable.ic_split, enabled = canSplitAudio(editor, position())) {
+            editor.splitAudio(position())
+        }
+        SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
+        Spacer(Modifier.width(4.dp))
+        SmallButton(R.drawable.ic_volume) { editor.toggleTool(Tool.AUDIO) }
+    }
+    // area kosong diisi menu preset
+    Text("Presets", Modifier.padding(top = 4.dp), fontSize = 12.sp, color = Color.Gray)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LargeButton("Preset 1", R.drawable.ic_preset) { /* placeholder */ }
+        LargeButton("Preset 2", R.drawable.ic_preset) { /* placeholder */ }
+        LargeButton("Preset 3", R.drawable.ic_preset) { /* placeholder */ }
+        LargeButton("Preset 4", R.drawable.ic_preset) { /* placeholder */ }
+    }
+}
+
+private fun canSplitMedia(editor: EditorViewModel, position: () -> Long): Boolean {
+    return when (editor.selection) {
+        Selection.IMAGE -> editor.selectedImage?.let { editor.project.canSplitImage(it, position()) } == true
+        Selection.VIDEO -> editor.selectedVideo?.let { editor.project.canSplitVideo(it, position()) } == true
+        else -> false
+    }
+}
+
+private fun canSplitText(editor: EditorViewModel, position: () -> Long): Boolean {
+    return editor.selectedText?.let { editor.project.canSplitText(it, position()) } == true
+}
+
+private fun canSplitAudio(editor: EditorViewModel, position: () -> Long): Boolean {
+    return editor.selectedAudio?.let { editor.project.canSplitAudio(it, position()) } == true
+}
+
+private fun trimStart(editor: EditorViewModel, positionMs: Long) {
+    when (editor.selection) {
+        Selection.TEXT -> editor.selectedText?.let { editor.setTextStart(it, positionMs) }
+        Selection.IMAGE -> editor.selectedImage?.let { editor.setImageStart(it, positionMs) }
+        Selection.VIDEO -> editor.selectedVideo?.let { editor.setVideoStart(it, positionMs) }
+        Selection.AUDIO -> editor.selectedAudio?.let { editor.setAudioStart(it, positionMs) }
+        else -> Unit
+    }
+}
+
+private fun trimEnd(editor: EditorViewModel, positionMs: Long) {
+    when (editor.selection) {
+        Selection.TEXT -> editor.selectedText?.let { editor.setTextEnd(it, positionMs) }
+        Selection.IMAGE -> editor.selectedImage?.let { editor.setImageEnd(it, positionMs) }
+        Selection.VIDEO -> editor.selectedVideo?.let { editor.setVideoEnd(it, positionMs) }
+        Selection.AUDIO -> editor.selectedAudio?.let { editor.setAudioEnd(it, positionMs) }
+        else -> Unit
+    }
 }
 
 @Composable
