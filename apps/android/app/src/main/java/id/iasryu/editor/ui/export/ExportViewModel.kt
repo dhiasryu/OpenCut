@@ -32,7 +32,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
     private var job: ExportJob? = null
 
     fun start(project: Project) {
-        if (running || project.clips.isEmpty()) return
+        if (running || project.totalMs <= 0L) return
         val unit = resolution.toFloat() / minOf(project.ratio.width, project.ratio.height)
         val settings = ExportSettings(
             (project.ratio.width * unit).roundToInt() / 2 * 2,
@@ -48,7 +48,8 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
         status = "Mengekspor..."
         running = true
         runCatching {
-            // klip tersembunyi diekspor gelap dan bisu
+            // klip tersembunyi diekspor gelap dan bisu; sisa waktu setelah klip terakhir
+            // ditambahkan sendiri oleh exportVideo sebagai bingkai latar
             val clips = project.clips.mapIndexed { i, clip ->
                 clip.copy(hidden = project.pictureHidden(i), volume = project.clipVolume(i))
             }

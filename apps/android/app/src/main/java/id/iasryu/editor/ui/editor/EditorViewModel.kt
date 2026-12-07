@@ -876,7 +876,22 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun seek(positionMs: Long) {
         seekCount++
+        // pemutar perlu dimuat ulang sekali agar bisa mencapai bingkai latar
+        if (project.padMs > 0L && player.mediaItemCount <= project.clips.size) {
+            player.load(getApplication(), project, positionMs)
+            return
+        }
         player.seekToTimeline(project, positionMs)
+    }
+
+    /**
+     * Pemutar hanya memuat bingkai latar sekali, saat kanvas pertama kali melewati klip
+     * terakhir. Dipanggil dari putaran bingkai, jadi tidak memuat ulang terus-menerus.
+     */
+    fun ensureCanvasSource(positionMs: Long) {
+        if (project.padMs > 0L && player.mediaItemCount <= project.clips.size) {
+            player.load(getApplication(), project, positionMs)
+        }
     }
 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }

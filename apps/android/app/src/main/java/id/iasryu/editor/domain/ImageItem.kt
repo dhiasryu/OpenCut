@@ -88,10 +88,12 @@ fun Project.setImageStart(id: Long, startMs: Long) = updateImage(id) {
     it.copy(startMs = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L)))
 }
 
-/** Menarik pegangan kanan. */
+/**
+ * Menarik pegangan kanan. Tidak dibatasi akhir klip: foto yang paling belakang
+ * memanjangkan video, dan sisa waktunya diisi latar kanvas.
+ */
 fun Project.setImageEnd(id: Long, endMs: Long) = updateImage(id) {
-    val lowest = it.startMs + MIN_CLIP_MS
-    it.copy(endMs = endMs.coerceIn(lowest, maxOf(totalMs, lowest)))
+    it.copy(endMs = endMs.coerceAtLeast(it.startMs + MIN_CLIP_MS))
 }
 
 /** Memotong foto menjadi dua bagian di posisi tertentu; pengaturan tampilannya ikut ke kedua bagian. */

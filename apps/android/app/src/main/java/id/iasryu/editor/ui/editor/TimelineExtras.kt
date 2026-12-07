@@ -92,14 +92,13 @@ internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
     }
 }
 
-/** Tombol + pada sambungan: tambah klip di sini atau pilih efek sambungan. */
+/** Tombol + pada sambungan: pilih efek sambungan antar klip. */
 @Composable
 internal fun BoundaryButton(
     editor: EditorViewModel,
     boundary: Int,
     x: Dp,
     areaHeight: Dp,
-    onAdd: (Int?, Int?) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val size = 20.dp
@@ -110,9 +109,8 @@ internal fun BoundaryButton(
                 open = true
             },
             contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(R.drawable.ic_plus), "Tambah klip atau efek", Modifier.size(14.dp), tint = Color.Black) }
+        ) { Icon(painterResource(R.drawable.ic_plus), "Tambah efek sambungan", Modifier.size(14.dp), tint = Color.Black) }
         DropdownMenu(open, { open = false }) {
-            DropdownMenuItem({ Text("Tambah klip di sini") }, { open = false; onAdd(boundary, null) })
             val title = when (boundary) {
                 0 -> "Efek masuk"
                 editor.project.clips.size -> "Efek keluar"

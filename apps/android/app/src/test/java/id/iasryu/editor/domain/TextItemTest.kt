@@ -18,7 +18,9 @@ class TextItemTest {
         assertEquals(listOf(7000L to 10000L), ranges(one.moveText(1, 99999)))
         assertEquals(listOf(3500L to 4000L), ranges(one.setTextStart(1, 99999)))
         assertEquals(listOf(1000L to 1500L), ranges(one.setTextEnd(1, 0)))
-        assertEquals(listOf(1000L to 10000L), ranges(one.setTextEnd(1, 99999)))
+        // pegangan kanan tidak lagi dibatasi akhir klip: teks yang paling belakang
+        // memanjangkan video, sisanya diisi latar kanvas
+        assertEquals(listOf(1000L to 99999L), ranges(one.setTextEnd(1, 99999)))
     }
 
     @Test fun belahDanDuplikat() {
@@ -35,7 +37,9 @@ class TextItemTest {
     }
 
     @Test fun teksTetapTerjangkauSetelahKlipDihapus() {
+        // panjang video mengikuti teks, jadi teks tidak perlu ditarik kembali saat klip dihapus
         val p = project.addText(8000, "a").copy(selected = 1).removeSelected()
-        assertEquals(listOf(3500L to 4000L), ranges(p))
+        assertEquals(listOf(8000L to 10000L), ranges(p))
+        assertEquals(10000L, p.totalMs)
     }
 }

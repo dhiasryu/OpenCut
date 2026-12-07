@@ -19,6 +19,7 @@ import androidx.media3.effect.TextureOverlay
 import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.backgroundFitRect
+import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -55,15 +56,27 @@ class BackgroundFrames(private val context: Context, private val width: Int, pri
         return listOf(OverlayEffect(listOf<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(picture))))
     }
 
+    /**
+     * Berkas PNG latar penuh (di atas hitam). Dipakai sebagai bingkai penutup setelah klip
+     * terakhir, supaya hasil ekspor ikut sepanjang objek yang paling belakang.
+     */
+    fun canvasPng(background: Background, file: File): File? = runCatching {
+        val frame = paint(background, overBlack = true) ?: return null
+        file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        file
+    }.getOrNull()
+
     /** Latar seukuran bingkai: warna dengan transparansinya, lalu gambar dengan skala penuh. */
-    private fun paint(background: Background): Bitmap? {
-        val key = "${background.color}:${background.alpha}:${background.uri}"
+    private fun paint(background: Background, overBlack: Boolean = false): Bitmap? {
+        val key = "${background.color}:${background.alpha}:${background.uri}:$overBlack"
         painted?.let { (cached, bitmap) -> if (cached == key && !bitmap.isRecycled) return bitmap }
         painted?.second?.let { if (!it.isRecycled) it.recycle() }
         painted = null
         val alpha = (background.alpha.coerceIn(0f, 1f) * 255f).roundToInt()
         val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(frame)
+        // bingkai latar untuk ekspor dilukis di atas hitam, karena MP4 membuang alfa
+        if (overBlack) canvas.drawColor(BLACK)
         val color = Paint().apply { this.color = background.color }
         color.alpha = alpha
         canvas.drawRect(Rect(0, 0, width, height), color)
@@ -85,8 +98,7 @@ class BackgroundFrames(private val context: Context, private val width: Int, pri
         return frame
     }
 
-    /** Salinan latar yang bagian gambar klipnya dibuat tembus pandang. */
-    private fun withHole(base: Bitmap, clip: Clip): Bitmap? {
+    /** Salinan latar yang bagian gambar klipnya dibuat tembus pandang. */    private fun withHole(base: Bitmap, clip: Clip): Bitmap? {
         // penuhi bingkai: gambar klip menutupi seluruh bingkai, latar tidak akan terlihat
         if (clip.crop) return null
         val (sourceWidth, sourceHeight) = aspect(clip) ?: return null

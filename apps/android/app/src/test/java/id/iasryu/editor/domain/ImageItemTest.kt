@@ -22,7 +22,9 @@ class ImageItemTest {
         assertEquals(listOf(7000L to 10000L), ranges(one.moveImage(1, 99999)))
         assertEquals(listOf(3500L to 4000L), ranges(one.setImageStart(1, 99999)))
         assertEquals(listOf(1000L to 1500L), ranges(one.setImageEnd(1, 0)))
-        assertEquals(listOf(1000L to 10000L), ranges(one.setImageEnd(1, 99999)))
+        // pegangan kanan tidak lagi dibatasi akhir klip: foto yang paling belakang
+        // memanjangkan video, sisanya diisi latar kanvas
+        assertEquals(listOf(1000L to 99999L), ranges(one.setImageEnd(1, 99999)))
     }
 
     @Test fun duplikatDanHapus() {
@@ -59,8 +61,10 @@ class ImageItemTest {
     }
 
     @Test fun fotoTetapTerjangkauSetelahKlipDihapus() {
+        // panjang video mengikuti foto, jadi foto tidak perlu ditarik kembali saat klip dihapus
         val p = project.addImage("a", 8000).copy(selected = 1).removeSelected()
-        assertEquals(listOf(3500L to 4000L), ranges(p))
+        assertEquals(listOf(8000L to 10000L), ranges(p))
+        assertEquals(10000L, p.totalMs)
     }
 
     @Test fun gantiBerkasMempertahankanPengaturan() {

@@ -18,8 +18,10 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Teks dan audio bebas: jumlah, waktu, dan lama tidak terikat klip; tidak ikut bergeser saat klip diubah.
 - Area edit adalah satu ruang baris untuk semua objek (teks, foto, video, audio). Satu objek menempati satu baris; objek berikutnya otomatis turun ke baris baru walau rentang waktunya tidak bertumpuk.
 - Tiap objek tampil sebagai bar berwarna sesuai jenisnya, dengan isi objek di dalamnya: isi teks, nama audio, dan potongan gambar (thumbnail) untuk foto/video. Kolom kiri berisi satu baris ikon mata + ikon jenis per objek.
-- Di bawah baris objek ada baris klip video utama (jenis dan tinggi sama dengan bar video, tidak bisa dipindah) dan baris latar (warna, transparansi, gambar) yang juga tidak bisa dipindah.
-- Latar kanvas ikut ke hasil ekspor: warna dan gambar mengisi bagian bingkai yang tidak ditempati gambar klip (`media/BackgroundFrames`, bagian kosong dihitung `domain/backgroundFitRect`). Video MP4 (H.264) tidak menyimpan kanal alfa; latar transparan tampil hitam saat diekspor, sedangkan di pratinjau tetap tembus pandang.
+- Di bawah baris objek ada baris klip video utama (jenis dan tinggi sama dengan bar video, tidak bisa dipindah) dan baris latar (warna, opasitas, gambar) yang juga tidak bisa dipindah.
+- Panjang video mengikuti objek (teks, foto, video) yang paling belakang, bukan klip. Klip dasar hanya mengisi bagian awal; sisa waktunya adalah bingkai latar kanvas, baik di pratinjau maupun di ekspor (`Project.totalMs`, `Project.padMs`, `Project.clipAt`, `Project.playbackClips`). Memanjangkan pegangan kanan teks atau foto otomatis memanjangkan video. Audio tidak memanjangkan video. Menambah klip baru sudah tidak ditawarkan lagi (`Project.clipMs` = klip dasar).
+- Latar kanvas ikut ke hasil ekspor: warna dan gambar mengisi bagian bingkai yang tidak ditempati gambar klip (`media/BackgroundFrames`, bagian kosong dihitung `domain/backgroundFitRect`). Bingkai latar setelah klip terakhir diekspor dari PNG latar (`BackgroundFrames.canvasPng`). Video MP4 (H.264) tidak menyimpan kanal alfa; latar transparan tampil hitam saat diekspor, sedangkan di pratinjau tetap tembus pandang (papan catur).
+- Penggeser latar memakai opasitas: 0% = tembus pandang, 100% = penuh berwarna. Foto tidak lagi menutup latar dengan warna hitam, jadi latar terlihat di sekitar foto yang tidak memenuhi bingkai.
 - Baris atas tampil paling depan.
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.

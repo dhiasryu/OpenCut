@@ -1,6 +1,16 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.8 (versionCode 48). Belum diuji pemilik di perangkat; belum ada hasil Actions untuk commit ini.
+- Penggeser latar dibetulkan: label dan arahnya sekarang opasitas (0% = tembus pandang, 100% = penuh berwarna). Sebelumnya label "transparansi" terbalik sehingga 0% membuat latar penuh dan 100% menghilangkannya; nilai yang sudah tersimpan di proyek tidak berubah makna (`Background.alpha` tetap 1 = penuh).
+- Latar warna kini terlihat di pratinjau: lapisan foto tidak lagi menutupi seluruh bingkai dengan hitam, sehingga latar kanvas tampil di sekitar foto yang tidak memenuhi bingkai. Saat latar tembus pandang, pratinjau menampilkan papan catur (`TransparencyGrid`) sebagai penanda transparansi.
+- Panjang video tidak lagi ditentukan klip. `Project.totalMs` = yang terpanjang antara klip dasar dan akhir objek (teks, foto, video) paling belakang; sisa waktu setelah klip terakhir diisi bingkai latar kanvas (`Project.padMs`, `Project.clipAt`, `Project.playbackClips`). Pratinjau memuat satu sumber hening tambahan untuk bingkai itu (`media/Playback`, `EditorViewModel.ensureCanvasSource`), dan ekspor menambahkan satu bingkai PNG latar (`BackgroundFrames.canvasPng`) sehingga hasil ekspor ikut sepanjang objek paling belakang. Audio tidak memanjangkan video.
+- Pegangan kanan teks dan foto tidak lagi dibatasi akhir klip, sehingga memanjangkan objek memanjangkan video. Dua test yang mengharapkan batas lama disesuaikan (`TextItemTest`, `ImageItemTest`); test JSON tidak diubah. Test baru `CanvasTest` (enam kasus). Seluruh 78 test domain/kodek lulus dijalankan lokal (JDK 17 + kotlinc).
+- Fitur tambah klip dihapus dari antarmuka: pilihan "Klip" di lembar tambah dan "Tambah klip di sini" di menu sambungan. Baris klip dasar tetap ada karena Media3 Transformer membutuhkan media acuan untuk pratinjau dan ekspor; baris itu kini hanya mengisi bagian awal dan tidak lagi menjadi patokan panjang video.
+- Belum diuji di perangkat: tampilan latar warna/gambar di sekitar foto, papan catur transparansi, memanjangkan teks/foto melewati akhir klip, dan hasil ekspor yang ikut memanjang (bingkai latar di ujung video).
+- Sisa permintaan pemilik yang belum dikerjakan: menghapus baris klip sepenuhnya. Ini menuntut penggantian dasar pratinjau dan ekspor Media3 (butuh media acuan), jadi perlu diputuskan terpisah.
+
+## 2026-12-07, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.7 (versionCode 47). Belum diuji pemilik di perangkat.
 - Perubahan: latar kanvas kini ikut ke hasil ekspor. Warna latar, transparansinya, dan gambar latar dilukis pada bagian bingkai yang tidak ditempati gambar klip, sehingga hasil ekspor sama dengan pratinjau (`media/BackgroundFrames.kt`; bagian kosong dihitung di `domain/Background.kt` lewat `backgroundFitRect`). Latar bawaan (hitam penuh) tidak menambah efek apa pun, jadi ekspor lama tidak berubah.
 - Klip dengan "Penuhi bingkai" atau rasio yang sama dengan bingkai tidak memakai latar (seluruh bingkai sudah ditempati gambar). Klip yang disembunyikan tetap hitam penuh. Bila ukuran gambar klip tidak terbaca, latar tidak digambar agar gambar klip tidak tertutup.

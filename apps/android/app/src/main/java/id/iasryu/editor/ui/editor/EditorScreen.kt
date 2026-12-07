@@ -108,7 +108,8 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 editor.follow(current)
             }
             val index = player.currentMediaItemIndex
-            val clip = editor.project.clips.getOrNull(index)
+            // setelah klip terakhir, bingkai latar kanvas yang tampil
+            val clip = editor.project.clipAt(index)
             val offset = editor.project.offsetOf(index)
             position = clock.tick(
                 key = index to editor.seekCount,
@@ -119,6 +120,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 endMs = offset + (clip?.lengthMs ?: 0L),
             )
             playing = player.isPlaying
+            editor.ensureCanvasSource(position)
             editor.syncAudio(position)
         }
     }
@@ -181,7 +183,6 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            AddOption("Klip", R.drawable.ic_plus) { addMenu = false; onAdd(null, null) }
                             AddOption("Teks", R.drawable.ic_text) { addMenu = false; editor.addText(position0()) }
                             AddOption("Foto", R.drawable.ic_photo) { addMenu = false; editor.requestImage() }
                             AddOption("Video", R.drawable.ic_plus) { addMenu = false; editor.requestVideo() }

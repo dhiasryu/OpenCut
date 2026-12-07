@@ -278,8 +278,9 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                         )
                     }
                 }
-                Text("Transparansi: ${((1f - background.alpha) * 100).roundToInt()}%", fontSize = 12.sp)
-                Slider(1f - background.alpha, { value -> editor.updateBackground { it.copy(alpha = 1f - value) } })
+                // penggeser mengikuti arah opasitas: 0% = tembus pandang, 100% = penuh berwarna
+                Text("Opasitas latar: ${(background.alpha * 100).roundToInt()}%", fontSize = 12.sp)
+                Slider(background.alpha, { value -> editor.updateBackground { it.copy(alpha = value) } })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(onClick = { editor.requestBackgroundImage() }) {
                         Text(if (background.hasImage) "Ganti gambar" else "Pilih gambar")
@@ -289,8 +290,9 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                     }
                 }
                 Text(
-                    "Latar memenuhi layar dan tidak bisa dipindah. Warna dan gambar ikut ke hasil ekspor; " +
-                        "video MP4 tidak menyimpan transparansi, jadi bagian transparan tampil hitam.",
+                    "Opasitas 0% membuat latar tembus pandang (pratinjau menampilkan papan catur). " +
+                        "Warna dan gambar ikut ke hasil ekspor, tetapi video MP4 tidak menyimpan transparansi, " +
+                        "jadi bagian transparan tampil hitam di hasil ekspor.",
                     fontSize = 11.sp, color = Color.Gray,
                 )
             }

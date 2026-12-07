@@ -240,7 +240,7 @@ private fun Tracks(
                         (0..project.clips.size).forEach { boundary ->
                             // disembunyikan di sisi klip terpilih agar tidak menutupi pegangannya
                             if (boundary != chosenClip && boundary - 1 != chosenClip) {
-                                BoundaryButton(editor, boundary, widthOf(project.offsetOf(boundary)), clipHeight, onAdd)
+                                BoundaryButton(editor, boundary, widthOf(project.offsetOf(boundary)), clipHeight)
                             }
                         }
                     }

@@ -60,10 +60,12 @@ fun Project.setTextStart(id: Long, startMs: Long) = updateText(id) {
     it.copy(startMs = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L)))
 }
 
-/** Menarik pegangan kanan. */
+/**
+ * Menarik pegangan kanan. Tidak dibatasi akhir klip: teks yang paling belakang
+ * memanjangkan video, dan sisa waktunya diisi latar kanvas.
+ */
 fun Project.setTextEnd(id: Long, endMs: Long) = updateText(id) {
-    val lowest = it.startMs + MIN_CLIP_MS
-    it.copy(endMs = endMs.coerceIn(lowest, maxOf(totalMs, lowest)))
+    it.copy(endMs = endMs.coerceAtLeast(it.startMs + MIN_CLIP_MS))
 }
 
 fun Project.canSplitText(id: Long, positionMs: Long): Boolean {

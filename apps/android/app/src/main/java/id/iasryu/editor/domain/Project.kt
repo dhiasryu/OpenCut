@@ -28,6 +28,9 @@ data class Clip(
 ) {
     val lengthMs get() = endMs - startMs
 
+    /** Bingkai latar tanpa berkas: hanya menampilkan latar kanvas dan objek di atasnya. */
+    val isCanvas get() = isImage && uri.isBlank()
+
     /** Hasil menarik pegangan kiri sejauh deltaMs (positif = ke kanan). */
     fun dragStart(deltaMs: Long): Clip =
         if (isImage) resizeImage(lengthMs - deltaMs)
@@ -41,6 +44,15 @@ data class Clip(
     // foto tidak punya posisi sumber, hanya lama tampil
     private fun resizeImage(length: Long) = copy(startMs = 0L, endMs = length.coerceIn(MIN_CLIP_MS, sourceMs))
 }
+
+/** Bingkai latar sepanjang lengthMs, dipakai setelah klip terakhir agar objek tetap tampil. */
+fun canvasClip(lengthMs: Long) = Clip(
+    uri = "",
+    sourceMs = lengthMs.coerceAtLeast(0L),
+    startMs = 0L,
+    endMs = lengthMs.coerceAtLeast(0L),
+    isImage = true,
+)
 
 enum class AspectRatio(val label: String, val width: Int, val height: Int) {
     PORTRAIT("9:16", 9, 16),
@@ -63,15 +75,44 @@ data class Project(
     /** Latar kanvas; selalu memenuhi bingkai, di bawah semua objek, dan tidak bisa dipindah. */
     val background: Background = Background(),
 ) {
-    val totalMs get() = clips.sumOf { it.lengthMs }
+    /** Panjang seluruh klip dasar, tanpa bingkai latar tambahan. */
+    val clipMs get() = clips.sumOf { it.lengthMs }
+
+    /** Akhir objek teks, foto, atau video yang paling belakang. Audio tidak memanjangkan video. */
+    val itemsEndMs get() = maxOf(
+        texts.maxOfOrNull { it.endMs } ?: 0L,
+        images.maxOfOrNull { it.endMs } ?: 0L,
+        videos.maxOfOrNull { it.endMs } ?: 0L,
+    )
+
+    /**
+     * Panjang video mengikuti objek yang paling belakang, bukan klip. Klip hanya mengisi
+     * bagian awal timeline; sisanya bingkai latar kanvas beserta objek di atasnya.
+     */
+    val totalMs get() = maxOf(clipMs, itemsEndMs)
+
+    /** Sisa waktu setelah klip terakhir; diisi latar kanvas. */
+    val padMs get() = (totalMs - clipMs).coerceAtLeast(0L)
+
+    /** Klip yang dipakai pemutar dan ekspor: klip dasar, lalu bingkai latar bila perlu. */
+    fun playbackClips(): List<Clip> = if (padMs > 0L) clips + canvasClip(padMs) else clips
+
+    /** Klip pada urutan tertentu; urutan setelah klip terakhir adalah bingkai latar. */
+    fun clipAt(index: Int): Clip? {
+        clips.getOrNull(index)?.let { return it }
+        return if (index == clips.size && padMs > 0L) canvasClip(padMs) else null
+    }
+
     val selectedIndex get() = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
 
     /** Waktu mulai klip pada timeline gabungan. */
     fun offsetOf(index: Int) = clips.take(index).sumOf { it.lengthMs }
 
-    /** Mengembalikan (nomor klip, posisi di dalam klip). */
+    /** Mengembalikan (nomor klip, posisi di dalam klip); nomor clips.size berarti bingkai latar. */
     fun locate(ms: Long): Pair<Int, Long> {
-        var rest = ms.coerceIn(0L, totalMs)
+        if (padMs > 0L && ms >= clipMs) return clips.size to (ms - clipMs)
+        if (clips.isEmpty()) return 0 to 0L
+        var rest = ms.coerceIn(0L, clipMs)
         clips.forEachIndexed { i, clip ->
             if (rest < clip.lengthMs || i == clips.lastIndex) return i to rest
             rest -= clip.lengthMs

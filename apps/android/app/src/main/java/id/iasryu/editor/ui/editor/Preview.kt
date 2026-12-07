@@ -45,8 +45,9 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
     val videoSizes = remember { mutableStateMapOf<Long, IntSize>() }
     val dragging = remember { mutableStateOf(false) }
     // dibaca di tahap gambar saja, tanpa menyusun ulang seluruh layar
-    val index by remember(project.clips) { derivedStateOf { project.locate(position()).first } }
-    val clip = project.clips.getOrNull(index) ?: return
+    val index by remember(project) { derivedStateOf { project.locate(position()).first } }
+    // setelah klip terakhir, bingkai latar kanvas yang tampil
+    val clip = project.clipAt(index) ?: return
     val previewContext = LocalContext.current
     LaunchedEffect(project.clips) {
         project.clips.filter { it.isImage }.forEach { loadPreview(previewContext, it.uri) }
@@ -61,6 +62,8 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                 .layerGestures(editor, position, textSizes, imageSizes, videoSizes, dragging),
             contentAlignment = Alignment.Center,
         ) {
+            // papan catur di bawah latar agar transparansi terlihat di pratinjau
+            if (project.background.alpha < 0.999f) TransparencyGrid()
             // latar kanvas: warna beserta transparansinya, lalu gambarnya
             BackgroundLayer(project.background)
             AndroidView(
@@ -80,13 +83,16 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                 },
                 onRelease = { it.player = null },
                 modifier = Modifier.fillMaxSize().graphicsLayer {
+                    // bingkai latar tidak punya gambar video; pemutar disembunyikan agar
+                    // latar kanvas dan objek di atasnya terlihat utuh
+                    alpha = if (clip.isCanvas) 0f else 1f
                     val look = look()
                     scaleX = look.scale
                     scaleY = look.scale
                     translationX = look.offsetX * size.width
                 },
             )
-            if (clip.isImage) {
+            if (clip.isImage && !clip.isCanvas) {
                 val context = LocalContext.current
                 var picture by remember(clip.uri) { mutableStateOf(cachedPreview(clip.uri)) }
                 LaunchedEffect(clip.uri) { picture = loadPreview(context, clip.uri) }
@@ -98,7 +104,8 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                             scaleX = now.scale
                             scaleY = now.scale
                             translationX = now.offsetX * size.width
-                        }.background(Color.Black),
+                        },
+                        // tanpa latar hitam, agar latar kanvas terlihat di sekitar foto
                         contentScale = if (clip.crop) ContentScale.Crop else ContentScale.Fit,
                     )
                 }

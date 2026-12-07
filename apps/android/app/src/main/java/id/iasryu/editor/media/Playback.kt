@@ -35,9 +35,9 @@ fun ExoPlayer.load(context: Context, project: Project, positionMs: Long) {
     pause()
     val factory = DefaultMediaSourceFactory(context)
     setMediaSources(
-        project.clips.map { clip ->
-            // Foto digambar oleh layar pratinjau. Pemutar cukup menjalankan trek hening
-            // sepanjang durasinya agar waktu berjalan halus.
+        project.playbackClips().map { clip ->
+            // Foto dan bingkai latar digambar oleh layar pratinjau. Pemutar cukup menjalankan
+            // trek hening sepanjang durasinya agar waktu berjalan halus.
             if (clip.isImage) SilenceMediaSource(clip.lengthMs * 1000)
             else factory.createMediaSource(clip.toMediaItem())
         }
@@ -47,7 +47,7 @@ fun ExoPlayer.load(context: Context, project: Project, positionMs: Long) {
 }
 
 fun Player.seekToTimeline(project: Project, positionMs: Long) {
-    if (project.clips.isEmpty()) return
+    if (project.totalMs <= 0L) return
     val (index, inside) = project.locate(positionMs)
     seekTo(index, inside)
 }

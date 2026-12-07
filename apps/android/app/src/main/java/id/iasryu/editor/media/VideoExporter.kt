@@ -23,6 +23,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
+import id.iasryu.editor.domain.canvasClip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.TextItem
@@ -74,15 +75,24 @@ fun exportVideo(
 ): ExportJob {
     // audio yang seluruhnya berada setelah akhir video diabaikan
     val audios = s.audios.filter { it.endIn(s.totalMs) > it.startMs }
-    val parts = clips.indices.map { File(context.cacheDir, "part$it.mp4") }
+    // waktu setelah klip terakhir diisi latar kanvas, agar video sepanjang objek paling belakang
+    val padMs = (s.totalMs - clips.sumOf { it.lengthMs }).coerceAtLeast(0L)
+    val canvasFile = if (padMs > 0L) File(context.cacheDir, "canvas.png") else null
+    val rendered = if (canvasFile == null) clips else clips + canvasClip(padMs).copy(
+        uri = Uri.fromFile(canvasFile).toString(),
+        mime = "image/png",
+    )
+    val parts = rendered.indices.map { File(context.cacheDir, "part$it.mp4") }
     val result = File(context.cacheDir, "export.mp4")
-    val job = ExportJob(parts + result)
+    val job = ExportJob(parts + result + listOfNotNull(canvasFile))
     job.clean()
     // bingkai foto dibuat sekali, lalu dipakai ulang oleh semua klip
     val frames = PhotoFrames(context, s.width, s.height)
     val videoFrames = VideoFrames(context, s.width, s.height)
     val backgrounds = BackgroundFrames(context, s.width, s.height)
     job.extraClean = { frames.release(); videoFrames.release(); backgrounds.release() }
+    // berkas latar ditulis setelah pembersihan agar tidak ikut terhapus
+    if (canvasFile != null) backgrounds.canvasPng(s.background, canvasFile)
 
     fun finish(file: File) {
         val message = runCatching { saveToGallery(context, file) }
@@ -146,8 +156,8 @@ fun exportVideo(
 
     // urutan: ukuran bingkai, pembatas FPS, efek, lalu teks agar teks tidak ikut bergerak
     fun videoEffects(index: Int): List<Effect> {
-        val clip = clips[index]
-        val offset = clips.take(index).sumOf { it.lengthMs }
+        val clip = rendered[index]
+        val offset = rendered.take(index).sumOf { it.lengthMs }
         val list = mutableListOf<Effect>(
             Presentation.createForWidthAndHeight(
                 s.width,
@@ -168,15 +178,15 @@ fun exportVideo(
     }
 
     fun renderClip(index: Int) {
-        onProgress("Memproses klip ${index + 1} dari ${clips.size}...")
+        onProgress("Memproses klip ${index + 1} dari ${rendered.size}...")
         // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
         // semua klip harus sama-sama punya atau tidak punya jalur suara
-        val silent = clips.all { it.isImage || it.volume == 0f } && audios.isEmpty()
-        val clip = clips[index]
+        val silent = rendered.all { it.isImage || it.volume == 0f } && audios.isEmpty()
+        val clip = rendered[index]
         val volume = clip.volume
         val processors: List<AudioProcessor> =
             if (volume < 1f) listOf(GainProcessor { volume }) else emptyList()
-        val builder = EditedMediaItem.Builder(clips[index].toMediaItem())
+        val builder = EditedMediaItem.Builder(rendered[index].toMediaItem())
         if (clip.isImage) builder.setFrameRate(s.fps)
         val item = builder
             .setRemoveAudio(silent)
@@ -192,8 +202,8 @@ fun exportVideo(
             .build()
         run(composition, parts[index]) {
             when {
-                index < clips.lastIndex -> renderClip(index + 1)
-                clips.size > 1 || audios.isNotEmpty() -> join()
+                index < rendered.lastIndex -> renderClip(index + 1)
+                rendered.size > 1 || audios.isNotEmpty() -> join()
                 else -> finish(parts[index])
             }
         }
