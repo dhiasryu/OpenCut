@@ -46,7 +46,7 @@ fun Project.addAudio(uri: String, sourceMs: Long, positionMs: Long): Project {
     val newId = nextAudioId()
     val start = positionMs.coerceIn(0L, latestStart())
     // item baru otomatis berada di baris paling atas
-    return copy(audios = audios + AudioItem(newId, uri, sourceMs, start, start + sourceMs, lane = -newId))
+    return copy(audios = audios + AudioItem(newId, uri, sourceMs, start, start + sourceMs, lane = -newId.toInt()))
 }
 
 fun Project.updateAudio(id: Long, change: (AudioItem) -> AudioItem) =

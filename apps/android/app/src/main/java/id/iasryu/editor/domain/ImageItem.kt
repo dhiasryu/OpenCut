@@ -68,7 +68,7 @@ fun Project.addImage(uri: String, positionMs: Long): Project {
     val end = minOf(start + IMAGE_LAYER_DEFAULT_MS, totalMs)
     val newId = nextImageId()
     // item baru otomatis berada di baris paling atas
-    return copy(images = images + ImageItem(newId, uri, start, end, lane = -newId))
+    return copy(images = images + ImageItem(newId, uri, start, end, lane = -newId.toInt()))
 }
 
 fun Project.updateImage(id: Long, change: (ImageItem) -> ImageItem) =

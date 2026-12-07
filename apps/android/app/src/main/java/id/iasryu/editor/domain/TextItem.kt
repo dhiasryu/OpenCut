@@ -43,7 +43,7 @@ fun Project.addText(positionMs: Long, content: String): Project {
     val end = minOf(start + TEXT_DEFAULT_MS, totalMs)
     val newId = nextTextId()
     // item baru otomatis berada di baris paling atas
-    return copy(texts = texts + TextItem(newId, content, start, end, lane = -newId))
+    return copy(texts = texts + TextItem(newId, content, start, end, lane = -newId.toInt()))
 }
 
 fun Project.updateText(id: Long, change: (TextItem) -> TextItem) =
