@@ -47,7 +47,7 @@ private object AboveAnchor : PopupPositionProvider {
 @Composable
 internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace: () -> Unit) {
     Popup(AboveAnchor, onDismissRequest = { editor.closeQuickMenu() }, properties = PopupProperties(focusable = true)) {
-        Surface(color = Color(0xFF3A3A42), shape = RoundedCornerShape(10.dp), shadowElevation = 6.dp) {
+        Surface(color = Color(0xFF1E253D), shape = RoundedCornerShape(12.dp), shadowElevation = 8.dp) {
             Row(Modifier.padding(horizontal = 4.dp)) {
                 val project = editor.project
                 val canSplit = when (editor.selection) {

@@ -28,7 +28,7 @@ import id.iasryu.editor.R
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.PlayClock
 
-internal val PanelColor = Color(0xFF1C1C21)
+internal val PanelColor = Color(0xFF151A2E)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -38,7 +38,7 @@ private fun AddOption(label: String, icon: Int, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(56.dp).background(Color(0xFF2A2A32), RoundedCornerShape(12.dp)),
+            Modifier.size(56.dp).background(Color(0xFF1E253D), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.White)
@@ -216,7 +216,7 @@ private fun TimeLabel(position: () -> Long, totalMs: Long, modifier: Modifier) {
 @Composable
 private fun TopBar(editor: EditorViewModel) {
     var menu by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    Box(Modifier.fillMaxWidth().background(PanelColor).padding(horizontal = 8.dp, vertical = 4.dp)) {
         IconButton(onClick = { editor.open(Screen.HOME) }, Modifier.align(Alignment.CenterStart)) {
             Icon(painterResource(R.drawable.ic_back), "Kembali")
         }

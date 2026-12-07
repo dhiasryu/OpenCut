@@ -44,7 +44,7 @@ internal val BASE_SECOND = 56.dp
 private const val MIN_ZOOM = 0.15f
 private const val MAX_ZOOM = 4f
 internal val SelectedColor = Color(0xFFFFC928)
-internal val TrackColor = Color(0xFF2A2A31)
+internal val TrackColor = Color(0xFF1E253D)
 internal val AREA_GAP = 4.dp
 
 @Composable
