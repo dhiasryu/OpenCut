@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.7 (versionCode 57). Belum diuji pemilik di perangkat.
+- Menu + (Tambah) ditata ulang menyerupai panel objek/elemen pada referensi: panel gelap, judul dengan tombol tutup, grid 2 kolom kartu ikon (Teks, Foto, Video, Audio) dengan ikon video yang benar.
+- Tidak ada perubahan logika/format proyek.
+- Actions: menunggu hasil.
+
+## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.6 (versionCode 56). Belum diuji pemilik di perangkat.
 - Warna dikembalikan ke palet sebelum 0.26.4 (biru primer #2F7CF6, latar gelap #17171B, permukaan abu #2A2A32/#3A3A42, aksen gradien biru #55BDF7/#2457CC) tanpa mengubah penataan tombol/panel menu terbaru.
 - Tidak ada perubahan logika/format proyek.

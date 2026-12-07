@@ -34,17 +34,18 @@ internal val SurfaceSoft = Color(0xFF2A2A32)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun AddOption(label: String, icon: Int, onClick: () -> Unit) {
+private fun AddOption(label: String, icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        Modifier.width(88.dp).clickable(onClick = onClick).padding(8.dp),
+        modifier.clickable(onClick = onClick).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(64.dp).background(SurfaceSoft, RoundedCornerShape(18.dp))
-                .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(18.dp)),
+            Modifier.fillMaxWidth().aspectRatio(1f)
+                .background(SurfaceSoft, RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(icon), null, Modifier.size(30.dp), tint = Color.White)
+            Icon(painterResource(icon), null, Modifier.size(34.dp), tint = Color.White)
         }
         Spacer(Modifier.height(8.dp))
         Text(label, fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Medium)
@@ -177,20 +178,27 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
                     onDismissRequest = { addMenu = false },
                     sheetState = sheetState,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    containerColor = PanelColor,
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Tambah", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        FlowRow(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            AddOption("Teks", R.drawable.ic_text) { addMenu = false; editor.addText(position0()) }
-                            AddOption("Foto", R.drawable.ic_photo) { addMenu = false; editor.requestImage() }
-                            AddOption("Video", R.drawable.ic_plus) { addMenu = false; editor.requestVideo() }
-                            AddOption("Audio", R.drawable.ic_music) { addMenu = false; onPickAudio(position0(), null) }
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Tambah", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick = { addMenu = false }) {
+                                Text("×", fontSize = 24.sp, color = Color.White)
+                            }
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AddOption("Teks", R.drawable.ic_text, Modifier.weight(1f)) { addMenu = false; editor.addText(position0()) }
+                                AddOption("Foto", R.drawable.ic_photo, Modifier.weight(1f)) { addMenu = false; editor.requestImage() }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AddOption("Video", R.drawable.ic_video, Modifier.weight(1f)) { addMenu = false; editor.requestVideo() }
+                                AddOption("Audio", R.drawable.ic_music, Modifier.weight(1f)) { addMenu = false; onPickAudio(position0(), null) }
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
                     }
                 }
             }
