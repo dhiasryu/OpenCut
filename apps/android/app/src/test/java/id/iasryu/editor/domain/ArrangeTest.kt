@@ -9,7 +9,7 @@ class ArrangeTest {
 
     @Test fun geserBarisMenukarYangBertumpuk() {
         val two = project.addText(0, "a").addText(1000, "b")
-        assertEquals(mapOf(1L to 0, 2L to 1), lanesOf(two.texts))
+        assertEquals(mapOf(1L to 1, 2L to 0), lanesOf(two.texts))
         val swapped = two.setTextLane(1, 1)
         assertEquals(mapOf(1L to 1, 2L to 0), lanesOf(swapped.texts))
         assertEquals(listOf(1L, 2L), swapped.textsInDrawOrder().map { it.id })
@@ -53,8 +53,9 @@ class ArrangeTest {
         // dua teks yang rentangnya tidak bertumpuk tetap masing-masing satu baris
         val two = project.addText(0, "a").addText(4000, "b")
         assertEquals(setOf(0, 1), two.overlayLanes().values.toSet())
-        assertEquals(0, two.overlayLanes().getValue(overlayKey(OverlayKind.TEXT, 1)))
-        assertEquals(1, two.overlayLanes().getValue(overlayKey(OverlayKind.TEXT, 2)))
+        // item yang baru ditambah berada di baris paling atas
+        assertEquals(1, two.overlayLanes().getValue(overlayKey(OverlayKind.TEXT, 1)))
+        assertEquals(0, two.overlayLanes().getValue(overlayKey(OverlayKind.TEXT, 2)))
         // memindah baris menukar urutannya
         val swapped = two.setOverlayLane(OverlayKind.TEXT, 1, 1)
         assertEquals(2, swapped.overlayLanes().values.toSet().size)

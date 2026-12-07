@@ -1,6 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.10 (versionCode 60). Belum diuji pemilik di perangkat.
+- Perubahan: setiap menambah item/objek (teks, foto, video overlay, audio) kini otomatis berada di baris paling atas pada area edit (lane bernilai negatif id baru, sehingga urutan `overlayLanes` menempatkannya paling atas); perilaku geser antar baris tidak berubah.
+- Tidak ada perubahan format proyek; test JSON tetap.
+- Actions: menunggu hasil.
+
+## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.9 (versionCode 59). Belum diuji pemilik di perangkat.
 - Perbaikan build APK 0.26.8 yang gagal: hapus impor `ContextCompat` duplikat, ganti parameter `selectedIconColor` yang tidak ada pada `FilterChipDefaults.filterChipColors` dengan `selectedLeadingIconColor`, dan perbaiki urutan argumen `Text` (modifier dinamai) pada teks kosong galeri.
 - Menu + tetap: kategori Bentuk/Media/Audio/Kosong, galeri media/audio perangkat, tombol tambah teks.

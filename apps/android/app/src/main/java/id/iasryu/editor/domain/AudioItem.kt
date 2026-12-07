@@ -43,8 +43,10 @@ private fun Project.nextAudioId() = (audios.maxOfOrNull { it.id } ?: 0L) + 1
 private fun Project.latestStart() = (totalMs - MIN_CLIP_MS).coerceAtLeast(0L)
 
 fun Project.addAudio(uri: String, sourceMs: Long, positionMs: Long): Project {
+    val newId = nextAudioId()
     val start = positionMs.coerceIn(0L, latestStart())
-    return copy(audios = audios + AudioItem(nextAudioId(), uri, sourceMs, start, start + sourceMs))
+    // item baru otomatis berada di baris paling atas
+    return copy(audios = audios + AudioItem(newId, uri, sourceMs, start, start + sourceMs, lane = -newId))
 }
 
 fun Project.updateAudio(id: Long, change: (AudioItem) -> AudioItem) =

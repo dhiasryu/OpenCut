@@ -48,8 +48,10 @@ private fun Project.latestVideoStart() = (totalMs - MIN_CLIP_MS).coerceAtLeast(0
 fun Project.addVideo(uri: String, sourceMs: Long, positionMs: Long): Project {
     if (totalMs < MIN_CLIP_MS) return this
     val start = positionMs.coerceIn(0L, latestVideoStart())
+    val newId = nextVideoId()
     val length = minOf(sourceMs.coerceAtLeast(MIN_CLIP_MS), VIDEO_LAYER_DEFAULT_MS)
-    return copy(videos = videos + VideoItem(nextVideoId(), uri, sourceMs, start, start + length))
+    // item baru otomatis berada di baris paling atas
+    return copy(videos = videos + VideoItem(newId, uri, sourceMs, start, start + length, lane = -newId))
 }
 
 fun Project.updateVideo(id: Long, change: (VideoItem) -> VideoItem) =

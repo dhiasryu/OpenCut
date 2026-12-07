@@ -41,7 +41,9 @@ fun Project.addText(positionMs: Long, content: String): Project {
     if (totalMs < MIN_CLIP_MS) return this
     val start = positionMs.coerceIn(0L, totalMs - MIN_CLIP_MS)
     val end = minOf(start + TEXT_DEFAULT_MS, totalMs)
-    return copy(texts = texts + TextItem(nextTextId(), content, start, end))
+    val newId = nextTextId()
+    // item baru otomatis berada di baris paling atas
+    return copy(texts = texts + TextItem(newId, content, start, end, lane = -newId))
 }
 
 fun Project.updateText(id: Long, change: (TextItem) -> TextItem) =
