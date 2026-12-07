@@ -1,6 +1,13 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.8 (versionCode 58). Belum diuji pemilik di perangkat.
+- Menu + (Tambah) ditata ulang: baris kategori Bentuk/Media/Audio/Kosong, area galeri di bawah, tombol tambah teks di pojok kanan atas. Media menampilkan galeri foto/video perangkat; Audio menampilkan daftar lagu perangkat dalam kotak dengan nama dan durasi; Bentuk dan Kosong masih placeholder.
+- Menambah izin baca media (READ_MEDIA_* / READ_EXTERNAL_STORAGE) untuk galeri.
+- Tidak ada perubahan logika/format proyek.
+- Actions: menunggu hasil.
+
+## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.7 (versionCode 57). Belum diuji pemilik di perangkat.
 - Menu + (Tambah) ditata ulang menyerupai panel objek/elemen pada referensi: panel gelap, judul dengan tombol tutup, grid 2 kolom kartu ikon (Teks, Foto, Video, Audio) dengan ikon video yang benar.
 - Tidak ada perubahan logika/format proyek.

@@ -4,6 +4,11 @@
     <!-- Aplikasi ini sengaja offline: cegah izin internet dari pustaka mana pun. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <!-- Media dipilih lewat pemilih bawaan sistem, jadi tidak perlu izin galeri. -->
+    <!-- Izin baca media untuk galeri di dalam menu Tambah (Android 13+). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

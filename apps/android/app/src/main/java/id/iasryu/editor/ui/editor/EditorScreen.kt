@@ -173,34 +173,12 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
                 }
             }
             if (addMenu) {
-                val sheetState = rememberModalBottomSheetState()
-                ModalBottomSheet(
-                    onDismissRequest = { addMenu = false },
-                    sheetState = sheetState,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    containerColor = PanelColor,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Tambah", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Spacer(Modifier.weight(1f))
-                            IconButton(onClick = { addMenu = false }) {
-                                Text("×", fontSize = 24.sp, color = Color.White)
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AddOption("Teks", R.drawable.ic_text, Modifier.weight(1f)) { addMenu = false; editor.addText(position0()) }
-                                AddOption("Foto", R.drawable.ic_photo, Modifier.weight(1f)) { addMenu = false; editor.requestImage() }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AddOption("Video", R.drawable.ic_video, Modifier.weight(1f)) { addMenu = false; editor.requestVideo() }
-                                AddOption("Audio", R.drawable.ic_music, Modifier.weight(1f)) { addMenu = false; onPickAudio(position0(), null) }
-                            }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                    }
-                }
+                AddMenuSheet(
+                    editor = editor,
+                    position0 = position0,
+                    onPickAudio = onPickAudio,
+                    onDismiss = { addMenu = false },
+                )
             }
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
             Toolbar(editor, position0, onPickAudio)
