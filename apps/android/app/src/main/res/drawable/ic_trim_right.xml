@@ -6,6 +6,6 @@
     <path android:pathData="M4,12 H10 M7,9 L4,12 L7,15"
         android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
         android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <line x1="12" y1="4" x2="12" y2="20"
+    <path android:pathData="M12,4 V20"
         android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" />
 </vector>

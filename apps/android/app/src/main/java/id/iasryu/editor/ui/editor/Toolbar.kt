@@ -18,6 +18,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.border
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.canSplitAudio
+import id.iasryu.editor.domain.canSplitImage
+import id.iasryu.editor.domain.canSplitText
+import id.iasryu.editor.domain.canSplitVideo
 
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
 internal enum class Tool(val label: String, val icon: Int) {
@@ -84,7 +88,7 @@ private fun SmallButton(icon: Int, enabled: Boolean = true, onClick: () -> Unit)
 
 /** Tombol besar dengan label (baris tengah/bawah). */
 @Composable
-private fun LargeButton(label: String, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+private fun RowScope.LargeButton(label: String, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
         Modifier.weight(1f)
             .clip(RoundedCornerShape(14.dp))
@@ -117,7 +121,7 @@ private fun MediaToolbar(editor: EditorViewModel, position: () -> Long, isVideo:
         SmallButton(R.drawable.ic_trim_left, enabled = !locked) {
             trimStart(editor, position())
         }
-        SmallButton(R.drawable.ic_split, enabled = canSplitMedia(editor, position())) {
+        SmallButton(R.drawable.ic_split, enabled = canSplitMedia(editor, position)) {
             when (editor.selection) {
                 Selection.IMAGE -> editor.splitImage(position())
                 Selection.VIDEO -> editor.splitVideo(position())
@@ -180,7 +184,7 @@ private fun TextToolbar(editor: EditorViewModel, position: () -> Long) {
         SmallButton(R.drawable.ic_speed) { /* placeholder */ }
         Spacer(Modifier.width(4.dp))
         SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
-        SmallButton(R.drawable.ic_split, enabled = canSplitText(editor, position())) {
+        SmallButton(R.drawable.ic_split, enabled = canSplitText(editor, position)) {
             editor.splitText(position())
         }
         SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
@@ -217,7 +221,7 @@ private fun AudioToolbar(editor: EditorViewModel, position: () -> Long, onPickAu
         SmallButton(R.drawable.ic_speed) { /* placeholder */ }
         Spacer(Modifier.width(4.dp))
         SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
-        SmallButton(R.drawable.ic_split, enabled = canSplitAudio(editor, position())) {
+        SmallButton(R.drawable.ic_split, enabled = canSplitAudio(editor, position)) {
             editor.splitAudio(position())
         }
         SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
