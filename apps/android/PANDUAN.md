@@ -19,6 +19,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Area edit adalah satu ruang baris untuk semua objek (teks, foto, video, audio). Satu objek menempati satu baris; objek berikutnya otomatis turun ke baris baru walau rentang waktunya tidak bertumpuk.
 - Tiap objek tampil sebagai bar berwarna sesuai jenisnya, dengan isi objek di dalamnya: isi teks, nama audio, dan potongan gambar (thumbnail) untuk foto/video. Kolom kiri berisi satu baris ikon mata + ikon jenis per objek.
 - Di bawah baris objek ada baris klip video utama (jenis dan tinggi sama dengan bar video, tidak bisa dipindah) dan baris latar (warna, transparansi, gambar) yang juga tidak bisa dipindah.
+- Latar kanvas ikut ke hasil ekspor: warna dan gambar mengisi bagian bingkai yang tidak ditempati gambar klip (`media/BackgroundFrames`, bagian kosong dihitung `domain/backgroundFitRect`). Video MP4 (H.264) tidak menyimpan kanal alfa; latar transparan tampil hitam saat diekspor, sedangkan di pratinjau tetap tembus pandang.
 - Baris atas tampil paling depan.
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.

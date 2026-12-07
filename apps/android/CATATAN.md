@@ -1,6 +1,15 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.7 (versionCode 47). Belum diuji pemilik di perangkat.
+- Perubahan: latar kanvas kini ikut ke hasil ekspor. Warna latar, transparansinya, dan gambar latar dilukis pada bagian bingkai yang tidak ditempati gambar klip, sehingga hasil ekspor sama dengan pratinjau (`media/BackgroundFrames.kt`; bagian kosong dihitung di `domain/Background.kt` lewat `backgroundFitRect`). Latar bawaan (hitam penuh) tidak menambah efek apa pun, jadi ekspor lama tidak berubah.
+- Klip dengan "Penuhi bingkai" atau rasio yang sama dengan bingkai tidak memakai latar (seluruh bingkai sudah ditempati gambar). Klip yang disembunyikan tetap hitam penuh. Bila ukuran gambar klip tidak terbaca, latar tidak digambar agar gambar klip tidak tertutup.
+- Batas teknis: video MP4/H.264 tidak menyimpan kanal alfa, dan Media3 tidak menyediakan pembuat video beralfa. Jadi latar dengan transparansi diekspor sebagai campuran warna latar di atas hitam, bukan video berlatar transparan. Panel Latar kini menuliskan batas ini. Untuk video benar-benar transparan perlu encoder beralfa (mis. VP9 alfa lewat pustaka tambahan) yang harus disetujui pemilik lebih dulu.
+- Test baru: `BackgroundTest` (empat kasus `backgroundFitRect`). Test JSON tetap tidak diubah; format proyek tetap `VERSION` 10.
+- Belum: uji perangkat untuk latar warna/gambar pada hasil ekspor, serta uji baris satu objek dan baris klip dari 0.25.6.
+- Catatan keputusan pemilik: semua item di area edit adalah klip (teks = klip teks, foto = klip foto, video = klip video, audio = klip audio). Baris video utama adalah baris klip video tersebut, bukan jenis terpisah.
+
+## 2026-12-07, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.6 (versionCode 46). Belum diuji pemilik di perangkat.
 - Perubahan: satu objek satu baris. Objek tidak lagi berbagi baris walau rentang waktunya tidak bertumpuk; memindah objek ke baris lain menggeser urutan objek lain (`Project.overlayLanes` / `Project.setOverlayLane` di `domain/Arrange.kt`).
 - Baris klip di bawah area edit kini berjenis sama dengan bar video di atasnya: tinggi sama (32dp), warna video, sudut membulat, dan potongan gambar (thumbnail) sebagai isi. Baris ini tetap terkunci posisinya.

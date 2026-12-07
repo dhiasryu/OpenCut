@@ -21,6 +21,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
@@ -38,6 +39,7 @@ data class ExportSettings(
     val texts: List<TextItem> = emptyList(),
     val images: List<ImageItem> = emptyList(),
     val videos: List<VideoItem> = emptyList(),
+    val background: Background = Background(),
 )
 
 /** Pekerjaan ekspor yang bisa dibatalkan di tahap mana pun. */
@@ -79,7 +81,8 @@ fun exportVideo(
     // bingkai foto dibuat sekali, lalu dipakai ulang oleh semua klip
     val frames = PhotoFrames(context, s.width, s.height)
     val videoFrames = VideoFrames(context, s.width, s.height)
-    job.extraClean = { frames.release(); videoFrames.release() }
+    val backgrounds = BackgroundFrames(context, s.width, s.height)
+    job.extraClean = { frames.release(); videoFrames.release(); backgrounds.release() }
 
     fun finish(file: File) {
         val message = runCatching { saveToGallery(context, file) }
@@ -155,6 +158,8 @@ fun exportVideo(
         )
         list += transitionEffects(clip.intro, clip.outro, 0L, clip.lengthMs)
         if (clip.hidden) list += blackPicture()
+        // latar kanvas paling belakang, lalu foto, video overlay, dan teks di atasnya
+        list += backgrounds.effects(s.background, clip)
         // foto di atas video, teks di atas foto
         list += frames.effects(s.images, offset, clip.lengthMs)
         list += videoFrames.effects(s.videos, offset, clip.lengthMs)

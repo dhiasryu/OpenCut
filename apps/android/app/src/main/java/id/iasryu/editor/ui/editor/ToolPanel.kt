@@ -288,7 +288,11 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                         TextButton(onClick = { editor.clearBackgroundImage() }) { Text("Hapus gambar") }
                     }
                 }
-                Text("Latar memenuhi layar dan tidak bisa dipindah.", fontSize = 11.sp, color = Color.Gray)
+                Text(
+                    "Latar memenuhi layar dan tidak bisa dipindah. Warna dan gambar ikut ke hasil ekspor; " +
+                        "video MP4 tidak menyimpan transparansi, jadi bagian transparan tampil hitam.",
+                    fontSize = 11.sp, color = Color.Gray,
+                )
             }
             Tool.VIDEO_SIZE -> video?.let {
                 Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)

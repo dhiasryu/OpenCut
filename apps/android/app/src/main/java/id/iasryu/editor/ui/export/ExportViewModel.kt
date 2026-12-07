@@ -43,6 +43,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
             project.visibleTexts(),
             project.visibleImages(),
             project.visibleVideos(),
+            project.background,
         )
         status = "Mengekspor..."
         running = true
