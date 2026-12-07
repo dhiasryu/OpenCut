@@ -6,14 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VideoItemTest {
-    private val project = Project().append(listOf(Clip("a", 4000, 0, 4000), Clip("b", 6000, 0, 6000)))
+    private val project = Project(lengthMs = 10_000L)
 
     private fun ranges(p: Project) = p.videos.map { it.startMs to it.endMs }
 
     @Test fun tambahVideoDibatasiPanjangVideo() {
         assertEquals(listOf(1000L to 4000L), ranges(project.addVideo("v1", 4000, 1000)))
-        // video kosong belum bisa menampung lapisan video
-        assertEquals(emptyList<VideoItem>(), Project().addVideo("v", 4000, 0).videos)
+        // kanvas baru sudah punya panjang awal, jadi video bisa langsung ditambahkan
+        assertEquals(listOf(0L to 3000L), ranges(Project().addVideo("v", 4000, 0)))
     }
 
     @Test fun geserDanTarikPegangan() {

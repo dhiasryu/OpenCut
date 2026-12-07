@@ -2,122 +2,114 @@ package id.iasryu.editor.ui.editor
 
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import id.iasryu.editor.data.ProjectStore
 import id.iasryu.editor.data.SavedProject
+import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.AudioItem
+import id.iasryu.editor.domain.Background
+import id.iasryu.editor.domain.History
+import id.iasryu.editor.domain.ImageItem
+import id.iasryu.editor.domain.OverlayKind
+import id.iasryu.editor.domain.Project
+import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.Track
+import id.iasryu.editor.domain.VideoItem
+import id.iasryu.editor.domain.addAudio
+import id.iasryu.editor.domain.addImage
+import id.iasryu.editor.domain.addText
+import id.iasryu.editor.domain.addVideo
+import id.iasryu.editor.domain.audio
+import id.iasryu.editor.domain.audibleAudios
+import id.iasryu.editor.domain.duplicateAudio
+import id.iasryu.editor.domain.duplicateImage
+import id.iasryu.editor.domain.duplicateText
+import id.iasryu.editor.domain.duplicateVideo
+import id.iasryu.editor.domain.image
+import id.iasryu.editor.domain.moveAudio
+import id.iasryu.editor.domain.moveImage
+import id.iasryu.editor.domain.moveText
+import id.iasryu.editor.domain.moveVideo
+import id.iasryu.editor.domain.removeAudio
+import id.iasryu.editor.domain.removeImage
+import id.iasryu.editor.domain.removeText
+import id.iasryu.editor.domain.removeVideo
+import id.iasryu.editor.domain.replaceAudio
+import id.iasryu.editor.domain.replaceImage
+import id.iasryu.editor.domain.replaceVideo
+import id.iasryu.editor.domain.setAudioEnd
+import id.iasryu.editor.domain.setAudioOffset
+import id.iasryu.editor.domain.setAudioStart
+import id.iasryu.editor.domain.setImageEnd
+import id.iasryu.editor.domain.setImageStart
+import id.iasryu.editor.domain.setOverlayLane
+import id.iasryu.editor.domain.setVideoEnd
+import id.iasryu.editor.domain.setVideoOffset
+import id.iasryu.editor.domain.setVideoStart
+import id.iasryu.editor.domain.splitAudio
+import id.iasryu.editor.domain.splitImage
+import id.iasryu.editor.domain.splitText
+import id.iasryu.editor.domain.splitVideo
+import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.toggleAudioHidden
+import id.iasryu.editor.domain.toggleAudioLock
+import id.iasryu.editor.domain.toggleHidden
+import id.iasryu.editor.domain.toggleImageHidden
+import id.iasryu.editor.domain.toggleImageLock
+import id.iasryu.editor.domain.toggleOverlayHidden
+import id.iasryu.editor.domain.toggleTextHidden
+import id.iasryu.editor.domain.toggleTextLock
+import id.iasryu.editor.domain.toggleVideoOverlayHidden
+import id.iasryu.editor.domain.toggleVideoOverlayLock
+import id.iasryu.editor.domain.updateAudio
+import id.iasryu.editor.domain.updateImage
+import id.iasryu.editor.domain.updateText
+import id.iasryu.editor.domain.updateVideo
+import id.iasryu.editor.domain.video
+import id.iasryu.editor.media.AudioPreview
+import id.iasryu.editor.media.readAudioDuration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
-import android.net.Uri
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import id.iasryu.editor.domain.AspectRatio
-import id.iasryu.editor.domain.AudioItem
-import id.iasryu.editor.domain.Background
-import id.iasryu.editor.domain.History
-import id.iasryu.editor.domain.Track
-import id.iasryu.editor.domain.OverlayKind
-import id.iasryu.editor.domain.setOverlayLane
-import id.iasryu.editor.domain.toggleAudioHidden
-import id.iasryu.editor.domain.toggleImageHidden
-import id.iasryu.editor.domain.toggleOverlayHidden
-import id.iasryu.editor.domain.toggleTextHidden
-import id.iasryu.editor.domain.toggleVideoOverlayHidden
-import id.iasryu.editor.domain.audio
-import id.iasryu.editor.domain.audibleAudios
-import id.iasryu.editor.domain.clipVolume
-import id.iasryu.editor.domain.toggleClipHidden
-import id.iasryu.editor.domain.insert
-import id.iasryu.editor.domain.replaceClip
-import id.iasryu.editor.domain.setBoundary
-import id.iasryu.editor.domain.toggleAudioLock
-import id.iasryu.editor.domain.toggleClipLock
-import id.iasryu.editor.domain.toggleHidden
-import id.iasryu.editor.domain.toggleTextLock
-import id.iasryu.editor.domain.addAudio
-import id.iasryu.editor.domain.duplicateAudio
-import id.iasryu.editor.domain.moveAudio
-import id.iasryu.editor.domain.removeAudio
-import id.iasryu.editor.domain.replaceAudio
-import id.iasryu.editor.domain.setAudioEnd
-import id.iasryu.editor.domain.setAudioOffset
-import id.iasryu.editor.domain.setAudioStart
-import id.iasryu.editor.domain.splitAudio
-import id.iasryu.editor.domain.updateAudio
-import id.iasryu.editor.domain.Project
-import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.ImageItem
-import id.iasryu.editor.domain.VideoItem
-import id.iasryu.editor.domain.TextItem
-import id.iasryu.editor.domain.addText
-import id.iasryu.editor.domain.duplicateText
-import id.iasryu.editor.domain.moveText
-import id.iasryu.editor.domain.removeText
-import id.iasryu.editor.domain.setTextEnd
-import id.iasryu.editor.domain.setTextStart
-import id.iasryu.editor.domain.splitText
-import id.iasryu.editor.domain.text
-import id.iasryu.editor.domain.updateText
-import id.iasryu.editor.domain.addImage
-import id.iasryu.editor.domain.addVideo
-import id.iasryu.editor.domain.duplicateImage
-import id.iasryu.editor.domain.duplicateVideo
-import id.iasryu.editor.domain.image
-import id.iasryu.editor.domain.moveImage
-import id.iasryu.editor.domain.moveVideo
-import id.iasryu.editor.domain.video
-import id.iasryu.editor.domain.removeImage
-import id.iasryu.editor.domain.removeVideo
-import id.iasryu.editor.domain.replaceImage
-import id.iasryu.editor.domain.replaceVideo
-import id.iasryu.editor.domain.setImageEnd
-import id.iasryu.editor.domain.setImageStart
-import id.iasryu.editor.domain.setVideoEnd
-import id.iasryu.editor.domain.setVideoOffset
-import id.iasryu.editor.domain.setVideoStart
-import id.iasryu.editor.domain.splitImage
-import id.iasryu.editor.domain.splitVideo
-import id.iasryu.editor.domain.toggleImageLock
-import id.iasryu.editor.domain.toggleVideoOverlayLock
-import id.iasryu.editor.domain.updateImage
-import id.iasryu.editor.domain.updateVideo
-import id.iasryu.editor.domain.Transition
-import id.iasryu.editor.media.load
-import id.iasryu.editor.media.readClips
-import id.iasryu.editor.media.AudioPreview
-import id.iasryu.editor.media.readAudioDuration
-import id.iasryu.editor.media.seekToTimeline
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, GALLERY, EDITOR, EXPORT }
+enum class Screen { HOME, EDITOR, EXPORT }
 
-/** Item yang sedang dipilih; menentukan isi menu bawah. */
-enum class Selection { NONE, CLIP, TEXT, AUDIO, IMAGE, VIDEO }
+/** Objek yang sedang dipilih; menentukan isi menu bawah. */
+enum class Selection { NONE, TEXT, AUDIO, IMAGE, VIDEO }
 
-/** Pemilik keadaan proyek dan pemutar video. */
+/**
+ * Pemilik keadaan proyek. Tidak ada lagi klip video utama: proyek adalah kanvas yang
+ * panjangnya mengikuti objek paling belakang.
+ */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
-    // klip berikutnya disiapkan lebih awal agar perpindahan tidak tersendat
-    val player = ExoPlayer.Builder(application).build().apply {
-        preloadConfiguration = ExoPlayer.PreloadConfiguration(5_000_000L)
-    }
     private val audioPreview = AudioPreview(application)
 
     var project by mutableStateOf(Project())
         private set
     /** Bertambah setiap kali posisi dipindahkan, agar jam pratinjau menyelaraskan diri. */
     var seekCount = 0
+        private set
+    /** Garis putar saat ini. */
+    var positionMs by mutableLongStateOf(0L)
+        private set
+    /** Titik acuan setelah lompatan posisi. */
+    private var anchorMs = 0L
+    var playing by mutableStateOf(false)
         private set
     var screen by mutableStateOf(Screen.HOME)
         private set
@@ -153,7 +145,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     internal fun imagePickHandled() { imagePick = null }
 
-    /** Permintaan membuka pemilih video overlay; replaces berisi id yang diganti. */
+    /** Permintaan membuka pemilih video; replaces berisi id yang diganti. */
     data class VideoPick(val replaces: Long? = null)
 
     var videoPick by mutableStateOf<VideoPick?>(null)
@@ -165,6 +157,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     internal fun videoPickHandled() { videoPick = null }
+
     // tujuan berkas audio yang sedang dipilih lewat pemilih sistem
     private var pickAt = 0L
     private var pickReplaces: Long? = null
@@ -175,17 +168,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     private var lastSaved = Project()
     private var history by mutableStateOf(History(Project()))
 
-    // pilihan klip bukan bagian dari isi proyek
-    private fun content() = project.copy(selected = 0)
-    val canUndo get() = history.canUndo || content() != history.present
-    val canRedo get() = history.canRedo && content() == history.present
+    val canUndo get() = history.canUndo || project != history.present
+    val canRedo get() = history.canRedo && project == history.present
 
-    /** Proyek yang berkasnya ada yang hilang, menunggu keputusan pengguna. */
+    /** Proyek yang sebagian berkasnya hilang, menunggu keputusan pengguna. */
     var incomplete by mutableStateOf<Pair<SavedProject, Int>?>(null)
-        private set
-
-    /** Proyek yang seluruh berkas klipnya hilang, menunggu pemilik memilih berkasnya lagi. */
-    var broken by mutableStateOf<SavedProject?>(null)
         private set
 
     init {
@@ -194,27 +181,45 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             snapshotFlow { project }.collectLatest {
                 // perubahan beruntun (geser, penggeser) dicatat sebagai satu langkah
                 delay(600)
-                history = history.push(content())
+                history = history.push(project)
                 save()
             }
         }
     }
 
     fun save() {
-        val current = project.copy(selected = 0)
-        if (projectId.isEmpty() || current.clips.isEmpty() || current == lastSaved) return
-        runCatching { store.save(SavedProject(projectId, projectName, System.currentTimeMillis(), current)) }
+        if (projectId.isEmpty() || project == lastSaved) return
+        runCatching { store.save(SavedProject(projectId, projectName, System.currentTimeMillis(), project)) }
             .onSuccess {
-                lastSaved = current
+                lastSaved = project
                 saved = store.list()
             }
             .onFailure { message = "Gagal menyimpan proyek" }
     }
 
+    /** Proyek baru: kanvas kosong dengan rasio pilihan. Media ditambahkan di dalam editor. */
+    fun newProject(ratio: AspectRatio) {
+        pause()
+        clearSelection()
+        resetView()
+        audioPreview.release()
+        projectId = UUID.randomUUID().toString()
+        projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
+        lastSaved = Project()
+        project = Project(ratio = ratio)
+        history = History(project)
+        anchorMs = 0L
+        positionMs = 0L
+        seekCount++
+        screen = Screen.EDITOR
+        message = ""
+        save()
+    }
+
     fun openProject(item: SavedProject) {
         viewModelScope.launch {
             val missing = withContext(Dispatchers.IO) {
-                val uris = item.project.clips.map { it.uri } + item.project.audios.map { it.uri } +
+                val uris = item.project.audios.map { it.uri } +
                     item.project.images.map { it.uri } + item.project.videos.map { it.uri }
                 uris.distinct().filterNot { readable(it) }.toSet()
             }
@@ -223,17 +228,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 return@launch
             }
             val usable = item.project.copy(
-                clips = item.project.clips.filterNot { it.uri in missing },
                 audios = item.project.audios.filterNot { it.uri in missing },
                 images = item.project.images.filterNot { it.uri in missing },
                 videos = item.project.videos.filterNot { it.uri in missing },
             )
-            if (usable.clips.isEmpty()) {
-                // tidak ada klip yang bisa diputar: tawarkan memilih ulang berkasnya, jangan disimpan suntingannya
-                broken = item
-            } else {
-                incomplete = item.copy(project = usable) to missing.size
-            }
+            incomplete = item.copy(project = usable) to missing.size
         }
     }
 
@@ -247,38 +246,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun dismissIncomplete() { incomplete = null }
-
-    fun dismissBroken() { broken = null }
-
-    /**
-     * Memilih ulang berkas untuk proyek yang seluruh klipnya tidak terbaca (izin galeri
-     * dicabut atau berkas dipindah). Berkas dicocokkan urut timeline, lalu proyek dibuka.
-     */
-    fun relink(uris: List<Uri>) {
-        val item = broken ?: return
-        broken = null
-        if (uris.isEmpty()) return
-        uris.forEach { keepAccess(it) }
-        viewModelScope.launch {
-            val fresh = withContext(Dispatchers.IO) { readClips(getApplication(), uris) }
-            if (fresh.isEmpty()) {
-                broken = item
-                message = "Berkas tidak bisa dibaca"
-                return@launch
-            }
-            val repaired = item.copy(
-                updatedAt = System.currentTimeMillis(),
-                project = item.project.relinkMissing(item.project.clips.map { it.uri }.toSet(), fresh),
-            )
-            if (runCatching { store.save(repaired) }.isFailure) {
-                broken = item
-                message = "Gagal menyimpan proyek"
-                return@launch
-            }
-            saved = store.list()
-            openProject(repaired)
-        }
-    }
 
     /**
      * Sebagian penyedia hanya melayani salah satu cara membuka berkas, jadi keduanya dicoba.
@@ -300,15 +267,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun show(item: SavedProject) {
         message = ""
-        broken = null
         clearSelection()
         resetView()
         audioPreview.release()
         projectId = item.id
         projectName = item.name
         lastSaved = item.project
-        reload(item.project)
-        history = History(content())
+        project = item.project
+        history = History(project)
+        anchorMs = 0L
+        positionMs = 0L
+        seekCount++
         screen = Screen.EDITOR
     }
 
@@ -337,27 +306,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** true bila galeri dibuka untuk membuat proyek baru. */
-    var picksNewProject = true
-        private set
-
-    /** Rasio yang diminta untuk proyek baru (dari dialog proyek baru). */
-    var pendingNewRatio: AspectRatio? = null
-
-    // tujuan klip dari galeri: disisipkan di insertAt, atau menggantikan replaceAt
-    private var insertAt: Int? = null
-    private var replaceAt: Int? = null
-
-    fun openGallery(newProject: Boolean, insert: Int? = null, replace: Int? = null) {
-        insertAt = insert
-        replaceAt = replace
-        picksNewProject = newProject
-        message = ""
-        open(Screen.GALLERY)
-    }
-
-    fun closeGallery() = open(if (picksNewProject) Screen.HOME else Screen.EDITOR)
-
     fun open(target: Screen) {
         pause()
         save()
@@ -365,8 +313,18 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun pause() {
-        player.pause()
+        playing = false
         audioPreview.pause()
+    }
+
+    /** Mulai atau jeda pemutaran pratinjau. */
+    fun togglePlaying() {
+        if (playing) {
+            pause()
+            return
+        }
+        if (positionMs >= project.totalMs - 100L) seek(0L)
+        playing = true
     }
 
     /** Dipanggil sebelum membuka pemilih berkas audio. */
@@ -431,121 +389,13 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         project = project.removeAudio(id)
     }
 
-    /** Menyelaraskan suara klip dan audio tambahan dengan posisi pratinjau. */
+    /** Menyelaraskan suara latar dengan posisi pratinjau. */
     fun syncAudio(positionMs: Long) {
-        val volume = project.clipVolume(player.currentMediaItemIndex)
-        if (player.volume != volume) player.volume = volume
-        audioPreview.sync(project.audibleAudios(), positionMs, project.totalMs, player.isPlaying)
+        audioPreview.sync(project.audibleAudios(), positionMs, project.totalMs, playing)
     }
 
-    fun addVideos(uris: List<Uri>, newProject: Boolean) {
-        if (uris.isEmpty()) return
-        uris.forEach { keepAccess(it) }
-        viewModelScope.launch {
-            val added = withContext(Dispatchers.IO) { readClips(getApplication(), uris) }
-            if (added.isEmpty()) {
-                message = "Berkas tidak bisa dibaca"
-                return@launch
-            }
-            message = ""
-            clearSelection()
-            if (newProject) {
-                save()
-                resetView()
-                audioPreview.release()
-                projectId = UUID.randomUUID().toString()
-                projectName = "Proyek " + SimpleDateFormat("d MMM, HH:mm", Locale("id")).format(Date())
-                lastSaved = Project()
-            }
-            val ratio = if (newProject) (pendingNewRatio ?: AspectRatio.PORTRAIT) else project.ratio
-            pendingNewRatio = null
-            val base = if (newProject) Project(ratio = ratio) else project
-            val before = if (newProject) null
-            else project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
-            val replace = replaceAt
-            val insert = insertAt
-            reload(
-                when {
-                    !newProject && replace != null -> base.replaceClip(replace, added.first())
-                    !newProject && insert != null -> base.insert(insert, added)
-                    else -> base.append(added)
-                }
-            )
-            if (newProject) history = History(content())
-            before?.let { seek(it.coerceIn(0L, project.totalMs)) }
-            screen = Screen.EDITOR
-        }
-    }
-
-    private fun reload(next: Project) {
-        project = next
-        seekCount++
-        player.load(getApplication(), next, next.offsetOf(next.selectedIndex))
-    }
-
-    fun split(positionMs: Long) = reload(project.split(positionMs))
-    fun duplicateClip() = reload(project.duplicateSelected())
-    fun moveSelected(step: Int) = reload(project.moveSelected(step))
-    fun removeSelected() {
-        if (project.clips.getOrNull(project.selectedIndex)?.locked == true) return
-        clearSelection()
-        reload(project.removeSelected())
-    }
-
-    fun trim(index: Int, startMs: Long, endMs: Long) {
-        project = project.trim(index, startMs, endMs)
-        seekCount++
-        player.load(getApplication(), project, project.offsetOf(index))
-    }
-
-    /** Menerapkan hasil tarikan pegangan, lalu menampilkan titik potong yang baru. */
-    fun trimByHandle(index: Int, result: Clip, fromLeft: Boolean) {
-        if (project.clips.getOrNull(index) == result) return
-        trim(index, result.startMs, result.endMs)
-        if (!fromLeft) {
-            val length = project.clips[index].lengthMs
-            seek(project.offsetOf(index) + (length - 100).coerceAtLeast(0L))
-        }
-    }
-
-    fun undo() {
-        history = history.push(content()).undo()
-        restore(history.present)
-    }
-
-    fun redo() {
-        if (!canRedo) return
-        history = history.redo()
-        restore(history.present)
-    }
-
-    /** Menerapkan keadaan dari riwayat tanpa memindahkan garis putar. */
-    private fun restore(target: Project) {
-        pause()
-        clearSelection()
-        val at = project.offsetOf(player.currentMediaItemIndex) + player.currentPosition
-        val sameVideo = project.clips.map { listOf(it.uri, it.startMs, it.endMs) } ==
-            target.clips.map { listOf(it.uri, it.startMs, it.endMs) }
-        project = target.copy(selected = project.selectedIndex.coerceAtMost(target.clips.lastIndex.coerceAtLeast(0)))
-        // pemutar hanya dimuat ulang bila susunan klip berubah
-        if (!sameVideo) {
-            seekCount++
-            player.load(getApplication(), project, at.coerceIn(0L, project.totalMs))
-        }
-    }
-
-    /** Menu kecil di atas item terpilih, muncul saat item ditahan. */
     var quickMenu by mutableStateOf(false)
         private set
-
-    // memilih lewat tahan tidak memindahkan garis putar, agar Split berlaku di posisi saat ini
-    fun holdClip(index: Int) {
-        clearSelection()
-        pause()
-        selection = Selection.CLIP
-        project = project.copy(selected = index)
-        quickMenu = true
-    }
 
     fun holdText(id: Long) {
         clearSelection()
@@ -565,7 +415,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     val selectionLocked: Boolean
         get() = when (selection) {
-            Selection.CLIP -> project.clips.getOrNull(project.selectedIndex)?.locked == true
             Selection.TEXT -> project.text(selectedText)?.locked == true
             Selection.AUDIO -> project.audio(selectedAudio)?.locked == true
             Selection.IMAGE -> project.image(selectedImage)?.locked == true
@@ -575,7 +424,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleLock() {
         when (selection) {
-            Selection.CLIP -> project = project.toggleClipLock()
             Selection.TEXT -> selectedText?.let { project = project.toggleTextLock(it) }
             Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioLock(it) }
             Selection.IMAGE -> selectedImage?.let { project = project.toggleImageLock(it) }
@@ -592,7 +440,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     val selectionHidden: Boolean
         get() = when (selection) {
-            Selection.CLIP -> project.clips.getOrNull(project.selectedIndex)?.hidden == true
             Selection.TEXT -> project.text(selectedText)?.hidden == true
             Selection.AUDIO -> project.audio(selectedAudio)?.hidden == true
             Selection.IMAGE -> project.image(selectedImage)?.hidden == true
@@ -602,7 +449,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleSelectionHidden() {
         when (selection) {
-            Selection.CLIP -> project = project.toggleClipHidden()
             Selection.TEXT -> selectedText?.let { project = project.toggleTextHidden(it) }
             Selection.AUDIO -> selectedAudio?.let { project = project.toggleAudioHidden(it) }
             Selection.IMAGE -> selectedImage?.let { project = project.toggleImageHidden(it) }
@@ -611,7 +457,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // susunan tampilan editor; bertahan saat pindah ke galeri atau ekspor
+    // susunan tampilan editor; bertahan saat pindah ke ekspor
     var zoom by mutableFloatStateOf(1f)
     var extraHeight by mutableFloatStateOf(0f)
     var trackScroll = 0
@@ -677,13 +523,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearBackgroundImage() = updateBackground { it.copy(uri = "") }
 
-    fun setBoundary(boundary: Int, value: Transition) {
-        project = project.setBoundary(boundary, value)
-        // putar sedikit sebelum sambungan agar efeknya terlihat
-        seek((project.offsetOf(boundary) - 900).coerceAtLeast(0L))
-        player.play()
-    }
-
     fun clearSelection() {
         quickMenu = false
         selection = Selection.NONE
@@ -696,14 +535,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     internal fun toggleTool(value: Tool) { tool = if (tool == value) null else value }
     fun closeTool() { tool = null }
-
-    /** Memilih klip. Garis putar hanya dipindah bila sedang berada di luar klip itu. */
-    fun selectClip(index: Int, positionMs: Long) {
-        clearSelection()
-        selection = Selection.CLIP
-        project = project.copy(selected = index)
-        if (project.locate(positionMs).first != index) seek(project.offsetOf(index))
-    }
 
     fun selectText(id: Long, positionMs: Long) {
         val item = project.text(id) ?: return
@@ -875,60 +706,41 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun seek(positionMs: Long) {
+        anchorMs = positionMs.coerceIn(0L, project.totalMs)
+        this.positionMs = anchorMs
         seekCount++
-        // pemutar perlu dimuat ulang sekali agar bisa mencapai bingkai latar
-        if (project.padMs > 0L && player.mediaItemCount <= project.clips.size) {
-            player.load(getApplication(), project, positionMs)
-            return
-        }
-        player.seekToTimeline(project, positionMs)
     }
 
-    /**
-     * Pemutar hanya memuat bingkai latar sekali, saat kanvas pertama kali melewati klip
-     * terakhir. Dipanggil dari putaran bingkai, jadi tidak memuat ulang terus-menerus.
-     */
-    fun ensureCanvasSource(positionMs: Long) {
-        if (project.padMs > 0L && player.mediaItemCount <= project.clips.size) {
-            player.load(getApplication(), project, positionMs)
-        }
+    /** Diperbarui oleh jam pratinjau setiap bingkai. */
+    internal fun advance(position: Long) {
+        positionMs = position.coerceIn(0L, project.totalMs)
     }
+
+    /** Posisi acuan untuk jam pratinjau setelah lompatan. */
+    internal fun anchor() = anchorMs
 
     fun setRatio(ratio: AspectRatio) { project = project.copy(ratio = ratio) }
-    /** Klip terpilih bila menu klip terbuka; selain itu pengaturan berlaku ke semua klip. */
-    private fun updateClips(change: (Clip) -> Clip) {
-        project = if (selection == Selection.CLIP) project.updateSelected(change) else project.updateAll(change)
+
+    fun undo() {
+        history = history.push(project).undo()
+        restore(history.present)
     }
 
-    private fun previewStart() = if (selection == Selection.CLIP) project.selectedIndex else 0
-
-    fun setCrop(crop: Boolean) = updateClips { it.copy(crop = crop) }
-    fun setVideoVolume(volume: Float) = updateClips { it.copy(volume = volume) }
-
-    fun setIntro(value: Transition) {
-        updateClips { it.copy(intro = value) }
-        seek(project.offsetOf(previewStart()))
-        player.play()
+    fun redo() {
+        if (!canRedo) return
+        history = history.redo()
+        restore(history.present)
     }
 
-    fun setOutro(value: Transition) {
-        updateClips { it.copy(outro = value) }
-        val index = previewStart()
-        seek(project.offsetOf(index) + (project.clips[index].lengthMs - 1500).coerceAtLeast(0L))
-        player.play()
-    }
-
-    /** Klip terpilih mengikuti klip yang sedang berada di garis putar. */
-    fun follow(index: Int) {
-        // klip yang dipilih pengguna tidak berpindah sendiri
-        if (selection != Selection.CLIP && index != project.selected && index in project.clips.indices) {
-            project = project.copy(selected = index)
-        }
+    /** Menerapkan keadaan dari riwayat tanpa memindahkan garis putar. */
+    private fun restore(target: Project) {
+        pause()
+        clearSelection()
+        project = target
     }
 
     override fun onCleared() {
         save()
-        player.release()
         audioPreview.release()
     }
 }

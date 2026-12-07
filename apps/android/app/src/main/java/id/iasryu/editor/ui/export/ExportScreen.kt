@@ -45,7 +45,6 @@ fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClos
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextButton(onClick = onClose) { Text(if (running) "✕ Batalkan" else "✕") }
-        project.clips.firstOrNull()?.let { clip -> CoverImage(clip) }
         Text("Pengaturan ekspor", fontSize = 18.sp)
         Text("${export.resolution}p / ${export.fps}fps / ${project.ratio.label}", fontSize = 13.sp)
 
@@ -61,7 +60,7 @@ fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClos
         )
 
         val seconds = project.totalMs / 1000f
-        val audio = if (project.clips.all { it.isImage || it.volume == 0f } && project.audios.isEmpty()) 0f else 0.128f
+        val audio = if (project.audios.isEmpty()) 0f else 0.128f
         Text("Perkiraan ukuran file: %.1f MB".format((export.bitrate + audio) * seconds / 8))
 
         Button(

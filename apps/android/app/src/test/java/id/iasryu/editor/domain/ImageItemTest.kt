@@ -6,15 +6,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ImageItemTest {
-    private val project = Project().append(listOf(Clip("a", 4000, 0, 4000), Clip("b", 6000, 0, 6000)))
+    private val project = Project(lengthMs = 10_000L)
 
     private fun ranges(p: Project) = p.images.map { it.startMs to it.endMs }
 
     @Test fun tambahFotoDibatasiPanjangVideo() {
         assertEquals(listOf(1000L to 4000L), ranges(project.addImage("f1", 1000)))
         assertEquals(listOf(9500L to 10000L), ranges(project.addImage("f1", 99999)))
-        // video kosong belum bisa menampung foto
-        assertEquals(emptyList<ImageItem>(), Project().addImage("f", 0).images)
+        // kanvas baru sudah punya panjang awal, jadi foto bisa langsung ditambahkan
+        assertEquals(listOf(0L to 3000L), ranges(Project().addImage("f", 0)))
     }
 
     @Test fun geserDanTarikPegangan() {
@@ -58,13 +58,6 @@ class ImageItemTest {
         assertEquals(p, p.moveImage(1, 5000))
         assertEquals(p, p.removeImage(1))
         assertEquals(p, p.setImageEnd(1, 9000))
-    }
-
-    @Test fun fotoTetapTerjangkauSetelahKlipDihapus() {
-        // panjang video mengikuti foto, jadi foto tidak perlu ditarik kembali saat klip dihapus
-        val p = project.addImage("a", 8000).copy(selected = 1).removeSelected()
-        assertEquals(listOf(8000L to 10000L), ranges(p))
-        assertEquals(10000L, p.totalMs)
     }
 
     @Test fun gantiBerkasMempertahankanPengaturan() {

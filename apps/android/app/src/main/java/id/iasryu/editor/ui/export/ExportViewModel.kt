@@ -10,8 +10,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.util.UnstableApi
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.audibleAudios
-import id.iasryu.editor.domain.clipVolume
-import id.iasryu.editor.domain.pictureHidden
 import id.iasryu.editor.domain.visibleImages
 import id.iasryu.editor.domain.visibleTexts
 import id.iasryu.editor.domain.visibleVideos
@@ -48,12 +46,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
         status = "Mengekspor..."
         running = true
         runCatching {
-            // klip tersembunyi diekspor gelap dan bisu; sisa waktu setelah klip terakhir
-            // ditambahkan sendiri oleh exportVideo sebagai bingkai latar
-            val clips = project.clips.mapIndexed { i, clip ->
-                clip.copy(hidden = project.pictureHidden(i), volume = project.clipVolume(i))
-            }
-            exportVideo(getApplication(), clips, settings, { status = it }) {
+            exportVideo(getApplication(), settings, { status = it }) {
                 status = it
                 running = false
             }

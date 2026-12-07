@@ -16,17 +16,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.R
-import id.iasryu.editor.domain.Track
-import id.iasryu.editor.domain.Transition
 import id.iasryu.editor.domain.overlayLanes
 
 /**
  * Kolom ikon yang menetap di kiri.
  * Satu baris per objek (bukan per jenis), berisi ikon mata dan ikon jenis objek di baris itu.
- * Di bawahnya baris klip dan baris latar yang tidak bisa dipindah.
+ * Di bawahnya baris latar yang tidak bisa dipindah.
  */
 @Composable
-internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
+internal fun Gutter(editor: EditorViewModel, rows: Int) {
     val project = editor.project
     val spans = unifiedSpans(project)
     val lanes = project.overlayLanes()
@@ -60,23 +58,6 @@ internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
             }
         }
         Spacer(Modifier.height(AREA_GAP))
-        // baris klip: jenisnya sama dengan video, tidak bisa dipindah
-        val clipsHidden = Track.VIDEO in project.hidden
-        Row(
-            Modifier.height(clipHeight).background(VideoColor.copy(alpha = 0.16f)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(28.dp, clipHeight).clickable { editor.toggleHidden(Track.VIDEO) }, contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(if (clipsHidden) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                    if (clipsHidden) "Tampilkan klip video" else "Sembunyikan klip video",
-                    Modifier.size(18.dp),
-                    tint = if (clipsHidden) Color(0xFF7A7A82) else Color.White,
-                )
-            }
-            Icon(painterResource(R.drawable.ic_video), "klip video", Modifier.size(16.dp), tint = VideoColor)
-        }
-        Spacer(Modifier.height(AREA_GAP))
         // baris latar: menetap di paling bawah dan tidak bisa dipindah
         val background = project.background
         Row(
@@ -88,37 +69,6 @@ internal fun Gutter(editor: EditorViewModel, rows: Int, clipHeight: Dp) {
                 painterResource(R.drawable.ic_background), "latar", Modifier.size(16.dp),
                 tint = if (background.hasImage) Color.White else Color(0xFFB9B9C2),
             )
-        }
-    }
-}
-
-/** Tombol + pada sambungan: pilih efek sambungan antar klip. */
-@Composable
-internal fun BoundaryButton(
-    editor: EditorViewModel,
-    boundary: Int,
-    x: Dp,
-    areaHeight: Dp,
-) {
-    var open by remember { mutableStateOf(false) }
-    val size = 20.dp
-    Box(Modifier.offset(x = x - size / 2, y = (areaHeight - size) / 2)) {
-        Box(
-            Modifier.size(size).background(Color.White, RoundedCornerShape(5.dp)).clickable {
-                editor.pause()
-                open = true
-            },
-            contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(R.drawable.ic_plus), "Tambah efek sambungan", Modifier.size(14.dp), tint = Color.Black) }
-        DropdownMenu(open, { open = false }) {
-            val title = when (boundary) {
-                0 -> "Efek masuk"
-                editor.project.clips.size -> "Efek keluar"
-                else -> "Efek sambungan"
-            }
-            Transition.entries.forEach {
-                DropdownMenuItem({ Text("$title: ${it.label}") }, { open = false; editor.setBoundary(boundary, it) })
-            }
         }
     }
 }

@@ -88,18 +88,25 @@ fun HomeScreen(
                     }
                     val r = selectedRatio
                     Text("Resolusi: ${r.width * 270} x ${r.height * 270}", fontSize = 12.sp, color = Color.Gray)
+                    Text(
+                        "Kanvas dibuat kosong. Video, foto, teks, dan audio ditambahkan di dalam editor.",
+                        fontSize = 12.sp, color = Color.Gray,
+                    )
                 }
             },
-            confirmButton = { TextButton({ showNew = false; onNew(selectedRatio) }) { Text("Lanjut") } },
+            confirmButton = { TextButton({ showNew = false; onNew(selectedRatio) }) { Text("Mulai") } },
             dismissButton = { TextButton({ showNew = false }) { Text("Batal") } },
         )
     }
 }
 
+private fun countObjects(project: id.iasryu.editor.domain.Project) =
+    project.texts.size + project.images.size + project.videos.size + project.audios.size
+
 @Composable
 private fun ProjectRow(item: SavedProject, onOpen: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
-    val first = item.project.clips.firstOrNull()?.uri
+    val first = item.project.videos.firstOrNull()?.uri ?: item.project.images.firstOrNull()?.uri
     var cover by remember(first) { mutableStateOf<Bitmap?>(null) }
     var menu by remember { mutableStateOf(false) }
     LaunchedEffect(first) {
@@ -118,7 +125,7 @@ private fun ProjectRow(item: SavedProject, onOpen: () -> Unit, onDuplicate: () -
             Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val seconds = item.project.totalMs / 1000
             Text(
-                "%02d:%02d, %d klip".format(seconds / 60, seconds % 60, item.project.clips.size),
+                "%02d:%02d, %d objek".format(seconds / 60, seconds % 60, countObjects(item.project)),
                 fontSize = 12.sp,
                 color = Color.Gray,
             )

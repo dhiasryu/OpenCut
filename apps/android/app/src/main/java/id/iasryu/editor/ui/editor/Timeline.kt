@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -24,13 +23,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.overlayLanes
-import id.iasryu.editor.domain.pictureHidden
 import androidx.compose.ui.draw.clipToBounds
 import kotlin.math.ceil
 import id.iasryu.editor.media.cachedPreview
@@ -58,7 +55,6 @@ internal fun widthOf(ms: Long): Dp = LocalSecond.current * (ms / 1000f)
 internal fun Timeline(
     editor: EditorViewModel,
     position: () -> Long,
-    onAdd: (Int?, Int?) -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
     onAddImage: () -> Unit,
     onAddVideo: () -> Unit,
@@ -68,20 +64,17 @@ internal fun Timeline(
     onZoom: (Float) -> Unit,
 ) {
     CompositionLocalProvider(LocalSecond provides BASE_SECOND * zoom) {
-        Tracks(editor, position, onAdd, onPickAudio, onAddImage, onAddVideo, extra, onZoom)
+        Tracks(editor, position, onPickAudio, onAddImage, onAddVideo, extra, onZoom)
     }
 }
 
 /** Zoom baru setelah dicubit. */
 internal fun zoomed(zoom: Float, factor: Float) = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
 
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Tracks(
     editor: EditorViewModel,
     position: () -> Long,
-    onAdd: (Int?, Int?) -> Unit,
     onPickAudio: (Long, Long?) -> Unit,
     onAddImage: () -> Unit,
     onAddVideo: () -> Unit,
@@ -96,14 +89,10 @@ private fun Tracks(
     // selama dicubit, gulir tidak boleh memindahkan garis putar
     var zooming by remember { mutableStateOf(false) }
     val zoomBy by rememberUpdatedState(onZoom)
-    // klip yang sedang ditarik; diterapkan saat jari dilepas agar pemutar tidak dimuat terus-menerus
-    var draft by remember { mutableStateOf<Draft?>(null) }
     // banyaknya baris tidak dibatasi; area digulir tegak bila tidak muat
     val unifiedRows = project.overlayLanes().size
-    // baris klip dibuat setinggi baris objek agar terlihat satu jenis
-    val clipHeight = LANE
-    // baris objek, baris klip, dan baris latar
-    val natural = 24.dp + LANE * (minOf(unifiedRows.coerceAtLeast(1), 6) + 2) + AREA_GAP * 2
+    // baris objek dan baris latar
+    val natural = 24.dp + LANE * minOf(unifiedRows.coerceAtLeast(1), 6) + AREA_GAP * 2
     val vertical = remember { ScrollState(editor.trackScroll) }
     DisposableEffect(vertical) { onDispose { editor.trackScroll = vertical.value } }
 
@@ -169,96 +158,26 @@ private fun Tracks(
                 Spacer(Modifier.width(half))
                 Column(verticalArrangement = Arrangement.spacedBy(AREA_GAP)) {
                     val total = widthOf(project.totalMs)
-                    Area(total, Color.Transparent) {
+                    Area(total) {
                         if (unifiedSpans(project).isEmpty()) {
                             EmptyTrack(total, R.drawable.ic_plus, "Ketuk + untuk menambahkan item") { onAddImage() }
                         } else {
                             UnifiedTracks(editor, position, total, onPickAudio)
                         }
                     }
-                    Box {
-                        Box(Modifier.matchParentSize().background(VideoColor.copy(alpha = 0.16f)))
-                // saat pegangan kiri ditarik, sisi kanan klip dibuat tetap di tempat
-                val shift = draft?.takeIf { it.fromLeft }?.let {
-                    widthOf(project.clips[it.index].lengthMs) - widthOf(it.clip.lengthMs)
-                } ?: 0.dp
-                Row(Modifier.offset(x = shift), verticalAlignment = Alignment.CenterVertically) {
-                    project.clips.forEachIndexed { index, clip ->
-                        val chosen = editor.selection == Selection.CLIP && index == project.selectedIndex
-                        val shown = draft?.takeIf { it.index == index }?.clip ?: clip
-                        val width = widthOf(shown.lengthMs)
-                        val release = {
-                            draft?.let { editor.trimByHandle(it.index, it.clip, it.fromLeft) }
-                            draft = null
-                        }
-                        // yang ditempelkan ke detik adalah akhir klip setelah tarikan diterapkan
-                        val clipEnd = project.offsetOf(index) + clip.lengthMs
-                        Box(
-                            Modifier
-                                .width(width)
-                                .height(clipHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(VideoColor)
-                                .combinedClickable(
-                                    onClick = { editor.selectClip(index, position()) },
-                                    onLongClick = { editor.holdClip(index) },
-                                ),
-                        ) {
-                            Thumbnails(clip, clipHeight)
-                            if (project.pictureHidden(index)) Box(Modifier.fillMaxSize().background(Color(0xAA000000))) {
-                                Icon(
-                                    painterResource(R.drawable.ic_eye_off), "Tersembunyi",
-                                    Modifier.align(Alignment.Center).size(18.dp), tint = Color.White,
-                                )
-                            }
-                            if (clip.locked) LockBadge(Modifier.align(Alignment.TopCenter))
-                            if (chosen && editor.quickMenu) QuickMenu(editor, position) { onAdd(null, index) }
-                            Box(Modifier.fillMaxSize().border(2.dp, if (chosen) SelectedColor else Color.Transparent))
-                            Text(
-                                "%.1f".format(shown.lengthMs / 1000f),
-                                Modifier.align(if (chosen) Alignment.BottomCenter else Alignment.BottomStart)
-                                    .background(Color(0x99000000)).padding(horizontal = 4.dp),
-                                fontSize = 9.sp,
-                                color = Color.White,
-                            )
-                            if (chosen && !clip.locked) {
-                                val handle = min(18.dp, width / 3)
-                                Handle(handle, Alignment.CenterStart, Modifier.dragTime("left$index", { 0L }, release) {
-                                    editor.pause()
-                                    draft = Draft(index, clip.dragStart(clipEnd - magnet.snap(clipEnd - it)), fromLeft = true)
-                                })
-                                Handle(handle, Alignment.CenterEnd, Modifier.dragTime("right$index", { 0L }, release) {
-                                    editor.pause()
-                                    draft = Draft(index, clip.dragEnd(magnet.snap(clipEnd + it) - clipEnd), fromLeft = false)
-                                })
-                            }
-                        }
-                    }
-                }
-                        // tombol + di awal, di tiap sambungan, dan di akhir; tidak memakan lebar timeline
-                        val chosenClip = project.selectedIndex.takeIf { editor.selection == Selection.CLIP }
-                        (0..project.clips.size).forEach { boundary ->
-                            // disembunyikan di sisi klip terpilih agar tidak menutupi pegangannya
-                            if (boundary != chosenClip && boundary - 1 != chosenClip) {
-                                BoundaryButton(editor, boundary, widthOf(project.offsetOf(boundary)), clipHeight)
-                            }
-                        }
-                    }
                     BackgroundTrack(editor, total)
                 }
                 Spacer(Modifier.width(half))
             }
-            Gutter(editor, unifiedRows, clipHeight)
+            Gutter(editor, unifiedRows)
         }
         Box(Modifier.align(Alignment.Center).width(2.dp).fillMaxHeight().background(Color.White))
     }
 }
 
-private data class Draft(val index: Int, val clip: Clip, val fromLeft: Boolean)
-
 @Composable
-private fun Area(width: Dp, color: Color, content: @Composable () -> Unit) {
-    // area tidak lagi diwarnai per jenis; warna jenis dipindah ke bar pada objek
+private fun Area(width: Dp, content: @Composable () -> Unit) {
+    // area tidak diwarnai per jenis; warna jenis ada pada bar objek
     Box(Modifier.width(width).background(Color.Transparent, RoundedCornerShape(4.dp))) { content() }
 }
 
@@ -281,12 +200,11 @@ private fun EmptyTrack(width: Dp, icon: Int, label: String, onClick: () -> Unit)
 @Composable
 private fun BackgroundTrack(editor: EditorViewModel, width: Dp) {
     val background = editor.project.background
-    val fill = if (background.alpha > 0f) Color(background.color).copy(alpha = background.alpha) else TrackColor
     Row(
         Modifier
             .width(width).height(LANE)
             .clip(RoundedCornerShape(4.dp))
-            .background(fill)
+            .background(Color(background.color))
             .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(4.dp))
             .clickable {
                 editor.pause()

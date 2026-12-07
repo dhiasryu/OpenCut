@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TextItemTest {
-    private val project = Project().append(listOf(Clip("a", 4000, 0, 4000), Clip("b", 6000, 0, 6000)))
+    private val project = Project(lengthMs = 10_000L)
 
     private fun ranges(p: Project) = p.texts.map { it.startMs to it.endMs }
 
@@ -34,12 +34,5 @@ class TextItemTest {
     @Test fun teksBertumpukPindahBaris() {
         val p = project.addText(0, "a").addText(1000, "b").addText(3000, "c")
         assertEquals(mapOf(1L to 0, 2L to 1, 3L to 0), lanesOf(p.texts))
-    }
-
-    @Test fun teksTetapTerjangkauSetelahKlipDihapus() {
-        // panjang video mengikuti teks, jadi teks tidak perlu ditarik kembali saat klip dihapus
-        val p = project.addText(8000, "a").copy(selected = 1).removeSelected()
-        assertEquals(listOf(8000L to 10000L), ranges(p))
-        assertEquals(10000L, p.totalMs)
     }
 }

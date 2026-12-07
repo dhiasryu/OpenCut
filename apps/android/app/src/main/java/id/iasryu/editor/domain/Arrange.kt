@@ -1,7 +1,7 @@
 package id.iasryu.editor.domain
 
 /*
- * Susunan baris, kunci, visibilitas, serta sisip/ganti klip.
+ * Susunan baris, kunci, dan visibilitas objek.
  */
 
 /** Item yang menempati rentang waktu pada timeline. */
@@ -13,8 +13,8 @@ interface Timed {
     val lane: Int get() = 0
 }
 
-/** Jenis area pada timeline. */
-enum class Track { AUDIO, TEXT, IMAGE, VIDEO, VIDEO_OVERLAY }
+/** Jenis objek pada timeline. */
+enum class Track { AUDIO, TEXT, IMAGE, VIDEO_OVERLAY }
 
 /**
  * Menentukan baris tiap item: sedekat mungkin dengan baris yang diinginkan tanpa saling menutupi.
@@ -169,7 +169,7 @@ fun Project.imagesInDrawOrder(): List<ImageItem> {
     return images.sortedByDescending { lanes.getValue(it.id) }
 }
 
-/** Urutan menggambar video overlay: baris paling atas di timeline tampil paling depan. */
+/** Urutan menggambar video: baris paling atas di timeline tampil paling depan. */
 fun Project.videosInDrawOrder(): List<VideoItem> {
     val lanes = lanesOf(videos)
     return videos.sortedByDescending { lanes.getValue(it.id) }
@@ -187,10 +187,6 @@ fun Project.toggleImageLock(id: Long) =
 fun Project.toggleVideoOverlayLock(id: Long) =
     copy(videos = videos.map { if (it.id == id) it.copy(locked = !it.locked) else it })
 
-fun Project.toggleClipLock() = copy(
-    clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(locked = !clip.locked) else clip }
-)
-
 // tampil/sembunyi tetap bisa diubah walau objek terkunci
 fun Project.toggleTextHidden(id: Long) =
     copy(texts = texts.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
@@ -204,16 +200,7 @@ fun Project.toggleImageHidden(id: Long) =
 fun Project.toggleVideoOverlayHidden(id: Long) =
     copy(videos = videos.map { if (it.id == id) it.copy(hidden = !it.hidden) else it })
 
-fun Project.toggleClipHidden() = copy(
-    clips = clips.mapIndexed { i, clip -> if (i == selectedIndex) clip.copy(hidden = !clip.hidden) else clip }
-)
-
 /* Apa yang benar-benar tampil dan terdengar, dipakai bersama oleh pratinjau dan ekspor. */
-
-fun Project.pictureHidden(index: Int) = Track.VIDEO in hidden || clips.getOrNull(index)?.hidden == true
-
-fun Project.clipVolume(index: Int) =
-    if (pictureHidden(index)) 0f else clips.getOrNull(index)?.volume ?: 1f
 
 fun Project.audibleAudios() = if (Track.AUDIO in hidden) emptyList() else audios.filterNot { it.hidden }
 
@@ -224,42 +211,9 @@ fun Project.visibleTexts() =
 fun Project.visibleImages() =
     if (Track.IMAGE in hidden) emptyList() else imagesInDrawOrder().filterNot { it.hidden }
 
-/** Video overlay yang tampil, paling belakang lebih dulu agar yang di depan menimpa. */
+/** Video yang tampil, paling belakang lebih dulu agar yang di depan menimpa. */
 fun Project.visibleVideos() =
     if (Track.VIDEO_OVERLAY in hidden) emptyList() else videosInDrawOrder().filterNot { it.hidden }
 
 fun Project.toggleHidden(track: Track) =
     copy(hidden = if (track in hidden) hidden - track else hidden + track)
-
-/** Menyisipkan klip sebelum posisi index. */
-fun Project.insert(index: Int, added: List<Clip>): Project {
-    val at = index.coerceIn(0, clips.size)
-    return copy(clips = clips.take(at) + added + clips.drop(at), selected = at)
-}
-
-/** Mengganti sumber klip; pengaturan dan sebisanya lama klip dipertahankan. */
-fun Project.replaceClip(index: Int, source: Clip): Project {
-    val old = clips.getOrNull(index) ?: return this
-    if (old.locked) return this
-    val length = minOf(old.lengthMs, source.sourceMs)
-    val next = source.copy(
-        startMs = 0L, endMs = length,
-        volume = old.volume, hidden = old.hidden, crop = old.crop, intro = old.intro, outro = old.outro,
-    )
-    return copy(clips = clips.mapIndexed { i, clip -> if (i == index) next else clip }).keepItemsReachable()
-}
-
-/**
- * Efek pada sambungan sebelum klip boundary (0 = awal video, clips.size = akhir).
- * Di tengah, efek diterapkan sebagai keluar klip kiri dan masuk klip kanan.
- */
-fun Project.setBoundary(boundary: Int, value: Transition) = copy(
-    clips = clips.mapIndexed { i, clip ->
-        when {
-            clip.locked -> clip
-            i == boundary - 1 -> clip.copy(outro = value)
-            i == boundary -> clip.copy(intro = value)
-            else -> clip
-        }
-    }
-)

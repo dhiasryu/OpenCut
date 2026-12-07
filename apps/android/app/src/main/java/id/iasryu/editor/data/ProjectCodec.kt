@@ -2,7 +2,6 @@ package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Background
-import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PhotoShape
@@ -11,7 +10,6 @@ import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Track
-import id.iasryu.editor.domain.Transition
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -19,24 +17,16 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 10
+    private const val VERSION = 11
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
-        val clips = JSONArray()
-        p.clips.forEach { c ->
-            clips.put(
-                JSONObject()
-                    .put("uri", c.uri).put("sourceMs", c.sourceMs)
-                    .put("startMs", c.startMs).put("endMs", c.endMs)
-                    .put("volume", c.volume.toDouble()).put("crop", c.crop)
-                    .put("intro", c.intro.name).put("outro", c.outro.name)
-                    .put("isImage", c.isImage).put("mime", c.mime).put("locked", c.locked).put("hidden", c.hidden)
-            )
-        }
         val json = JSONObject()
             .put("version", VERSION).put("id", saved.id).put("name", saved.name)
-            .put("updatedAt", saved.updatedAt).put("ratio", p.ratio.name).put("clips", clips)
+            .put("updatedAt", saved.updatedAt).put("ratio", p.ratio.name)
+            // kunci lama dipertahankan agar berkas ini tetap terbaca versi sebelumnya
+            .put("clips", JSONArray())
+            .put("lengthMs", p.lengthMs)
         val texts = JSONArray()
         p.texts.forEach { t ->
             texts.put(
@@ -89,7 +79,6 @@ object ProjectCodec {
             "background",
             JSONObject()
                 .put("color", p.background.color)
-                .put("alpha", p.background.alpha.toDouble())
                 .put("uri", p.background.uri),
         )
         return json.toString()
@@ -97,47 +86,84 @@ object ProjectCodec {
 
     fun decode(text: String): SavedProject {
         val json = JSONObject(text)
-        val array = json.getJSONArray("clips")
-        val clips = (0 until array.length()).map { i ->
-            val c = array.getJSONObject(i)
-            Clip(
-                uri = c.getString("uri"),
-                sourceMs = c.getLong("sourceMs"),
-                startMs = c.getLong("startMs"),
-                endMs = c.getLong("endMs"),
-                volume = c.optDouble("volume", 1.0).toFloat(),
-                crop = c.optBoolean("crop"),
-                intro = transition(c.optString("intro")),
-                outro = transition(c.optString("outro")),
-                isImage = c.optBoolean("isImage"),
-                mime = c.optString("mime"),
-                locked = c.optBoolean("locked"),
-                hidden = c.optBoolean("hidden"),
-            )
-        }
+        val rawClips = json.optJSONArray("clips") ?: JSONArray()
         val ratio = AspectRatio.entries.firstOrNull { it.name == json.optString("ratio") } ?: AspectRatio.PORTRAIT
+        val base = Project(
+            ratio = ratio,
+            texts = texts(json, rawClips),
+            audios = audios(json),
+            images = images(json),
+            videos = videos(json),
+            hidden = hidden(json),
+            background = background(json),
+            lengthMs = json.optLong("lengthMs", 0L),
+        )
+        // berkas lama menyimpan video utama sebagai klip; diubah menjadi objek video/foto
+        val migrated = migrateClips(base, rawClips)
         return SavedProject(
             json.getString("id"),
             json.optString("name", "Proyek"),
             json.optLong("updatedAt"),
-            Project(
-                clips = clips, ratio = ratio, texts = texts(json, array, clips),
-                audios = audios(json), images = images(json), videos = videos(json), hidden = hidden(json),
-                background = background(json),
-            ),
+            migrated,
         )
     }
 
+    /**
+     * Berkas sebelum versi 11 punya daftar klip sebagai video utama. Tiap klip menjadi objek
+     * foto atau video sepanjang durasinya, sehingga isi proyek lama tidak hilang.
+     */
+    private fun migrateClips(project: Project, rawClips: JSONArray): Project {
+        if (rawClips.length() == 0) return project
+        var images = project.images
+        var videos = project.videos
+        var nextImage = (images.maxOfOrNull { it.id } ?: 0L) + 1
+        var nextVideo = (videos.maxOfOrNull { it.id } ?: 0L) + 1
+        var offset = 0L
+        for (i in 0 until rawClips.length()) {
+            val clip = rawClips.getJSONObject(i)
+            val start = clip.optLong("startMs")
+            val end = clip.optLong("endMs")
+            val length = (end - start).coerceAtLeast(0L)
+            if (length <= 0L) continue
+            val uri = clip.optString("uri")
+            val hidden = clip.optBoolean("hidden")
+            if (clip.optBoolean("isImage")) {
+                images = images + ImageItem(
+                    id = nextImage++,
+                    uri = uri,
+                    startMs = offset,
+                    endMs = offset + length,
+                    scale = 1f,
+                    hidden = hidden,
+                )
+            } else {
+                videos = videos + VideoItem(
+                    id = nextVideo++,
+                    uri = uri,
+                    sourceMs = clip.optLong("sourceMs"),
+                    startMs = offset,
+                    endMs = offset + length,
+                    offsetMs = start,
+                    scale = 1f,
+                    hidden = hidden,
+                )
+            }
+            offset += length
+        }
+        return project.copy(images = images, videos = videos)
+    }
+
     /** Berkas versi 1 menyimpan teks di dalam klip; diubah menjadi teks bebas selama klip itu. */
-    private fun texts(json: JSONObject, rawClips: JSONArray, clips: List<Clip>): List<TextItem> {
+    private fun texts(json: JSONObject, rawClips: JSONArray): List<TextItem> {
         val array = json.optJSONArray("texts")
         if (array == null) {
             var offset = 0L
             var id = 0L
-            return clips.mapIndexedNotNull { i, clip ->
+            return (0 until rawClips.length()).mapNotNull { i ->
                 val start = offset
-                offset += clip.lengthMs
-                val content = rawClips.getJSONObject(i).optString("text")
+                val clip = rawClips.getJSONObject(i)
+                offset += (clip.optLong("endMs") - clip.optLong("startMs")).coerceAtLeast(0L)
+                val content = clip.optString("text")
                 if (content.isBlank()) null else TextItem(++id, content, start, offset)
             }
         }
@@ -226,7 +252,6 @@ object ProjectCodec {
         val bg = json.optJSONObject("background") ?: return Background()
         return Background(
             color = bg.optInt("color", 0xFF000000.toInt()),
-            alpha = bg.optDouble("alpha", 1.0).toFloat(),
             uri = bg.optString("uri"),
         )
     }
@@ -236,6 +261,4 @@ object ProjectCodec {
         val names = (0 until array.length()).map { array.optString(it) }
         return Track.entries.filter { it.name in names }.toSet()
     }
-
-    private fun transition(name: String) = Transition.entries.firstOrNull { it.name == name } ?: Transition.NONE
 }

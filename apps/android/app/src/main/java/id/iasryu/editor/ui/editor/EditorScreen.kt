@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.media3.common.Player
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.PlayClock
@@ -51,13 +50,11 @@ private fun AddOption(label: String, icon: Int, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAudio: (Long, Long?) -> Unit) {
+fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
     val project = editor.project
-    val player = editor.player
     val positionState = remember { mutableLongStateOf(0L) }
     var position by positionState
     val position0 = remember { { positionState.longValue } }
-    var playing by remember { mutableStateOf(false) }
 
     // foto dipilih lewat pemilih bawaan sistem, tanpa izin tambahan
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -79,7 +76,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
         }
     }
 
-    // video overlay dipilih lewat pemilih bawaan sistem
+    // video dipilih lewat pemilih bawaan sistem
     val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val pick = editor.videoPick
         editor.videoPickHandled()
@@ -94,33 +91,25 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
         }
     }
 
-    LaunchedEffect(player) {
-        var current = -1
+    // jam pratinjau: tidak ada pemutar video utama lagi, waktu berjalan dari selang bingkai
+    LaunchedEffect(Unit) {
         val clock = PlayClock()
         var previous = 0L
         while (true) {
-            // satu putaran untuk setiap bingkai layar
             val now = withFrameMillis { it }
             val elapsed = if (previous == 0L) 0L else now - previous
             previous = now
-            if (player.currentMediaItemIndex != current) {
-                current = player.currentMediaItemIndex
-                editor.follow(current)
-            }
-            val index = player.currentMediaItemIndex
-            // setelah klip terakhir, bingkai latar kanvas yang tampil
-            val clip = editor.project.clipAt(index)
-            val offset = editor.project.offsetOf(index)
+            val end = editor.project.totalMs
             position = clock.tick(
-                key = index to editor.seekCount,
-                reportedMs = offset + player.currentPosition,
+                key = editor.seekCount,
+                reportedMs = if (editor.playing) editor.anchor() else editor.positionMs,
                 elapsedMs = elapsed,
-                running = player.isPlaying,
-                isImage = clip?.isImage == true,
-                endMs = offset + (clip?.lengthMs ?: 0L),
+                running = editor.playing,
+                isImage = true,
+                endMs = end,
             )
-            playing = player.isPlaying
-            editor.ensureCanvasSource(position)
+            editor.advance(position)
+            if (editor.playing && position >= end) editor.pause()
             editor.syncAudio(position)
         }
     }
@@ -132,7 +121,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
 
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
-        Preview(editor, position0, playing, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
+        Preview(editor, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
 
         Column(Modifier.fillMaxWidth().background(PanelColor)) {
             Divider { editor.extraHeight = (editor.extraHeight - it).coerceIn(-60f, 220f) }
@@ -144,11 +133,8 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 }
                 Row(Modifier.align(Alignment.Center)) {
                     ControlButton(R.drawable.ic_start, "Ke awal") { editor.seek(0L) }
-                    ControlButton(if (playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda") {
-                        if (playing) editor.pause() else {
-                            if (player.playbackState == Player.STATE_ENDED) editor.seek(0L)
-                            player.play()
-                        }
+                    ControlButton(if (editor.playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda") {
+                        editor.togglePlaying()
                     }
                     ControlButton(R.drawable.ic_end, "Ke akhir") { editor.seek(project.totalMs - 100) }
                 }
@@ -156,7 +142,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
 
             TimeRuler(position0, BASE_SECOND * editor.zoom, project.totalMs)
             Timeline(
-                editor, position0, onAdd, onPickAudio, { editor.requestImage() }, { editor.requestVideo() },
+                editor, position0, onPickAudio, { editor.requestImage() }, { editor.requestVideo() },
                 editor.extraHeight.dp, editor.zoom,
             ) { editor.zoom = zoomed(editor.zoom, it) }
 
@@ -177,7 +163,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                     sheetState = sheetState,
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Tambah", fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text("Tambah", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         FlowRow(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,7 +179,7 @@ fun EditorScreen(editor: EditorViewModel, onAdd: (Int?, Int?) -> Unit, onPickAud
                 }
             }
             editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
-            Toolbar(editor, position0, { onAdd(null, null) }, onPickAudio)
+            Toolbar(editor, position0, onPickAudio)
         }
     }
 }

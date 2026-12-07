@@ -10,7 +10,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
-import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
@@ -22,8 +21,6 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.iasryu.editor.domain.Background
-import id.iasryu.editor.domain.Clip
-import id.iasryu.editor.domain.canvasClip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.TextItem
@@ -62,37 +59,28 @@ class ExportJob(private val temps: List<File>) {
 }
 
 /**
- * Tiap klip diproses sendiri, lalu hasilnya disambung tanpa memproses ulang gambar.
- * Ini menghindari pemroses OpenGL berpindah antar klip yang formatnya berbeda.
+ * Satu bingkai latar sepanjang video, lalu foto, video, dan teks sebagai lapisan di atasnya.
+ * Tidak ada lagi klip per potongan; semua objek digambar pada bingkai acuan yang sama,
+ * sehingga hasilnya sama dengan pratinjau.
  */
 @OptIn(UnstableApi::class)
 fun exportVideo(
     context: Context,
-    clips: List<Clip>,
     s: ExportSettings,
     onProgress: (String) -> Unit,
     onDone: (String) -> Unit,
 ): ExportJob {
     // audio yang seluruhnya berada setelah akhir video diabaikan
     val audios = s.audios.filter { it.endIn(s.totalMs) > it.startMs }
-    // waktu setelah klip terakhir diisi latar kanvas, agar video sepanjang objek paling belakang
-    val padMs = (s.totalMs - clips.sumOf { it.lengthMs }).coerceAtLeast(0L)
-    val canvasFile = if (padMs > 0L) File(context.cacheDir, "canvas.png") else null
-    val rendered = if (canvasFile == null) clips else clips + canvasClip(padMs).copy(
-        uri = Uri.fromFile(canvasFile).toString(),
-        mime = "image/png",
-    )
-    val parts = rendered.indices.map { File(context.cacheDir, "part$it.mp4") }
+    val canvas = File(context.cacheDir, "canvas.png")
     val result = File(context.cacheDir, "export.mp4")
-    val job = ExportJob(parts + result + listOfNotNull(canvasFile))
+    val job = ExportJob(listOf(canvas, result))
     job.clean()
-    // bingkai foto dibuat sekali, lalu dipakai ulang oleh semua klip
+    // bingkai foto dibuat sekali, lalu dipakai ulang
     val frames = PhotoFrames(context, s.width, s.height)
     val videoFrames = VideoFrames(context, s.width, s.height)
     val backgrounds = BackgroundFrames(context, s.width, s.height)
     job.extraClean = { frames.release(); videoFrames.release(); backgrounds.release() }
-    // berkas latar ditulis setelah pembersihan agar tidak ikut terhapus
-    if (canvasFile != null) backgrounds.canvasPng(s.background, canvasFile)
 
     fun finish(file: File) {
         val message = runCatching { saveToGallery(context, file) }
@@ -106,7 +94,7 @@ fun exportVideo(
         onDone("Ekspor gagal: $reason")
     }
 
-    fun run(composition: Composition, output: File, next: () -> Unit) {
+    fun run(composition: Composition, output: File) {
         val transformer = Transformer.Builder(context)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -121,7 +109,7 @@ fun exportVideo(
             )
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                    next()
+                    finish(output)
                 }
 
                 override fun onError(
@@ -141,75 +129,41 @@ fun exportVideo(
             .onFailure { fail(it.message.orEmpty()) }
     }
 
-    fun join() {
-        onProgress(if (audios.isEmpty()) "Menyambung klip..." else "Mencampur audio...")
-        val items = parts.map {
-            EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build()
-        }
-        val sequences = mutableListOf(EditedMediaItemSequence.Builder(items).build())
-        audios.forEach { sequences += audioSequence(it, s.totalMs) }
-        val composition = Composition.Builder(sequences)
-            .setTransmuxVideo(true)
-            .build()
-        run(composition, result) { finish(result) }
+    onProgress("Menyiapkan video...")
+    val painted = backgrounds.file(s.background, canvas)
+    if (painted == null) {
+        fail("Latar kanvas tidak bisa dibuat")
+        return job
     }
 
-    // urutan: ukuran bingkai, pembatas FPS, efek, lalu teks agar teks tidak ikut bergerak
-    fun videoEffects(index: Int): List<Effect> {
-        val clip = rendered[index]
-        val offset = rendered.take(index).sumOf { it.lengthMs }
-        val list = mutableListOf<Effect>(
-            Presentation.createForWidthAndHeight(
-                s.width,
-                s.height,
-                if (clip.crop) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT,
-            ),
-            FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat()),
-        )
-        list += transitionEffects(clip.intro, clip.outro, 0L, clip.lengthMs)
-        if (clip.hidden) list += blackPicture()
-        // latar kanvas paling belakang, lalu foto, video overlay, dan teks di atasnya
-        list += backgrounds.effects(s.background, clip)
-        // foto di atas video, teks di atas foto
-        list += frames.effects(s.images, offset, clip.lengthMs)
-        list += videoFrames.effects(s.videos, offset, clip.lengthMs)
-        list += textEffects(s.texts, offset, clip.lengthMs, minOf(s.width, s.height))
-        return list
-    }
+    // urutan: ukuran bingkai, pembatas FPS, foto, video, lalu teks agar teks tidak ikut bergerak
+    val effects = mutableListOf<Effect>(
+        Presentation.createForWidthAndHeight(s.width, s.height, Presentation.LAYOUT_SCALE_TO_FIT),
+        FrameDropEffect.createDefaultFrameDropEffect(s.fps.toFloat()),
+    )
+    effects += frames.effects(s.images, 0L, s.totalMs)
+    effects += videoFrames.effects(s.videos, 0L, s.totalMs)
+    effects += textEffects(s.texts, 0L, s.totalMs, minOf(s.width, s.height))
 
-    fun renderClip(index: Int) {
-        onProgress("Memproses klip ${index + 1} dari ${rendered.size}...")
-        // jalur suara tetap dibuat bila ada musik, agar bisa dicampur
-        // semua klip harus sama-sama punya atau tidak punya jalur suara
-        val silent = rendered.all { it.isImage || it.volume == 0f } && audios.isEmpty()
-        val clip = rendered[index]
-        val volume = clip.volume
-        val processors: List<AudioProcessor> =
-            if (volume < 1f) listOf(GainProcessor { volume }) else emptyList()
-        val builder = EditedMediaItem.Builder(rendered[index].toMediaItem())
-        if (clip.isImage) builder.setFrameRate(s.fps)
-        val item = builder
-            .setRemoveAudio(silent)
-            .setEffects(Effects(processors, videoEffects(index)))
+    val base = EditedMediaItem.Builder(
+        MediaItem.Builder()
+            .setUri(Uri.fromFile(painted))
+            .setMimeType("image/png")
+            .setImageDurationMs(s.totalMs)
             .build()
-        // klip tanpa suara diisi hening agar bisa disambung dengan klip bersuara
-        val sequence = EditedMediaItemSequence.Builder(listOf(item))
-            .experimentalSetForceAudioTrack(!silent)
-            .build()
-        val composition = Composition.Builder(sequence)
-            // video HDR diubah ke SDR; video SDR tidak terpengaruh
-            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
-            .build()
-        run(composition, parts[index]) {
-            when {
-                index < rendered.lastIndex -> renderClip(index + 1)
-                rendered.size > 1 || audios.isNotEmpty() -> join()
-                else -> finish(parts[index])
-            }
-        }
-    }
+    )
+        .setFrameRate(s.fps)
+        .setRemoveAudio(audios.isEmpty())
+        .setEffects(Effects(emptyList(), effects))
+        .build()
+    val sequences = mutableListOf(EditedMediaItemSequence.Builder(listOf(base)).build())
+    audios.forEach { sequences += audioSequence(it, s.totalMs) }
+    val composition = Composition.Builder(sequences)
+        .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+        .build()
 
-    renderClip(0)
+    onProgress(if (audios.isEmpty()) "Membuat video..." else "Membuat video dan mencampur audio...")
+    run(composition, result)
     return job
 }
 

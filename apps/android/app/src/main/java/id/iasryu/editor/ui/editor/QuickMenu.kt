@@ -51,8 +51,6 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
             Row(Modifier.padding(horizontal = 4.dp)) {
                 val project = editor.project
                 val canSplit = when (editor.selection) {
-                    Selection.CLIP -> project.canSplit(position()) &&
-                        project.locate(position()).first == project.selectedIndex
                     Selection.TEXT -> editor.selectedText?.let { project.canSplitText(it, position()) } == true
                     Selection.AUDIO -> editor.selectedAudio?.let { project.canSplitAudio(it, position()) } == true
                     Selection.IMAGE -> editor.selectedImage?.let { project.canSplitImage(it, position()) } == true
@@ -60,10 +58,9 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                     Selection.NONE -> false
                 }
                 val locked = editor.selectionLocked
-                val canDelete = !locked && (editor.selection != Selection.CLIP || project.clips.size > 1)
+                val canDelete = !locked
                 Action("Split", R.drawable.ic_split, canSplit) {
                     when (editor.selection) {
-                        Selection.CLIP -> editor.split(position())
                         Selection.TEXT -> editor.splitText(position())
                         Selection.AUDIO -> editor.splitAudio(position())
                         Selection.IMAGE -> editor.splitImage(position())
@@ -96,7 +93,6 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                 }
                 Action("Duplikat", R.drawable.ic_plus, true) {
                     when (editor.selection) {
-                        Selection.CLIP -> editor.duplicateClip()
                         Selection.TEXT -> editor.duplicateText()
                         Selection.AUDIO -> editor.duplicateAudio()
                         Selection.IMAGE -> editor.duplicateImage()
@@ -108,7 +104,6 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
                 Action("Hapus", R.drawable.ic_delete, canDelete) {
                     editor.closeQuickMenu()
                     when (editor.selection) {
-                        Selection.CLIP -> editor.removeSelected()
                         Selection.TEXT -> editor.removeText()
                         Selection.AUDIO -> editor.removeAudio()
                         Selection.IMAGE -> editor.removeImage()

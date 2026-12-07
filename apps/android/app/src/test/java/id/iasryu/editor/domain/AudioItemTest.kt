@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AudioItemTest {
-    private val project = Project().append(listOf(Clip("a", 10000, 0, 10000)))
+    private val project = Project(lengthMs = 10_000L)
     private val one = project.addAudio("m", 20000, 2000)
 
     private fun spans(p: Project) = p.audios.map { Triple(it.startMs, it.endMs, it.offsetMs) }

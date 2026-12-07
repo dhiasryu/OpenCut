@@ -2,25 +2,27 @@ package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Background
-import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.Project
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Track
-import id.iasryu.editor.domain.Transition
+import id.iasryu.editor.domain.VideoItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProjectCodecTest {
     @Test fun simpanLaluBacaKembaliSama() {
-        val clip = Clip("content://a", 5000, 500, 4000, 0.5f, true, Transition.FADE, Transition.ZOOM)
-        val photo = Clip("content://p", 30000, 0, 3000, isImage = true, mime = "image/png")
         val saved = SavedProject(
             "id1", "Proyek", 123L,
-            Project(listOf(clip, photo), ratio = AspectRatio.SQUARE, audios = listOf(AudioItem(2, "content://m", 9000, 500, 4000, 1000, 0.3f, true, false)),
+            Project(
+                ratio = AspectRatio.SQUARE,
+                audios = listOf(AudioItem(2, "content://m", 9000, 500, 4000, 1000, 0.3f, true, false)),
                 texts = listOf(TextItem(3, "halo \"dunia\"", 100, 2000, -65536, 1.5f, 0.25f, 0.75f)),
+                images = listOf(ImageItem(4, "content://f", 500, 3000, 0.25f, 0.75f, 0.8f, 0.4f)),
+                videos = listOf(VideoItem(5, "content://v", 9000, 0, 5000, offsetMs = 1200L)),
+                lengthMs = 12_000L,
             ),
         )
         assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
@@ -30,7 +32,6 @@ class ProjectCodecTest {
         val saved = SavedProject(
             "id2", "Proyek foto", 456L,
             Project(
-                clips = listOf(Clip("a", 4000, 0, 4000)),
                 images = listOf(
                     ImageItem(1, "content://f", 500, 3000, 0.25f, 0.75f, 0.8f, 0.4f, lane = 1, locked = true, hidden = true, rotation = -90f),
                     ImageItem(2, "content://g", 0, 1000),
@@ -52,7 +53,6 @@ class ProjectCodecTest {
         val saved = SavedProject(
             "id3", "Bentuk", 7L,
             Project(
-                clips = listOf(Clip("a", 4000, 0, 4000)),
                 images = listOf(
                     ImageItem(1, "content://f", 0, 1000, shape = PhotoShape.CIRCLE),
                     ImageItem(2, "content://g", 1000, 2000, shape = PhotoShape.ROUNDED),
@@ -82,9 +82,14 @@ class ProjectCodecTest {
               "volume":0.5,"fadeIn":true,"fadeOut":true,"lane":2,"locked":true,"hidden":true}],
             "hidden":["TEXT"]}"""
         val expected = Project(
-            clips = listOf(Clip("a", 4000, 500, 3000, 0.5f, true, Transition.FADE, Transition.ZOOM,
-                locked = true, hidden = true)),
             ratio = AspectRatio.SQUARE,
+            // klip video lama menjadi objek video sepanjang durasinya
+            videos = listOf(
+                VideoItem(
+                    id = 1, uri = "a", sourceMs = 4000, startMs = 0, endMs = 2500,
+                    offsetMs = 500, scale = 1f, hidden = true,
+                )
+            ),
             texts = listOf(TextItem(2, "halo", 100, 900, -1, 1.5f, 0.25f, 0.75f, 1, true, true)),
             audios = listOf(AudioItem(3, "m", 9000, 200, 4000, 300, 0.5f, true, true, 2, true, true)),
             hidden = setOf(Track.TEXT),
@@ -102,10 +107,7 @@ class ProjectCodecTest {
     @Test fun latarTersimpanDanTerbaca() {
         val saved = SavedProject(
             "id4", "Latar", 9L,
-            Project(
-                clips = listOf(Clip("a", 4000, 0, 4000)),
-                background = Background(color = -65536, alpha = 0.4f, uri = "content://bg"),
-            ),
+            Project(background = Background(color = -65536, uri = "content://bg")),
         )
         assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
     }

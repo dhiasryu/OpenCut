@@ -6,31 +6,12 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
 import android.util.Size
-import id.iasryu.editor.domain.IMAGE_DEFAULT_MS
-import id.iasryu.editor.domain.IMAGE_MAX_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.MIN_CLIP_MS
-
-fun readClips(context: Context, uris: List<Uri>): List<Clip> = uris.mapNotNull { uri ->
-    val mime = context.contentResolver.getType(uri).orEmpty()
-    if (mime.startsWith("image/")) {
-        return@mapNotNull Clip(uri.toString(), IMAGE_MAX_MS, 0L, IMAGE_DEFAULT_MS, isImage = true, mime = mime)
-    }
-    val retriever = MediaMetadataRetriever()
-    try {
-        retriever.setDataSource(context, uri)
-        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-        if (ms != null && ms >= MIN_CLIP_MS) Clip(uri.toString(), ms, 0L, ms) else null
-    } catch (e: RuntimeException) {
-        null
-    } finally {
-        retriever.release()
-    }
-}
 
 /** Gambar ukuran kecil atau sedang; null bila berkas tidak bisa dibaca. */
 fun loadPicture(context: Context, uri: Uri, size: Int): Bitmap? =

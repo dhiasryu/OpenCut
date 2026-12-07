@@ -1,6 +1,18 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
+- Versi 0.25.9 (versionCode 49). Belum diuji pemilik di perangkat.
+- **Klip video utama dihapus.** `Project` kini hanya kanvas: latar, teks, foto, video, dan audio (`domain/Project.kt`). Tidak ada lagi daftar klip, pilihan klip, split/trim/insert/ganti klip, transisi, atau `Track.VIDEO`. Berkas proyek lama tetap terbaca: tiap klip diubah menjadi objek video/foto sepanjang durasinya saat dibuka (`data/ProjectCodec.kt`, `VERSION` 11; kunci `clips` tetap ditulis kosong agar berkas tetap terbaca versi sebelumnya, kunci baru `lengthMs`).
+- Proyek baru: dialog rasio membuat kanvas kosong dan langsung membuka editor. Tidak ada pemilihan media di awal; video, foto, teks, dan audio ditambahkan lewat tombol + di dalam editor. Galeri internal dan izin baca media dihapus (media dipilih lewat pemilih bawaan sistem).
+- Panjang video mengikuti objek paling belakang atau panjang kanvas (`Project.lengthMs`), dengan panjang awal 3 detik untuk proyek baru. Pegangan kanan teks dan foto memanjangkan video.
+- Pratinjau tidak lagi memakai pemutar video utama (`Preview`, `domain/PlayClock`), sehingga latar kanvas selalu terlihat. Waktu berjalan dari selang bingkai; pemutar hanya dipakai untuk objek video dan audio.
+- Ekspor ditulis ulang: `media/BackgroundFrames` melukis latar kanvas (warna + gambar, di atas hitam) menjadi PNG seukuran bingkai, lalu PNG itu menjadi satu-satunya media acuan sepanjang video; foto, video, dan teks digambar sebagai lapisan di atasnya, dan audio dicampur sebagai urutan terpisah (`media/VideoExporter`). Tidak ada lagi penyambungan klip per potongan.
+- Fitur opasitas latar dihapus (`Background` hanya warna + gambar; penggeser dan catatan transparansi dibuang). Latar warna kini terlihat di pratinjau karena tidak ada lagi video yang menutupinya.
+- Kode yang dihapus: `domain/Transition.kt`, `media/TransitionEffects.kt`, `media/Playback.kt`, `ui/gallery/GalleryScreen.kt`, `media/MediaLibrary.kt`, `readClips`, serta tes `TransitionTest` dan `BackgroundTest` (fiturnya tidak ada lagi).
+- Test: `ProjectTest` dan `ArrangeTest` ditulis ulang untuk kanvas tanpa klip; `ProjectCodecTest` memakai JSON tetap yang sama, harapan versi 4 kini berupa objek video hasil migrasi. `ImageItemTest`, `TextItemTest`, `VideoItemTest`, dan `AudioItemTest` kini membangun kanvas 10 detik lewat `Project(lengthMs = ...)`. Seluruh 58 test domain/kodek lulus dijalankan lokal (JDK 17 + kotlinc).
+- Belum diuji di perangkat: pratinjau tanpa pemutar, penambahan video/foto di kanvas kosong, memanjangkan objek melewati panjang kanvas, dan hasil ekspor dari bingkai latar PNG (termasuk audio).
+
+## 2026-12-07, Freebuff, `freebuff/lapisan-video`
 - Versi 0.25.8 (versionCode 48). Belum diuji pemilik di perangkat; belum ada hasil Actions untuk commit ini.
 - Penggeser latar dibetulkan: label dan arahnya sekarang opasitas (0% = tembus pandang, 100% = penuh berwarna). Sebelumnya label "transparansi" terbalik sehingga 0% membuat latar penuh dan 100% menghilangkannya; nilai yang sudah tersimpan di proyek tidak berubah makna (`Background.alpha` tetap 1 = penuh).
 - Latar warna kini terlihat di pratinjau: lapisan foto tidak lagi menutupi seluruh bingkai dengan hitam, sehingga latar kanvas tampil di sekitar foto yang tidak memenuhi bingkai. Saat latar tembus pandang, pratinjau menampilkan papan catur (`TransparencyGrid`) sebagai penanda transparansi.

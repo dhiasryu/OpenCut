@@ -1,11 +1,9 @@
 package id.iasryu.editor.ui.editor
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,7 +20,6 @@ import id.iasryu.editor.domain.canSplitVideo
 
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
 internal enum class Tool(val label: String, val icon: Int) {
-    TRIM("Potong", R.drawable.ic_trim),
     AUDIO("Atur", R.drawable.ic_volume),
     TEXT_EDIT("Ubah teks", R.drawable.ic_text),
     TEXT_COLOR("Warna", R.drawable.ic_effect),
@@ -32,26 +29,21 @@ internal enum class Tool(val label: String, val icon: Int) {
     IMAGE_SIZE("Ukuran", R.drawable.ic_fill),
     VIDEO_PLACE("Posisi", R.drawable.ic_ratio),
     VIDEO_SIZE("Ukuran", R.drawable.ic_fill),
-    EFFECT("Efek", R.drawable.ic_effect),
-    VOLUME("Suara", R.drawable.ic_volume),
-    RATIO("Bingkai", R.drawable.ic_ratio),
-    FILL("Mengisi", R.drawable.ic_fill),
     BACKGROUND("Latar", R.drawable.ic_background),
 }
 
-/** Menu bawah mengikuti item yang dipilih. */
+/** Menu bawah mengikuti objek yang dipilih. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
+internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
     // tiap jenis menu punya posisi gulir sendiri
     key(editor.selection) {
-        @OptIn(ExperimentalLayoutApi::class)
         FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (editor.selection != Selection.NONE) {
                 Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
             }
             when (editor.selection) {
-                Selection.NONE -> { /* pengaturan umum dipindah ke tombol + mengambang */ }
-                Selection.CLIP -> ClipItems(editor, position)
+                Selection.NONE -> BackgroundItem(editor)
                 Selection.TEXT -> TextItems(editor, position)
                 Selection.AUDIO -> AudioItems(editor, position, onPickAudio)
                 Selection.IMAGE -> ImageItems(editor, position)
@@ -61,40 +53,12 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onAdd: () ->
     }
 }
 
+/** Tanpa objek terpilih, menu bawah menampilkan pengaturan latar kanvas. */
 @Composable
-private fun GeneralItems(editor: EditorViewModel, position: () -> Long, onAdd: () -> Unit, onPickAudio: (Long, Long?) -> Unit) {
-    Item("Tambah klip", R.drawable.ic_plus, onClick = onAdd)
-    Item("Teks", R.drawable.ic_text) { editor.addText(position()) }
-    Item("Foto", R.drawable.ic_photo) { editor.requestImage() }
-    Item("Video", R.drawable.ic_plus) { editor.requestVideo() }
-    Item("Audio", R.drawable.ic_music) { onPickAudio(position(), null) }
-    ToolItems(editor, Tool.RATIO, Tool.FILL, Tool.EFFECT, Tool.VOLUME)
-}
-
-@Composable
-private fun ClipItems(editor: EditorViewModel, position: () -> Long) {
-    val project = editor.project
-    val index = project.selectedIndex
-    val image = project.clips.getOrNull(index)?.isImage == true
-    // split hanya bila garis putar berada di dalam klip terpilih
-    val canSplit by remember {
-        derivedStateOf {
-            val now = editor.project
-            now.canSplit(position()) && now.locate(position()).first == now.selectedIndex
-        }
+private fun BackgroundItem(editor: EditorViewModel) {
+    Item("Latar", R.drawable.ic_background, active = editor.tool == Tool.BACKGROUND) {
+        editor.toggleTool(Tool.BACKGROUND)
     }
-    Item("Split", R.drawable.ic_split, canSplit) { editor.split(position()) }
-    Item(if (image) "Durasi" else "Potong", R.drawable.ic_trim, active = editor.tool == Tool.TRIM) {
-        editor.toggleTool(Tool.TRIM)
-    }
-    if (!image) ToolItems(editor, Tool.VOLUME)
-    ToolItems(editor, Tool.FILL, Tool.EFFECT)
-    Item(if (editor.selectionLocked) "Buka kunci" else "Kunci", R.drawable.ic_lock) { editor.toggleLock() }
-    VisibilityItem(editor)
-    Item("Duplikat", R.drawable.ic_plus) { editor.duplicateClip() }
-    Item("Ke kiri", R.drawable.ic_left, index > 0) { editor.moveSelected(-1) }
-    Item("Ke kanan", R.drawable.ic_right, index < project.clips.lastIndex) { editor.moveSelected(1) }
-    Item("Hapus", R.drawable.ic_delete, project.clips.size > 1) { editor.removeSelected() }
 }
 
 @Composable

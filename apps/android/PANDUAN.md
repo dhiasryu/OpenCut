@@ -10,18 +10,18 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Dipakai u
 | `media` | Pemutar, audio pratinjau, ekspor, efek, galeri, pembaca berkas | Media3 non-UI hanya di sini |
 | `ui` | Layar Compose dan ViewModel: `editor`, `export`, `gallery`, `home`, `splash` | Tanpa logika timeline |
 
-Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `ItemTracks` (area edit), `TimeRuler`, `Magnet`, `Toolbar` + `ToolPanel` + `QuickMenu` (menu), `Preview` + `TextLayer` + `ImageLayer` + `LayerGestures` (pratinjau), `media/ImageEffects` (foto pada ekspor).
+Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `ItemTracks` (area edit), `TimeRuler`, `Magnet`, `Toolbar` + `ToolPanel` + `QuickMenu` (menu), `Preview` + `TextLayer` + `ImageLayer` + `VideoLayer` + `LayerGestures` (pratinjau), `media/ImageEffects` (foto dan video pada ekspor). Tidak ada klip video utama; pratinjau tidak memakai pemutar video (waktu dari `domain/PlayClock`).
 
 ## Perilaku yang disepakati pemilik
-- Menu bawah mengikuti pilihan: tanpa pilihan = menu umum untuk semua klip; pilih klip, teks, atau audio = menu khusus.
+- Menu bawah mengikuti pilihan: tanpa pilihan = pengaturan latar kanvas; pilih teks, foto, video, atau audio = menu khusus objek itu.
 - Menyentuh hanya memilih, tidak langsung mengganti isi.
-- Teks dan audio bebas: jumlah, waktu, dan lama tidak terikat klip; tidak ikut bergeser saat klip diubah.
+- Semua isi adalah objek bebas di kanvas: teks, foto, video, dan audio. Jumlah, waktu, dan lamanya tidak terikat apa pun.
 - Area edit adalah satu ruang baris untuk semua objek (teks, foto, video, audio). Satu objek menempati satu baris; objek berikutnya otomatis turun ke baris baru walau rentang waktunya tidak bertumpuk.
 - Tiap objek tampil sebagai bar berwarna sesuai jenisnya, dengan isi objek di dalamnya: isi teks, nama audio, dan potongan gambar (thumbnail) untuk foto/video. Kolom kiri berisi satu baris ikon mata + ikon jenis per objek.
-- Di bawah baris objek ada baris klip video utama (jenis dan tinggi sama dengan bar video, tidak bisa dipindah) dan baris latar (warna, opasitas, gambar) yang juga tidak bisa dipindah.
-- Panjang video mengikuti objek (teks, foto, video) yang paling belakang, bukan klip. Klip dasar hanya mengisi bagian awal; sisa waktunya adalah bingkai latar kanvas, baik di pratinjau maupun di ekspor (`Project.totalMs`, `Project.padMs`, `Project.clipAt`, `Project.playbackClips`). Memanjangkan pegangan kanan teks atau foto otomatis memanjangkan video. Audio tidak memanjangkan video. Menambah klip baru sudah tidak ditawarkan lagi (`Project.clipMs` = klip dasar).
-- Latar kanvas ikut ke hasil ekspor: warna dan gambar mengisi bagian bingkai yang tidak ditempati gambar klip (`media/BackgroundFrames`, bagian kosong dihitung `domain/backgroundFitRect`). Bingkai latar setelah klip terakhir diekspor dari PNG latar (`BackgroundFrames.canvasPng`). Video MP4 (H.264) tidak menyimpan kanal alfa; latar transparan tampil hitam saat diekspor, sedangkan di pratinjau tetap tembus pandang (papan catur).
-- Penggeser latar memakai opasitas: 0% = tembus pandang, 100% = penuh berwarna. Foto tidak lagi menutup latar dengan warna hitam, jadi latar terlihat di sekitar foto yang tidak memenuhi bingkai.
+- Di bawah baris objek hanya ada baris latar (warna dan gambar) yang tidak bisa dipindah. Tidak ada baris klip, tombol tambah klip, atau efek sambungan.
+- Panjang video mengikuti objek (teks, foto, video) yang paling belakang, atau panjang kanvas (`Project.lengthMs`), dengan panjang awal `CANVAS_MIN_MS` untuk proyek baru. Memanjangkan pegangan kanan teks atau foto otomatis memanjangkan video. Audio tidak memanjangkan video.
+- Latar kanvas ikut ke hasil ekspor: `media/BackgroundFrames` melukis warna dan gambar latar seukuran bingkai, lalu menyimpannya sebagai PNG yang menjadi satu-satunya media acuan ekspor sepanjang video (`media/VideoExporter`). Foto, video, dan teks digambar sebagai lapisan di atasnya, jadi hasil ekspor sama dengan pratinjau. Video MP4 (H.264) tidak menyimpan kanal alfa.
+- Proyek baru dibuat dari dialog rasio dan langsung membuka editor kosong; video, foto, teks, dan audio ditambahkan lewat tombol + di dalam editor (pemilih bawaan sistem, tanpa izin galeri).
 - Baris atas tampil paling depan.
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.

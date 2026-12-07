@@ -86,26 +86,3 @@ fun Project.duplicateText(id: Long): Project {
     val item = text(id) ?: return this
     return copy(texts = texts + item.copy(id = nextTextId(), y = (item.y + 0.1f).coerceAtMost(1f), locked = false))
 }
-
-/** Teks, audio, dan foto yang tertinggal di luar video setelah klip diperpendek ditarik kembali agar terjangkau. */
-fun Project.keepItemsReachable(): Project {
-    val latest = (totalMs - MIN_CLIP_MS).coerceAtLeast(0L)
-    return copy(
-        texts = texts.map {
-            if (it.startMs <= latest) it
-            else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
-        },
-        images = images.map {
-            if (it.startMs <= latest) it
-            else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
-        },
-        videos = videos.map {
-            if (it.startMs <= latest) it
-            else it.copy(startMs = latest, endMs = latest + minOf(it.lengthMs, MIN_CLIP_MS))
-        },
-        audios = audios.map {
-            if (it.startMs <= latest) it
-            else it.copy(startMs = latest, endMs = latest + (it.endMs - it.startMs))
-        },
-    )
-}
