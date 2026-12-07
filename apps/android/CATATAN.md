@@ -6,6 +6,8 @@
 - Klip dengan "Penuhi bingkai" atau rasio yang sama dengan bingkai tidak memakai latar (seluruh bingkai sudah ditempati gambar). Klip yang disembunyikan tetap hitam penuh. Bila ukuran gambar klip tidak terbaca, latar tidak digambar agar gambar klip tidak tertutup.
 - Batas teknis: video MP4/H.264 tidak menyimpan kanal alfa, dan Media3 tidak menyediakan pembuat video beralfa. Jadi latar dengan transparansi diekspor sebagai campuran warna latar di atas hitam, bukan video berlatar transparan. Panel Latar kini menuliskan batas ini. Untuk video benar-benar transparan perlu encoder beralfa (mis. VP9 alfa lewat pustaka tambahan) yang harus disetujui pemilik lebih dulu.
 - Test baru: `BackgroundTest` (empat kasus `backgroundFitRect`). Test JSON tetap tidak diubah; format proyek tetap `VERSION` 10.
+- Perbaikan test: `satuObjekSatuBarisWalauTidakBertumpuk` dari 0.25.6 menulis harapan baris terbalik (teks pertama di baris 0, teks kedua di baris 1); harapannya dibetulkan, perilakunya tidak diubah. Seluruh 72 test domain/kodek lulus dijalankan lokal (JDK 17 + kotlinc), dan GitHub Actions run #81 sebelumnya merah hanya karena test itu.
+- Actions sudah aktif kembali; run #81 (commit 2725c83d) merah karena test di atas. Run berikutnya untuk commit perbaikan ini.
 - Belum: uji perangkat untuk latar warna/gambar pada hasil ekspor, serta uji baris satu objek dan baris klip dari 0.25.6.
 - Catatan keputusan pemilik: semua item di area edit adalah klip (teks = klip teks, foto = klip foto, video = klip video, audio = klip audio). Baris video utama adalah baris klip video tersebut, bukan jenis terpisah.
 
