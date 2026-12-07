@@ -71,6 +71,7 @@ internal fun Preview(editor: EditorViewModel, position: () -> Long, playing: Boo
                             this.player = player
                             // latar kanvas harus terlihat di bagian kosong sekitar video
                             setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                         }
                 },
                 update = {
