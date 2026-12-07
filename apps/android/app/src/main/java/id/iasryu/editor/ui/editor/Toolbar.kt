@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +35,9 @@ internal enum class Tool(val label: String, val icon: Int) {
     BACKGROUND("Latar", R.drawable.ic_background),
 }
 
+/** Tinggi semua tombol menu bar, dari baris atas sampai baris bawah. */
+private val BarButtonHeight = 62.dp
+
 /** Menu bawah mengikuti objek yang dipilih. */
 @Composable
 internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
@@ -45,25 +46,6 @@ internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onPickAudio:
             Modifier.fillMaxWidth().background(PanelColor).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (editor.selection != Selection.NONE) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-                    Box(
-                        Modifier.width(56.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(SurfaceSoft)
-                            .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(12.dp))
-                            .clickable { editor.clearSelection() }
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(painterResource(R.drawable.ic_back), null, Modifier.size(18.dp), tint = Color.White)
-                            Spacer(Modifier.height(2.dp))
-                            Text("Selesai", fontSize = 10.sp, color = Color.White)
-                        }
-                    }
-                }
-            }
             when (editor.selection) {
                 Selection.NONE -> BackgroundItem(editor)
                 Selection.TEXT -> TextToolbar(editor, position)
@@ -84,18 +66,23 @@ private fun BackgroundItem(editor: EditorViewModel) {
     }
 }
 
-/** Baris atas kecil: ikon saja. */
+/** Tombol baris atas; tingginya sama dengan tombol baris bawah. */
 @Composable
-private fun SmallButton(icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+private fun BarButton(
+    icon: Int,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Box(
-        Modifier.size(34.dp)
-            .clip(RoundedCornerShape(10.dp))
+        modifier.height(BarButtonHeight)
+            .clip(RoundedCornerShape(14.dp))
             .background(SurfaceSoft)
-            .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(10.dp))
+            .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(18.dp),
+        Icon(painterResource(icon), null, Modifier.size(26.dp),
             tint = if (enabled) Color.White else Color(0xFF66666E))
     }
 }
@@ -105,12 +92,14 @@ private fun SmallButton(icon: Int, enabled: Boolean = true, onClick: () -> Unit)
 private fun RowScope.LargeButton(label: String, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
         Modifier.weight(1f)
+            .height(BarButtonHeight)
             .clip(RoundedCornerShape(14.dp))
             .background(SurfaceSoft)
             .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Icon(painterResource(icon), null, Modifier.size(26.dp),
             tint = if (enabled) Color.White else Color(0xFF66666E))
@@ -123,28 +112,32 @@ private fun RowScope.LargeButton(label: String, icon: Int, enabled: Boolean = tr
 @Composable
 private fun MediaToolbar(editor: EditorViewModel, position: () -> Long, isVideo: Boolean) {
     val locked = editor.selectionLocked
-    // Baris atas: 5 tombol kecil, tersebar penuh kiri-kanan
+    // Baris atas: 5 bagian sama besar, memenuhi lebar kiri-kanan
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallButton(R.drawable.ic_speed) { /* kecepatan: placeholder */ }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
-            SmallButton(R.drawable.ic_split, enabled = canSplitMedia(editor, position)) {
+        BarButton(R.drawable.ic_speed, modifier = Modifier.weight(1f)) { /* kecepatan: placeholder */ }
+        Row(Modifier.weight(3.6f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            BarButton(R.drawable.ic_trim_left, enabled = !locked, modifier = Modifier.weight(1f)) {
+                trimStart(editor, position())
+            }
+            BarButton(R.drawable.ic_split, enabled = canSplitMedia(editor, position), modifier = Modifier.weight(1f)) {
                 when (editor.selection) {
                     Selection.IMAGE -> editor.splitImage(position())
                     Selection.VIDEO -> editor.splitVideo(position())
                     else -> Unit
                 }
             }
-            SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
+            BarButton(R.drawable.ic_trim_right, enabled = !locked, modifier = Modifier.weight(1f)) {
+                trimEnd(editor, position())
+            }
         }
         if (isVideo) {
-            SmallButton(R.drawable.ic_volume) { editor.toggleTool(Tool.AUDIO) }
+            BarButton(R.drawable.ic_volume, modifier = Modifier.weight(1f)) { editor.toggleTool(Tool.AUDIO) }
         } else {
-            SmallButton(R.drawable.ic_volume_off, enabled = false) { }
+            BarButton(R.drawable.ic_volume_off, enabled = false, modifier = Modifier.weight(1f)) { }
         }
     }
     // Baris tengah: 3 tombol besar
@@ -187,16 +180,22 @@ private fun TextToolbar(editor: EditorViewModel, position: () -> Long) {
     val locked = editor.selectionLocked
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallButton(R.drawable.ic_speed) { /* placeholder */ }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
-            SmallButton(R.drawable.ic_split, enabled = canSplitText(editor, position)) { editor.splitText(position()) }
-            SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
+        BarButton(R.drawable.ic_speed, modifier = Modifier.weight(1f)) { /* placeholder */ }
+        Row(Modifier.weight(3.6f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            BarButton(R.drawable.ic_trim_left, enabled = !locked, modifier = Modifier.weight(1f)) {
+                trimStart(editor, position())
+            }
+            BarButton(R.drawable.ic_split, enabled = canSplitText(editor, position), modifier = Modifier.weight(1f)) {
+                editor.splitText(position())
+            }
+            BarButton(R.drawable.ic_trim_right, enabled = !locked, modifier = Modifier.weight(1f)) {
+                trimEnd(editor, position())
+            }
         }
-        SmallButton(R.drawable.ic_volume_off, enabled = false) { }
+        BarButton(R.drawable.ic_volume_off, enabled = false, modifier = Modifier.weight(1f)) { }
     }
     Row(
         Modifier.fillMaxWidth(),
@@ -222,16 +221,22 @@ private fun AudioToolbar(editor: EditorViewModel, position: () -> Long, onPickAu
     val locked = editor.selectionLocked
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallButton(R.drawable.ic_speed) { /* placeholder */ }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallButton(R.drawable.ic_trim_left, enabled = !locked) { trimStart(editor, position()) }
-            SmallButton(R.drawable.ic_split, enabled = canSplitAudio(editor, position)) { editor.splitAudio(position()) }
-            SmallButton(R.drawable.ic_trim_right, enabled = !locked) { trimEnd(editor, position()) }
+        BarButton(R.drawable.ic_speed, modifier = Modifier.weight(1f)) { /* placeholder */ }
+        Row(Modifier.weight(3.6f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            BarButton(R.drawable.ic_trim_left, enabled = !locked, modifier = Modifier.weight(1f)) {
+                trimStart(editor, position())
+            }
+            BarButton(R.drawable.ic_split, enabled = canSplitAudio(editor, position), modifier = Modifier.weight(1f)) {
+                editor.splitAudio(position())
+            }
+            BarButton(R.drawable.ic_trim_right, enabled = !locked, modifier = Modifier.weight(1f)) {
+                trimEnd(editor, position())
+            }
         }
-        SmallButton(R.drawable.ic_volume) { editor.toggleTool(Tool.AUDIO) }
+        BarButton(R.drawable.ic_volume, modifier = Modifier.weight(1f)) { editor.toggleTool(Tool.AUDIO) }
     }
     // area kosong diisi menu preset
     Text("Presets", Modifier.padding(top = 4.dp), fontSize = 12.sp, color = Color.Gray)

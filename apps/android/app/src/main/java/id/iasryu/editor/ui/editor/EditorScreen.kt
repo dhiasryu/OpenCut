@@ -156,17 +156,17 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
             }
 
             TimeRuler(position0, BASE_SECOND * editor.zoom, project.totalMs)
-            Timeline(
-                editor, position0, onPickAudio, { editor.requestImage() }, { editor.requestVideo() },
-                editor.extraHeight.dp, editor.zoom,
-            ) { editor.zoom = zoomed(editor.zoom, it) }
-
             var addMenu by remember { mutableStateOf(false) }
             LaunchedEffect(editor.tool) { addMenu = false }
+            // tombol + mengambang di pojok kanan bawah area timeline, diberi jarak dari tepi
             Box(Modifier.fillMaxWidth()) {
+                Timeline(
+                    editor, position0, onPickAudio, { editor.requestImage() }, { editor.requestVideo() },
+                    editor.extraHeight.dp, editor.zoom,
+                ) { editor.zoom = zoomed(editor.zoom, it) }
                 FloatingActionButton(
                     onClick = { addMenu = true },
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, bottom = 6.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     shape = RoundedCornerShape(16.dp),
                 ) {
@@ -181,8 +181,13 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
                     onDismiss = { addMenu = false },
                 )
             }
-            editor.tool?.let { ToolPanel(it, editor) { editor.closeTool() } }
-            Toolbar(editor, position0, onPickAudio)
+            // panel pengaturan menggantikan menu bar utama; Selesai mengembalikannya
+            val tool = editor.tool
+            if (tool != null) {
+                ToolPanel(tool, editor) { editor.closeTool() }
+            } else {
+                Toolbar(editor, position0, onPickAudio)
+            }
         }
     }
 }

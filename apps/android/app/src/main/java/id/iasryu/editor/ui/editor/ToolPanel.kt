@@ -49,10 +49,10 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
             if (editor.selectionLocked) Text("Terkunci", fontSize = 12.sp, color = Color.Gray)
             FilledTonalButton(
                 onClick = onDone,
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.height(32.dp),
-            ) { Text("Selesai", fontSize = 12.sp) }
+                shape = RoundedCornerShape(9.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(26.dp),
+            ) { Text("Selesai", fontSize = 11.sp) }
         }
         when (tool) {
             Tool.AUDIO -> AudioPanel(editor)
