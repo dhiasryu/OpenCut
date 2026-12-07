@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +30,7 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.PlayClock
 
 internal val PanelColor = Color(0xFF151A2E)
+internal val SurfaceSoft = Color(0xFF1E253D)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -38,13 +40,14 @@ private fun AddOption(label: String, icon: Int, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(56.dp).background(Color(0xFF1E253D), RoundedCornerShape(14.dp)),
+            Modifier.size(64.dp).background(SurfaceSoft, RoundedCornerShape(18.dp))
+                .border(1.dp, Color(0xFF2A3150), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.White)
+            Icon(painterResource(icon), null, Modifier.size(30.dp), tint = Color.White)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 12.sp, color = Color.White)
+        Spacer(Modifier.height(8.dp))
+        Text(label, fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -161,10 +164,11 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
             Box(Modifier.fillMaxWidth()) {
                 FloatingActionButton(
                     onClick = { addMenu = true },
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, bottom = 4.dp),
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, bottom = 6.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(16.dp),
                 ) {
-                    Icon(painterResource(R.drawable.ic_plus), "Tambah")
+                    Icon(painterResource(R.drawable.ic_plus), "Tambah", Modifier.size(26.dp))
                 }
             }
             if (addMenu) {
@@ -172,6 +176,7 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
                 ModalBottomSheet(
                     onDismissRequest = { addMenu = false },
                     sheetState = sheetState,
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Tambah", fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -204,7 +209,7 @@ private fun Divider(onDrag: (Float) -> Unit) {
         Modifier.fillMaxWidth().height(20.dp).draggable(drag, Orientation.Vertical),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(44.dp, 4.dp).background(Color(0xFF66666E), RoundedCornerShape(2.dp)))
+        Box(Modifier.size(52.dp, 5.dp).background(Color(0xFF66666E), RoundedCornerShape(3.dp)))
     }
 }
 
@@ -216,12 +221,19 @@ private fun TimeLabel(position: () -> Long, totalMs: Long, modifier: Modifier) {
 @Composable
 private fun TopBar(editor: EditorViewModel) {
     var menu by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().background(PanelColor).padding(horizontal = 8.dp, vertical = 4.dp)) {
-        IconButton(onClick = { editor.open(Screen.HOME) }, Modifier.align(Alignment.CenterStart)) {
+    Box(Modifier.fillMaxWidth().background(PanelColor).padding(horizontal = 8.dp, vertical = 6.dp)) {
+        IconButton(
+            onClick = { editor.open(Screen.HOME) },
+            Modifier.align(Alignment.CenterStart)
+                .size(40.dp).background(SurfaceSoft, RoundedCornerShape(12.dp)),
+        ) {
             Icon(painterResource(R.drawable.ic_back), "Kembali")
         }
         Box(Modifier.align(Alignment.Center)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.background(SurfaceSoft, RoundedCornerShape(14.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 IconButton(
                     onClick = { editor.toggleAlignGuides() },
                     modifier = Modifier.size(36.dp),
@@ -229,13 +241,13 @@ private fun TopBar(editor: EditorViewModel) {
                     Icon(
                         painterResource(R.drawable.ic_guide),
                         "Garis panduan simetri",
-                        tint = if (editor.showAlignGuides) SelectedColor else Color(0xFF66666E),
+                        tint = if (editor.showAlignGuides) SelectedColor else Color(0xFF9AA4BF),
                     )
                 }
                 TextButton(onClick = { menu = true }) {
                     Icon(painterResource(R.drawable.ic_ratio), null, Modifier.size(18.dp), tint = Color.White)
-                    Spacer(Modifier.width(8.dp))
-                    Text("${editor.project.ratio.label} ▾", color = Color.White)
+                    Spacer(Modifier.width(6.dp))
+                    Text("${editor.project.ratio.label} ▾", color = Color.White, fontSize = 13.sp)
                 }
             }
             DropdownMenu(menu, { menu = false }) {
@@ -246,15 +258,19 @@ private fun TopBar(editor: EditorViewModel) {
         }
         FilledIconButton(
             onClick = { editor.open(Screen.EXPORT) },
-            modifier = Modifier.align(Alignment.CenterEnd),
-            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).size(40.dp),
+            shape = RoundedCornerShape(12.dp),
         ) { Icon(painterResource(R.drawable.ic_export), "Ekspor") }
     }
 }
 
 @Composable
 private fun ControlButton(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(40.dp), enabled = enabled) {
+    IconButton(
+        onClick,
+        Modifier.size(42.dp).background(SurfaceSoft, RoundedCornerShape(12.dp)),
+        enabled = enabled,
+    ) {
         Icon(painterResource(icon), label, tint = if (enabled) Color.White else Color(0xFF66666E))
     }
 }

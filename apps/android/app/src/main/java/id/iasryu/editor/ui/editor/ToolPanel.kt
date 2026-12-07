@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -44,9 +45,9 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
         val picture = project.image(editor.selectedImage)
         val video = project.video(editor.selectedVideo)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tool.label, Modifier.weight(1f))
+            Text(tool.label, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             if (editor.selectionLocked) Text("Terkunci", fontSize = 12.sp, color = Color.Gray)
-            TextButton(onClick = onDone) { Text("✓") }
+            FilledTonalButton(onClick = onDone, shape = RoundedCornerShape(10.dp)) { Text("Selesai") }
         }
         when (tool) {
             Tool.AUDIO -> AudioPanel(editor)
@@ -182,10 +183,10 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                 ) {
                     BackgroundColors.forEach { value ->
                         Box(
-                            Modifier.size(32.dp).clip(CircleShape).background(Color(value))
+                            Modifier.size(36.dp).clip(CircleShape).background(Color(value))
                                 .border(
                                     if (value == background.color) 3.dp else 1.dp,
-                                    if (value == background.color) MaterialTheme.colorScheme.primary else Color.Gray,
+                                    if (value == background.color) MaterialTheme.colorScheme.primary else Color(0xFF2A3150),
                                     CircleShape,
                                 )
                                 .clickable { editor.updateBackground { it.copy(color = value) } },
@@ -240,7 +241,7 @@ private fun ColorRow(selected: Int, onSelect: (Int) -> Unit) {
     ) {
         TextColors.forEach {
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(Color(it))
+                Modifier.size(36.dp).clip(CircleShape).background(Color(it))
                     .border(
                         if (it == selected) 3.dp else 1.dp,
                         if (it == selected) MaterialTheme.colorScheme.primary else Color.Gray,

@@ -260,11 +260,12 @@ private fun ProjectRow(item: SavedProject, onOpen: () -> Unit, onDuplicate: () -
         cover = first?.let { withContext(Dispatchers.IO) { loadPicture(context, Uri.parse(it), 192) } }
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1E253D))
-            .clickable(onClick = onOpen).padding(8.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1E253D))
+            .border(1.dp, Color(0xFF2A3150), RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpen).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black)) {
+        Box(Modifier.size(68.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
             cover?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
         Spacer(Modifier.width(12.dp))

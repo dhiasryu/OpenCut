@@ -9,9 +9,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.border
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.canSplitAudio
 import id.iasryu.editor.domain.canSplitImage
@@ -38,7 +44,11 @@ internal enum class Tool(val label: String, val icon: Int) {
 internal fun Toolbar(editor: EditorViewModel, position: () -> Long, onPickAudio: (Long, Long?) -> Unit) {
     // tiap jenis menu punya posisi gulir sendiri
     key(editor.selection) {
-        FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (editor.selection != Selection.NONE) {
                 Item("Selesai", R.drawable.ic_back) { editor.clearSelection() }
             }
@@ -137,11 +147,16 @@ private fun Item(label: String, icon: Int, enabled: Boolean = true, active: Bool
         else -> Color.White
     }
     Column(
-        Modifier.width(68.dp).clickable(enabled = enabled, onClick = onClick).padding(vertical = 4.dp),
+        Modifier.width(74.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else SurfaceSoft)
+            .border(1.dp, if (active) MaterialTheme.colorScheme.primary else Color(0xFF2A3150), RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = color)
-        Spacer(Modifier.height(4.dp))
-        Text(label, fontSize = 11.sp, color = color, maxLines = 1)
+        Icon(painterResource(icon), null, Modifier.size(26.dp), tint = color)
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 11.sp, color = color, maxLines = 1, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal)
     }
 }

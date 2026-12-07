@@ -9,6 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
@@ -47,7 +49,7 @@ private object AboveAnchor : PopupPositionProvider {
 @Composable
 internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace: () -> Unit) {
     Popup(AboveAnchor, onDismissRequest = { editor.closeQuickMenu() }, properties = PopupProperties(focusable = true)) {
-        Surface(color = Color(0xFF1E253D), shape = RoundedCornerShape(12.dp), shadowElevation = 8.dp) {
+        Surface(color = SurfaceSoft, shape = RoundedCornerShape(16.dp), shadowElevation = 12.dp, tonalElevation = 4.dp) {
             Row(Modifier.padding(horizontal = 4.dp)) {
                 val project = editor.project
                 val canSplit = when (editor.selection) {
@@ -120,10 +122,14 @@ internal fun QuickMenu(editor: EditorViewModel, position: () -> Long, onReplace:
 private fun Action(label: String, icon: Int, enabled: Boolean, onClick: () -> Unit) {
     val color = if (enabled) Color.White else Color(0xFF7A7A82)
     Column(
-        Modifier.clickable(enabled = enabled, onClick = onClick).width(56.dp).padding(vertical = 6.dp),
+        Modifier.width(60.dp).clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, onClick = onClick).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = color)
-        Text(label, fontSize = 10.sp, color = color)
+        Box(Modifier.size(36.dp).background(Color(0xFF2A3150), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), null, Modifier.size(20.dp), tint = color)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, fontSize = 10.sp, color = color, fontWeight = FontWeight.Medium)
     }
 }
