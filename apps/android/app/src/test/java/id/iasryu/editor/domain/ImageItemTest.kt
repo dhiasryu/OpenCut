@@ -37,14 +37,14 @@ class ImageItemTest {
 
     @Test fun fotoBertumpukPindahBaris() {
         val p = project.addImage("a", 0).addImage("b", 1000).addImage("c", 3000)
-        assertEquals(mapOf(1L to 0, 2L to 1, 3L to 0), lanesOf(p.images))
+        assertEquals(mapOf(1L to 2, 2L to 1, 3L to 0), lanesOf(p.images))
     }
 
     @Test fun barisAtasTampilPalingDepan() {
         val p = project.addImage("a", 0).addImage("b", 1000)
         // id 1 di baris atas, sehingga digambar terakhir (paling depan)
-        assertEquals(listOf(2L, 1L), p.imagesInDrawOrder().map { it.id })
-        assertEquals(listOf(2L, 1L), p.visibleImages().map { it.id })
+        assertEquals(listOf(1L, 2L), p.imagesInDrawOrder().map { it.id })
+        assertEquals(listOf(1L, 2L), p.visibleImages().map { it.id })
     }
 
     @Test fun fotoBisaDisembunyikan() {

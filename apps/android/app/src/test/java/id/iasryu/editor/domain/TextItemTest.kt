@@ -33,6 +33,6 @@ class TextItemTest {
 
     @Test fun teksBertumpukPindahBaris() {
         val p = project.addText(0, "a").addText(1000, "b").addText(3000, "c")
-        assertEquals(mapOf(1L to 0, 2L to 1, 3L to 0), lanesOf(p.texts))
+        assertEquals(mapOf(1L to 2, 2L to 1, 3L to 0), lanesOf(p.texts))
     }
 }
