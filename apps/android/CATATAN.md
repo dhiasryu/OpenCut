@@ -1,11 +1,12 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
-- Versi 0.26.0 (versionCode 50). Belum diuji pemilik di perangkat.
+- Versi 0.26.1 (versionCode 51). Belum diuji pemilik di perangkat.
 - Dialog proyek baru diperkaya: rasio, resolusi kustom dengan tombol kunci rasio, frame rate, latar transparan/warna (palet banyak + slider kecerahan), serta tampilan Precompose/Re-timing dan total edit time. Resolusi dan frame rate disimpan ke proyek dan dipakai sebagai awal di ekspor.
 - Perbaikan menu bertumpuk: panel ditutup saat pilihan berubah; mengetuk baris latar membersihkan pilihan sebelum membuka panel latar; toggle panel menutup menu tahan.
 - Latar transparan ditandai papan catur di pratinjau; ekspor tetap pada hitam (MP4 tidak menyimpan alfa).
 - Micro-optimasi ekspor: bingkai latar kanvas disimpan sebagai JPEG (bukan PNG).
+- 0.26.1 (versionCode 51): perbaiki impor Compose yang hilang (dp, verticalScroll, painterResource, border) agar build rilis berhasil; versi naik tanpa perubahan perilaku.
 - Format proyek naik ke VERSION 12 dengan kunci resolution dan fps; berkas lama tetap terbaca (nilai bawaan 1080/30).
 
 ## 2026-12-07, Freebuff, `freebuff/lapisan-video`
