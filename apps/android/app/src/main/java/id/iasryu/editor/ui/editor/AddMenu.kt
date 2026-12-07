@@ -116,8 +116,8 @@ fun AddMenuSheet(
                     Text("Teks", color = Color.White, fontSize = 13.sp)
                 }
                 Spacer(Modifier.width(8.dp))
-                IconButton(onClick = onDismiss) {
-                    Text("×", fontSize = 24.sp, color = Color.White)
+                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                    Text("×", fontSize = 20.sp, color = Color.White)
                 }
             }
 

@@ -162,6 +162,7 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
             ) { editor.zoom = zoomed(editor.zoom, it) }
 
             var addMenu by remember { mutableStateOf(false) }
+            LaunchedEffect(editor.tool) { addMenu = false }
             Box(Modifier.fillMaxWidth()) {
                 FloatingActionButton(
                     onClick = { addMenu = true },
@@ -211,9 +212,9 @@ private fun TopBar(editor: EditorViewModel) {
         IconButton(
             onClick = { editor.open(Screen.HOME) },
             Modifier.align(Alignment.CenterStart)
-                .size(40.dp).background(SurfaceSoft, RoundedCornerShape(12.dp)),
+                .size(32.dp).background(SurfaceSoft, RoundedCornerShape(10.dp)),
         ) {
-            Icon(painterResource(R.drawable.ic_back), "Kembali")
+            Icon(painterResource(R.drawable.ic_back), "Kembali", Modifier.size(20.dp))
         }
         Box(Modifier.align(Alignment.Center)) {
             Row(

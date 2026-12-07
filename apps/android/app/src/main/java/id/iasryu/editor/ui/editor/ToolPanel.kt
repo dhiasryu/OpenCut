@@ -47,7 +47,12 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tool.label, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             if (editor.selectionLocked) Text("Terkunci", fontSize = 12.sp, color = Color.Gray)
-            FilledTonalButton(onClick = onDone, shape = RoundedCornerShape(10.dp)) { Text("Selesai") }
+            FilledTonalButton(
+                onClick = onDone,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.height(32.dp),
+            ) { Text("Selesai", fontSize = 12.sp) }
         }
         when (tool) {
             Tool.AUDIO -> AudioPanel(editor)
