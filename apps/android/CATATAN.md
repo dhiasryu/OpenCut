@@ -1,7 +1,15 @@
 # Catatan serah terima
 
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.9 (versionCode 59). Belum diuji pemilik di perangkat.
+- Perbaikan build APK 0.26.8 yang gagal: hapus impor `ContextCompat` duplikat, ganti parameter `selectedIconColor` yang tidak ada pada `FilterChipDefaults.filterChipColors` dengan `selectedLeadingIconColor`, dan perbaiki urutan argumen `Text` (modifier dinamai) pada teks kosong galeri.
+- Menu + tetap: kategori Bentuk/Media/Audio/Kosong, galeri media/audio perangkat, tombol tambah teks.
+- Tidak ada perubahan logika/format proyek.
+- Actions: menunggu hasil.
+
+## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.8 (versionCode 58). Belum diuji pemilik di perangkat.
+- Catatan: build Actions gagal (commit a93ec6a3); diperbaiki pada 0.26.9.
 - Menu + (Tambah) ditata ulang: baris kategori Bentuk/Media/Audio/Kosong, area galeri di bawah, tombol tambah teks di pojok kanan atas. Media menampilkan galeri foto/video perangkat; Audio menampilkan daftar lagu perangkat dalam kotak dengan nama dan durasi; Bentuk dan Kosong masih placeholder.
 - Menambah izin baca media (READ_MEDIA_* / READ_EXTERNAL_STORAGE) untuk galeri.
 - Tidak ada perubahan logika/format proyek.

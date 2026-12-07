@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -139,7 +138,7 @@ fun AddMenuSheet(
                             labelColor = Color.White,
                             selectedLabelColor = Color.White,
                             iconColor = Color.White,
-                            selectedIconColor = Color.White,
+                            selectedLeadingIconColor = Color.White,
                         ),
                     )
                 }
@@ -162,7 +161,7 @@ fun AddMenuSheet(
                         } else if (loading) {
                             CircularProgressIndicator(Modifier.align(Alignment.Center))
                         } else if (mediaItems.isEmpty()) {
-                            Text("Tidak ada media", color = Color(0xFF8A8A92), Modifier.align(Alignment.Center))
+                            Text("Tidak ada media", color = Color(0xFF8A8A92), modifier = Modifier.align(Alignment.Center))
                         } else {
                             LazyVerticalGrid(columns = GridCells.Fixed(4), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(mediaItems) { entry ->
@@ -197,7 +196,7 @@ fun AddMenuSheet(
                         } else if (loading) {
                             CircularProgressIndicator(Modifier.align(Alignment.Center))
                         } else if (audioItems.isEmpty()) {
-                            Text("Tidak ada audio", color = Color(0xFF8A8A92), Modifier.align(Alignment.Center))
+                            Text("Tidak ada audio", color = Color(0xFF8A8A92), modifier = Modifier.align(Alignment.Center))
                         } else {
                             LazyVerticalGrid(columns = GridCells.Fixed(2), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(audioItems) { entry ->
@@ -225,10 +224,10 @@ fun AddMenuSheet(
                         }
                     }
                     AddCategory.BENTUK -> {
-                        Text("Daftar bangun ruang (belum tersedia)", color = Color(0xFF8A8A92), Modifier.align(Alignment.Center))
+                        Text("Daftar bangun ruang (belum tersedia)", color = Color(0xFF8A8A92), modifier = Modifier.align(Alignment.Center))
                     }
                     AddCategory.KOSONG -> {
-                        Text("Belum ada ide", color = Color(0xFF8A8A92), Modifier.align(Alignment.Center))
+                        Text("Belum ada ide", color = Color(0xFF8A8A92), modifier = Modifier.align(Alignment.Center))
                     }
                 }
             }
