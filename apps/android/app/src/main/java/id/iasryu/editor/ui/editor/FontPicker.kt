@@ -10,9 +10,11 @@ package id.iasryu.editor.ui.editor
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,8 +27,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -131,6 +135,7 @@ private fun FontPickerDialog(
     val scope = rememberCoroutineScope()
     var fonts by remember { mutableStateOf(emptyList<DeviceFont>()) }
     var note by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf<DeviceFont?>(null) }
     // pemindaian folder huruf dibaca di luar thread utama agar menu tidak tersendat
     LaunchedEffect(Unit) {
         fonts = withContext(Dispatchers.IO) { Fonts.deviceFonts(context) }
@@ -139,12 +144,16 @@ private fun FontPickerDialog(
     val addFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val paths = withContext(Dispatchers.IO) { Fonts.install(context, uri) }
+            val result = withContext(Dispatchers.IO) { Fonts.install(context, uri) }
             fonts = withContext(Dispatchers.IO) { Fonts.deviceFonts(context, rescan = true) }
             when {
-                paths.isEmpty() -> note = "Tidak ada huruf yang bisa dibaca dari berkas itu"
-                paths.size == 1 -> onPickFile(paths.first())
-                else -> note = "${paths.size} huruf ditambahkan dari arsip"
+                result.paths.isEmpty() && result.duplicates > 0 ->
+                    note = "Huruf itu sudah ada di koleksi, tidak ditambahkan lagi"
+                result.paths.isEmpty() -> note = "Tidak ada huruf yang bisa dibaca dari berkas itu"
+                result.paths.size == 1 && result.duplicates == 0 -> onPickFile(result.paths.first())
+                result.duplicates > 0 ->
+                    note = "${result.paths.size} huruf ditambahkan, ${result.duplicates} sudah ada"
+                else -> note = "${result.paths.size} huruf ditambahkan dari arsip"
             }
         }
     }
@@ -190,12 +199,20 @@ private fun FontPickerDialog(
             ) {
                 if (imported.isNotEmpty()) {
                     item { MenuSectionTitle("Import") }
+                    item {
+                        Text(
+                            "Tekan lama sebuah huruf untuk menghapusnya dari koleksi.",
+                            fontSize = 11.sp,
+                            color = Color(0xFF8A8A92),
+                        )
+                    }
                     items(imported, key = { it.path }) { font ->
                         FontRow(
                             label = font.label,
                             family = fontFamilyOf(item.font, font.path),
                             active = item.fontPath == font.path,
                             onClick = { onPickFile(font.path) },
+                            onLongClick = { pending = font },
                         )
                     }
                     item { Spacer(Modifier.height(6.dp)) }
@@ -233,11 +250,38 @@ private fun FontPickerDialog(
             }
         }
     }
+    pending?.let { font ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("Hapus huruf?") },
+            text = { Text("\"${font.label}\" akan dihapus dari koleksi Import.") },
+            confirmButton = {
+                TextButton({
+                    scope.launch {
+                        val removed = withContext(Dispatchers.IO) { Fonts.remove(context, font.path) }
+                        fonts = withContext(Dispatchers.IO) { Fonts.deviceFonts(context, rescan = true) }
+                        pending = null
+                        note = if (removed) "Huruf \"${font.label}\" dihapus" else "Huruf itu tidak bisa dihapus"
+                        // teks yang sedang memakai huruf ini kembali ke huruf bawaan
+                        if (removed && item.fontPath == font.path) onPickApp(item.font)
+                    }
+                }) { Text("Hapus") }
+            },
+            dismissButton = { TextButton({ pending = null }) { Text("Batal") } },
+        )
+    }
 }
 
 /** Satu baris huruf: namanya ditulis dengan huruf itu sendiri agar mudah dibandingkan. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FontRow(label: String, family: FontFamily, active: Boolean, onClick: () -> Unit) {
+private fun FontRow(
+    label: String,
+    family: FontFamily,
+    active: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -249,7 +293,7 @@ private fun FontRow(label: String, family: FontFamily, active: Boolean, onClick:
                 if (active) MaterialTheme.colorScheme.primary else MenuBorderColor,
                 RoundedCornerShape(MenuCorner),
             )
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

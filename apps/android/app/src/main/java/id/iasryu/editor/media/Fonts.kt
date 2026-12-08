@@ -8,6 +8,7 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 /**
@@ -15,6 +16,16 @@ import java.util.zip.ZipInputStream
  * [imported] menandai huruf hasil tombol Import (tersimpan di `files/fonts`).
  */
 data class DeviceFont(val path: String, val label: String, val imported: Boolean = false)
+
+/**
+ * Hasil impor huruf: path yang benar-benar tersimpan, jumlah huruf kembar yang ditolak
+ * ([duplicates]), dan jumlah berkas yang gagal dibaca atau di luar batas ([rejected]).
+ */
+data class ImportResult(
+    val paths: List<String> = emptyList(),
+    val duplicates: Int = 0,
+    val rejected: Int = 0,
+)
 
 /**
  * Huruf di luar huruf bawaan Compose.
@@ -26,6 +37,7 @@ data class DeviceFont(val path: String, val label: String, val imported: Boolean
  */
 object Fonts {
     private val typefaces = HashMap<String, Typeface?>()
+    private val digests = HashMap<String, String?>()
     private var scanned: List<DeviceFont>? = null
 
     private val Extensions = setOf("ttf", "otf", "ttc")
@@ -79,19 +91,42 @@ object Fonts {
     /**
      * Menyalin huruf pilihan pemilik ke penyimpanan aplikasi. Bila berkasnya arsip .zip, semua
      * huruf di dalamnya diekstrak lebih dulu (hanya nama berkasnya, tanpa folder arsip).
-     * Mengembalikan path huruf yang berhasil disimpan; daftar kosong bila tidak ada yang terbaca.
+     * Huruf yang isinya sama dengan huruf yang sudah ada (termasuk kembar di dalam satu arsip)
+     * dilewati agar koleksi Import tidak berisi salinan kembar.
      */
-    fun install(context: Context, uri: Uri): List<String> {
+    fun install(context: Context, uri: Uri): ImportResult {
         val name = displayName(context, uri) ?: "huruf-${System.currentTimeMillis()}.ttf"
         val type = runCatching { context.contentResolver.getType(uri) }.getOrNull()
         val archive = name.substringAfterLast('.', "").equals("zip", ignoreCase = true) ||
             (type != null && type in zipTypes)
-        val paths = if (archive) extractArchive(context, uri) else listOfNotNull(copyFont(context, uri, name))
-        if (paths.isNotEmpty()) {
-            paths.forEach { typefaces.remove(it) }
+        val into = Collect(existingDigests(context))
+        if (archive) {
+            extractArchive(context, uri, into)
+        } else {
+            val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
+            if (input == null) into.rejected++ else input.use { save(context, it, name, MAX_BYTES, into) }
+        }
+        if (into.paths.isNotEmpty()) {
+            into.paths.forEach { typefaces.remove(it) }
             scanned = null
         }
-        return paths
+        return into.result()
+    }
+
+    /** Menghapus huruf hasil impor; hanya berkas di dalam `files/fonts` yang boleh dihapus. */
+    fun remove(context: Context, path: String): Boolean {
+        val dir = runCatching { userDir(context).canonicalPath }.getOrNull() ?: return false
+        val file = runCatching { File(path).canonicalFile }.getOrNull() ?: return false
+        if (file.parentFile?.canonicalPath != dir || !file.isFile) return false
+        val deleted = runCatching { file.delete() }.getOrDefault(false)
+        if (deleted) {
+            typefaces.remove(path)
+            typefaces.remove(file.absolutePath)
+            digests.remove(path)
+            digests.remove(file.absolutePath)
+            scanned = null
+        }
+        return deleted
     }
 
     /** Nama tampilan berkas dari pemilih sistem, dipakai untuk mengenali jenis dan nama salinan. */
@@ -101,6 +136,32 @@ object Fonts {
     }.getOrNull()
 
     private fun isFontName(name: String) = name.substringAfterLast('.', "").lowercase() in Extensions
+
+    /** Sidik isi (SHA-256) semua huruf yang sudah tampil, dipakai untuk menolak impor kembar. */
+    private fun existingDigests(context: Context): MutableSet<String> {
+        val known = HashSet<String>()
+        deviceFonts(context).forEach { font -> digestOf(font.path)?.let { known += it } }
+        return known
+    }
+
+    /** Sidik isi satu berkas huruf; hasilnya disimpan agar berkas yang sama tidak dibaca ulang. */
+    private fun digestOf(path: String): String? {
+        if (digests.containsKey(path)) return digests[path]
+        val value = runCatching {
+            val md = MessageDigest.getInstance("SHA-256")
+            File(path).inputStream().use { stream ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = stream.read(buffer)
+                    if (read <= 0) break
+                    md.update(buffer, 0, read)
+                }
+            }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }.getOrNull()
+        digests[path] = value
+        return value
+    }
 
     /** Nama berkas dibersihkan dan dibuat unik agar huruf dari arsip tidak saling menimpa. */
     private fun targetFile(context: Context, name: String): File {
@@ -115,52 +176,69 @@ object Fonts {
         return file
     }
 
-    /** Menyalin satu berkas huruf; null bila gagal dibaca atau ukurannya di luar batas. */
-    private fun copyFont(context: Context, uri: Uri, name: String): String? {
+    /** Penampung hasil impor: sidik huruf yang sudah ada, path tersimpan, dan yang dilewati. */
+    private class Collect(val known: MutableSet<String>) {
+        val paths = ArrayList<String>()
+        var duplicates = 0
+        var rejected = 0
+
+        fun result() = ImportResult(paths.toList(), duplicates, rejected)
+    }
+
+    /**
+     * Menyimpan satu aliran huruf ke berkas baru. Berkas yang isinya sama dengan huruf yang sudah
+     * ada dihapus lagi supaya koleksi tidak berisi salinan kembar. Mengembalikan bita tersimpan.
+     */
+    private fun save(context: Context, input: InputStream, name: String, limit: Long, into: Collect): Long {
         val target = targetFile(context, name)
-        val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() ?: return null
         val copied = runCatching {
-            input.use { source -> target.outputStream().use { sink -> copyLimited(source, sink, MAX_BYTES) } }
+            target.outputStream().use { sink -> copyLimited(input, sink, limit) }
         }.getOrDefault(false)
         if (!copied) {
-            target.delete()
-            return null
+            discard(target)
+            into.rejected++
+            return 0L
         }
-        return target.absolutePath
+        val digest = digestOf(target.absolutePath)
+        if (digest != null && !into.known.add(digest)) {
+            discard(target)
+            into.duplicates++
+            return 0L
+        }
+        into.paths += target.absolutePath
+        return target.length()
+    }
+
+    /** Menghapus berkas yang batal dipakai beserta sidik isinya agar tidak menyesatkan impor berikutnya. */
+    private fun discard(target: File) {
+        target.delete()
+        digests.remove(target.absolutePath)
     }
 
     /** Membaca arsip .zip dan menyimpan semua huruf di dalamnya; folder di arsip diabaikan. */
-    private fun extractArchive(context: Context, uri: Uri): List<String> {
-        val installed = ArrayList<String>()
+    private fun extractArchive(context: Context, uri: Uri, into: Collect) {
         var total = 0L
         val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
-            ?: return installed
+        if (input == null) {
+            into.rejected++
+            return
+        }
         runCatching {
             ZipInputStream(BufferedInputStream(input)).use { zip ->
                 var entry = zip.nextEntry
-                while (entry != null && installed.size < MAX_ARCHIVE_FONTS) {
+                while (entry != null && into.paths.size < MAX_ARCHIVE_FONTS) {
                     val entryName = entry.name
                     val usable = !entry.isDirectory && isFontName(entryName) &&
                         !entryName.startsWith("__MACOSX") && total < MAX_ARCHIVE_BYTES
                     if (usable) {
-                        val target = targetFile(context, entryName.substringAfterLast('/'))
                         val room = minOf(MAX_BYTES, MAX_ARCHIVE_BYTES - total)
-                        val copied = runCatching {
-                            target.outputStream().use { sink -> copyLimited(zip, sink, room) }
-                        }.getOrDefault(false)
-                        if (copied) {
-                            total += target.length()
-                            installed += target.absolutePath
-                        } else {
-                            target.delete()
-                        }
+                        total += save(context, zip, entryName.substringAfterLast('/'), room, into)
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry
                 }
             }
         }
-        return installed
     }
 
     /** Menyalin aliran sampai [limit] bita; false bila terlalu besar atau terlalu kecil. */
