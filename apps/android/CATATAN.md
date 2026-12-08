@@ -1,6 +1,15 @@
 # Catatan serah terima
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.18 (versionCode 68). Belum diuji pemilik di perangkat.
+- Impor huruf menerima arsip **.zip** selain .ttf/.otf/.ttc. `Fonts.install` mengembalikan daftar path: satu berkas langsung dipakai, arsip diekstrak lebih dulu dengan `ZipInputStream` lalu semua huruf di dalamnya disalin ke `files/fonts` dan muncul di kelompok Import (folder di arsip diabaikan, entri `__MACOSX` dilewati, nama bentrok diberi akhiran angka). Batas arsip: 40 huruf, 6 MB per huruf, 32 MB total.
+- Setelah arsip diimpor, menu huruf tetap terbuka dan menampilkan keterangan "N huruf ditambahkan dari arsip" agar pemilik bisa memilih salah satunya; satu berkas huruf tetap langsung terpakai.
+- Menu Tambah (+) diturunkan dari 82% menjadi 50% tinggi layar agar tidak menutupi seluruh pratinjau; kategori dan isi tetap muat.
+- Tidak ada perubahan format proyek; test JSON tetap.
+- Belum diuji: ekstrak .zip nyata di perangkat, tampilan menu Tambah setengah layar, dan perilaku pemilih berkas untuk zip di berbagai aplikasi berkas.
+- Actions: menunggu hasil.
+
+## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.17 (versionCode 67). Belum diuji pemilik di perangkat.
 - Menu huruf (`ui/editor/FontPicker.kt`): tombol **Import** dipindah dari bawah daftar ke kepala menu, di samping tombol tutup. Keterangan gagal baca/pemilih berkas tidak tersedia kini muncul tepat di bawah kepala menu.
 - Huruf hasil Import dikelompokkan sendiri dengan judul **Import** di paling atas daftar, di atas kelompok "Bawaan aplikasi" dan "Penyimpanan ponsel". `DeviceFont` menambah tanda `imported` (berkas di `files/fonts`); huruf sistem tetap di kelompok "Penyimpanan ponsel". Kelompok Import hanya tampil bila sudah ada huruf yang ditambahkan.
