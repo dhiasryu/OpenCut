@@ -7,7 +7,7 @@
 - Semua tombol tutup kini hanya huruf X: tombol baru `MenuCloseButton` (38 dp, bentuk `MenuChip`) dipakai kepala menu huruf dan tampilan galeri penuh menu Tambah, tombol tutup kolom samping menu Tambah memakai X, dan tombol tutup layar Ekspor menjadi "✕" saja (tanpa "Batalkan").
 - Tidak ada perubahan format proyek; test JSON tetap.
 - Belum diuji: tampilan kepala menu huruf, kelompok Import setelah menambah berkas, dan tombol X di perangkat.
-- Actions: menunggu hasil.
+- Actions: hijau (run 48006575341, commit 3162d728) — `testDebugUnitTest` + `assembleRelease` berhasil.
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.16 (versionCode 66). Belum diuji pemilik di perangkat.
