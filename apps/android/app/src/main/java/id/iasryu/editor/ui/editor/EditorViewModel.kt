@@ -133,9 +133,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var selectedImage by mutableStateOf<Long?>(null)
         private set
     var selectedVideo by mutableStateOf<Long?>(null)
+        private set
     /** Bentuk asli (lebar / tinggi) video overlay yang sedang tampil; diisi lapisan pratinjau. */
     internal val videoAspect = mutableStateMapOf<Long, Float>()
-        private set
 
     /** Permintaan membuka pemilih foto; replaces berisi id foto yang diganti. */
     data class ImagePick(val replaces: Long? = null)

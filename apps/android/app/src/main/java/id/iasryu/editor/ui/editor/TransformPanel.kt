@@ -58,6 +58,10 @@ import id.iasryu.editor.domain.SKEW_MIN
 import id.iasryu.editor.domain.VIDEO_SCALE_MAX
 import id.iasryu.editor.domain.VIDEO_SCALE_MIN
 import id.iasryu.editor.domain.frameHeightPx
+import id.iasryu.editor.domain.image
+import id.iasryu.editor.domain.text
+import id.iasryu.editor.domain.video
+import id.iasryu.editor.media.cachedPreview
 import id.iasryu.editor.domain.frameWidthPx
 import id.iasryu.editor.domain.layerSizePx
 import id.iasryu.editor.domain.overlayLanes
