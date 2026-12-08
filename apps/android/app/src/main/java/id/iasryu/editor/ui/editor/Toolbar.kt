@@ -24,7 +24,7 @@ import id.iasryu.editor.domain.canSplitVideo
 /** Panel pengaturan yang bisa dibuka dari menu bawah. */
 internal enum class Tool(val label: String, val icon: Int) {
     AUDIO("Atur", R.drawable.ic_volume),
-    TEXT_EDIT("Ubah teks", R.drawable.ic_text),
+    TEXT_EDIT("Edit teks", R.drawable.ic_text),
     TEXT_COLOR("Warna", R.drawable.ic_effect),
     TEXT_SIZE("Ukuran", R.drawable.ic_fill),
     TEXT_PLACE("Posisi", R.drawable.ic_ratio),
@@ -36,7 +36,7 @@ internal enum class Tool(val label: String, val icon: Int) {
 }
 
 /** Tinggi semua tombol menu bar, dari baris atas sampai baris bawah. */
-private val BarButtonHeight = 62.dp
+private val BarButtonHeight = MenuButtonHeight
 
 /** Menu bawah mengikuti objek yang dipilih. */
 @Composable
@@ -202,7 +202,7 @@ private fun TextToolbar(editor: EditorViewModel, position: () -> Long) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LargeButton("Color & Fill", R.drawable.ic_fill) { editor.toggleTool(Tool.TEXT_COLOR) }
-        LargeButton("Border & Bayangan", R.drawable.ic_border) { /* placeholder */ }
+        LargeButton("Border & Bayangan", R.drawable.ic_border) { editor.toggleTool(Tool.TEXT_EDIT) }
         LargeButton("Blending & Opacity", R.drawable.ic_blend) { editor.toggleTool(Tool.TEXT_SIZE) }
     }
     Row(

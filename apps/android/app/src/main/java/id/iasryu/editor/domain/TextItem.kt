@@ -7,10 +7,27 @@ package id.iasryu.editor.domain
 
 const val TEXT_DEFAULT_MS = 3000L
 const val TEXT_WHITE = 0xFFFFFFFF.toInt()
+const val TEXT_OUTLINE_DEFAULT = 0xFF000000.toInt()
+const val TEXT_SHADOW_DEFAULT = 0xFF000000.toInt()
 
 /** Putaran teks searah jarum jam, dalam derajat. */
 const val TEXT_ROTATION_MIN = -180f
 const val TEXT_ROTATION_MAX = 180f
+
+/** Lebar garis tepi terhadap tinggi huruf; 0 berarti tanpa garis tepi. */
+const val TEXT_OUTLINE_MIN = 0f
+const val TEXT_OUTLINE_MAX = 0.14f
+
+/** Radius bayangan terhadap tinggi huruf; 0 berarti tanpa bayangan. */
+const val TEXT_SHADOW_MIN = 0f
+const val TEXT_SHADOW_MAX = 0.25f
+
+/** Rupa huruf yang tersedia tanpa memuat berkas huruf tambahan. */
+enum class TextFont(val label: String) {
+    SANS("Sans"),
+    SERIF("Serif"),
+    MONO("Mono"),
+}
 
 data class TextItem(
     override val id: Long,
@@ -28,6 +45,16 @@ data class TextItem(
     val hidden: Boolean = false,
     /** Putaran searah jarum jam di sekitar titik tengah teks, dalam derajat. */
     val rotation: Float = 0f,
+    val font: TextFont = TextFont.SANS,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val underline: Boolean = false,
+    /** Lebar garis tepi terhadap tinggi huruf; 0 = tanpa garis tepi. */
+    val outline: Float = 0f,
+    val outlineColor: Int = TEXT_OUTLINE_DEFAULT,
+    /** Radius bayangan terhadap tinggi huruf; 0 = tanpa bayangan. */
+    val shadow: Float = 0f,
+    val shadowColor: Int = TEXT_SHADOW_DEFAULT,
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs

@@ -57,10 +57,10 @@ private data class MediaEntry(val uri: Uri, val isVideo: Boolean, val durationMs
 private data class AudioEntry(val uri: Uri, val name: String, val durationMs: Long)
 
 /** Tinggi tombol di menu tambah, sama dengan tinggi tombol menu bar. */
-private val AddButtonHeight = 62.dp
+private val AddButtonHeight = MenuButtonHeight
 
 /** Lebar kolom tombol di samping kanan. */
-private val SideColumnWidth = 66.dp
+private val SideColumnWidth = MenuSideWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -12,20 +12,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.TextFont
 import id.iasryu.editor.domain.TextItem
 import kotlin.math.roundToInt
 
@@ -62,13 +71,10 @@ internal fun TextLayer(
                             .onSizeChanged { sizes[item.id] = it },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            item.content,
+                        StyledText(
+                            item,
+                            size,
                             Modifier.border(1.dp, if (item.id == selected) SelectedColor else Color.Transparent),
-                            color = Color(item.color),
-                            fontSize = size,
-                            textAlign = TextAlign.Start,
-                            softWrap = false,
                         )
                         if (item.id == selected) {
                             Box(
@@ -95,3 +101,62 @@ internal fun TextLayer(
         }
     }
 }
+
+/** Huruf, gaya, warna, garis tepi, dan bayangan teks. Dipakai pratinjau dan mengikuti ekspor. */
+@Composable
+private fun StyledText(item: TextItem, size: TextUnit, modifier: Modifier) {
+    val density = LocalDensity.current
+    val textPx = with(density) { size.toPx() }
+    val family = when (item.font) {
+        TextFont.SANS -> FontFamily.SansSerif
+        TextFont.SERIF -> FontFamily.Serif
+        TextFont.MONO -> FontFamily.Monospace
+    }
+    val style = TextStyle(
+        color = Color(item.color),
+        fontSize = size,
+        fontFamily = family,
+        fontWeight = if (item.bold) FontWeight.Bold else FontWeight.Normal,
+        fontStyle = if (item.italic) FontStyle.Italic else FontStyle.Normal,
+        textDecoration = if (item.underline) TextDecoration.Underline else null,
+        textAlign = TextAlign.Start,
+        shadow = if (item.shadow > 0f) {
+            Shadow(
+                color = Color(item.shadowColor),
+                offset = Offset(0f, textPx * 0.08f),
+                blurRadius = textPx * item.shadow,
+            )
+        } else {
+            null
+        },
+    )
+    val outlinePx = textPx * item.outline
+    Box(contentAlignment = Alignment.Center) {
+        if (outlinePx > 0f) {
+            // garis tepi digambar sebagai salinan teks di sekeliling huruf, di bawah isi teks
+            OutlineOffsets.forEach { (dx, dy) ->
+                Text(
+                    item.content,
+                    Modifier.offset(
+                        x = with(density) { (outlinePx * dx).toDp() },
+                        y = with(density) { (outlinePx * dy).toDp() },
+                    ),
+                    color = Color(item.outlineColor),
+                    fontSize = size,
+                    fontFamily = family,
+                    fontWeight = style.fontWeight ?: FontWeight.Normal,
+                    fontStyle = style.fontStyle,
+                    textDecoration = style.textDecoration,
+                    softWrap = false,
+                )
+            }
+        }
+        Text(item.content, modifier, style = style, softWrap = false)
+    }
+}
+
+/** Arah salinan garis tepi: delapan penjuru dengan jarak sedikit lebih rapat di sudut. */
+private val OutlineOffsets = listOf(
+    -1f to 0f, 1f to 0f, 0f to -1f, 0f to 1f,
+    -0.7f to -0.7f, 0.7f to -0.7f, -0.7f to 0.7f, 0.7f to 0.7f,
+)
