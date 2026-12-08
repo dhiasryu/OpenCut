@@ -7,7 +7,7 @@
 - Menu Tambah (+) diturunkan dari 82% menjadi 50% tinggi layar agar tidak menutupi seluruh pratinjau; kategori dan isi tetap muat.
 - Tidak ada perubahan format proyek; test JSON tetap.
 - Belum diuji: ekstrak .zip nyata di perangkat, tampilan menu Tambah setengah layar, dan perilaku pemilih berkas untuk zip di berbagai aplikasi berkas.
-- Actions: menunggu hasil.
+- Actions: hijau (run 48010016203, commit 3ed418fb) — `testDebugUnitTest` + `assembleRelease` berhasil.
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.17 (versionCode 67). Belum diuji pemilik di perangkat.
