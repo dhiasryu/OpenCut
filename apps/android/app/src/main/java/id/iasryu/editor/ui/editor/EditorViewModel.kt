@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -132,6 +133,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     var selectedImage by mutableStateOf<Long?>(null)
         private set
     var selectedVideo by mutableStateOf<Long?>(null)
+    /** Bentuk asli (lebar / tinggi) video overlay yang sedang tampil; diisi lapisan pratinjau. */
+    internal val videoAspect = mutableStateMapOf<Long, Float>()
         private set
 
     /** Permintaan membuka pemilih foto; replaces berisi id foto yang diganti. */

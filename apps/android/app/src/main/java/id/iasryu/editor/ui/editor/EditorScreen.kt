@@ -184,7 +184,11 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
             // panel pengaturan menggantikan menu bar utama; Selesai mengembalikannya
             val tool = editor.tool
             if (tool != null) {
-                ToolPanel(tool, editor) { editor.closeTool() }
+                if (tool.isTransform) {
+                    TransformPanel(tool, editor) { editor.closeTool() }
+                } else {
+                    ToolPanel(tool, editor) { editor.closeTool() }
+                }
             } else {
                 Toolbar(editor, position0, onPickAudio)
             }

@@ -20,7 +20,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 14
+    private const val VERSION = 15
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -66,6 +66,7 @@ object ProjectCodec {
                     .put("x", g.x.toDouble()).put("y", g.y.toDouble())
                     .put("scale", g.scale.toDouble()).put("alpha", g.alpha.toDouble())
                     .put("rotation", g.rotation.toDouble()).put("shape", g.shape.name)
+                    .put("stretch", g.stretch.toDouble()).put("skewX", g.skewX.toDouble()).put("skewY", g.skewY.toDouble())
                     .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden)
             )
         }
@@ -79,6 +80,7 @@ object ProjectCodec {
                     .put("x", v.x.toDouble()).put("y", v.y.toDouble())
                     .put("scale", v.scale.toDouble()).put("alpha", v.alpha.toDouble())
                     .put("rotation", v.rotation.toDouble())
+                    .put("stretch", v.stretch.toDouble()).put("skewX", v.skewX.toDouble()).put("skewY", v.skewY.toDouble())
                     .put("lane", v.lane).put("locked", v.locked).put("hidden", v.hidden)
             )
         }
@@ -246,6 +248,8 @@ object ProjectCodec {
                 scale = g.optDouble("scale", 0.5).toFloat(), alpha = g.optDouble("alpha", 1.0).toFloat(),
                 rotation = g.optDouble("rotation", 0.0).toFloat(),
                 shape = PhotoShape.entries.firstOrNull { it.name == g.optString("shape") } ?: PhotoShape.RECT,
+                stretch = g.optDouble("stretch", 1.0).toFloat(),
+                skewX = g.optDouble("skewX", 0.0).toFloat(), skewY = g.optDouble("skewY", 0.0).toFloat(),
                 lane = g.optInt("lane"), locked = g.optBoolean("locked"), hidden = g.optBoolean("hidden"),
             )
         }
@@ -262,6 +266,8 @@ object ProjectCodec {
                 x = v.optDouble("x", 0.5).toFloat(), y = v.optDouble("y", 0.5).toFloat(),
                 scale = v.optDouble("scale", 0.5).toFloat(), alpha = v.optDouble("alpha", 1.0).toFloat(),
                 rotation = v.optDouble("rotation", 0.0).toFloat(),
+                stretch = v.optDouble("stretch", 1.0).toFloat(),
+                skewX = v.optDouble("skewX", 0.0).toFloat(), skewY = v.optDouble("skewY", 0.0).toFloat(),
                 lane = v.optInt("lane"), locked = v.optBoolean("locked"), hidden = v.optBoolean("hidden"),
             )
         }

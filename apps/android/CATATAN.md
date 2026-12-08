@@ -1,5 +1,21 @@
 # Catatan serah terima
 
+## 2026-12-09, Claude, `claude/move-transform`
+- Versi 0.26.20 (versionCode 70). Belum diuji pemilik di perangkat. Belum dibangun lokal (tanpa Android SDK); status Actions dilaporkan di chat.
+- Menu Move & Transform kini punya tata letak baru (`ui/editor/TransformPanel.kt`) untuk foto, video, dan teks. Kiri: kembali, keyframe, kurva, "•••". Kanan: Pindah, Putar, Ukuran, Miring.
+  - Pindah: kolom X, Y (piksel bingkai), Z (urutan tumpukan = baris timeline bersama, lewat `setOverlayLane`) dan area geser.
+  - Putar: dial lingkaran, -180..180 derajat.
+  - Ukuran: Lebar dan Tinggi (piksel bingkai) dengan tombol kunci bentuk, dan pita penggaris. Teks hanya punya satu kolom Ukuran (%).
+  - Miring: X SKEW dan Y SKEW (-60..60 derajat) dengan dua pita penggaris. Hanya foto dan video; tombol nonaktif untuk teks.
+  - "•••" berisi "Atur ulang transformasi".
+- Keyframe dan kurva: ikon ada tetapi sengaja nonaktif (belum ada fungsinya).
+- Domain baru `domain/Transform.kt`: `stretch` (pengali tinggi, 1 = bentuk asli), `skewX`, `skewY` pada `ImageItem` dan `VideoItem`; fungsi `resizeWidth`/`resizeHeight` (dengan kunci bentuk), `stackIndex`/`setStackIndex`, ukuran bingkai piksel.
+- Format proyek naik ke `VERSION` 15 dengan kunci `stretch`, `skewX`, `skewY` (nilai bawaan 1, 0, 0); berkas lama tetap terbaca. Test baru: `TransformTest`, `TransformCodecTest`. Test JSON tetap tidak diubah.
+- Pratinjau dan ekspor sama: ukuran -> skew di titik tengah -> putar -> geser. Pratinjau: `Modifier.skewed` (`ui/editor/Skew.kt`); ekspor: `applySkew` di `media/ImageEffects.kt` (foto dan video).
+- Slider "Mulai di berkas" video dipindah dari panel Posisi ke panel Ukuran video (karena panel Posisi diganti).
+- Belum diuji di perangkat: skew pada pratinjau video (TextureView) dan ekspor, kecocokan pratinjau dengan ekspor untuk skew + putar + tinggi bebas, ketikan angka di kolom, dial, dan tinggi panel. Area sentuh foto/video belum memperhitungkan skew (hit-test masih kotak, bisa meleset sedikit).
+- Sisa: keyframe dan kurva, skew untuk teks, pegangan gestur untuk skew.
+
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.19 (versionCode 69). Belum diuji pemilik di perangkat.
 - Impor huruf kini menolak huruf kembar. Isi setiap berkas yang masuk (berkas tunggal maupun hasil ekstrak .zip) dihitung sidik SHA-256-nya lalu dibandingkan dengan huruf yang sudah tampil di menu; berkas yang sama dihapus lagi dan tidak ditambahkan. Kembar di dalam satu arsip juga dilewati. `Fonts.install` kini mengembalikan `ImportResult(paths, duplicates, rejected)` sehingga menu bisa menulis "Huruf itu sudah ada di koleksi, tidak ditambahkan lagi" atau "N huruf ditambahkan, M sudah ada". Tanpa dependensi baru (`java.security.MessageDigest`).

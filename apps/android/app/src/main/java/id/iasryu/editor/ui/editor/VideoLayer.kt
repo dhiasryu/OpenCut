@@ -93,6 +93,8 @@ internal fun VideoLayer(
                 onDispose { player.removeListener(listener) }
             }
 
+            SideEffect { editor.videoAspect[item.id] = aspect }
+
             LaunchedEffect(position()) {
                 val target = (position() - item.startMs + item.offsetMs).coerceIn(0L, item.sourceMs)
                 if (abs(player.currentPosition - target) > 500L) player.seekTo(target)
@@ -110,7 +112,7 @@ internal fun VideoLayer(
                         val wide = constraints.maxWidth.coerceAtLeast(1)
                         val tall = constraints.maxHeight.coerceAtLeast(1)
                         val w = (wide * item.scale).roundToInt().coerceAtLeast(1)
-                        val h = (w / aspect).roundToInt().coerceAtLeast(1)
+                        val h = (w / aspect * item.stretch).roundToInt().coerceAtLeast(1)
                         val child = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
                         sizes[item.id] = IntSize(w, h)
                         frameSize.value = IntSize(wide, tall)
@@ -124,7 +126,7 @@ internal fun VideoLayer(
                     .alpha(item.alpha.coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }) {
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }.skewed(item.skewX, item.skewY)) {
                     Box(
                         Modifier
                             .fillMaxSize()

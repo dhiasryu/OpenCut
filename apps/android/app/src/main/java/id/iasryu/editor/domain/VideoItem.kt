@@ -29,6 +29,11 @@ data class VideoItem(
     val alpha: Float = 1f,
     /** Putaran searah jarum jam di sekitar titik tengah, dalam derajat. */
     val rotation: Float = 0f,
+    /** Pengali tinggi terhadap bentuk asli; 1 = tinggi mengikuti bentuk asli (lihat Transform.kt). */
+    val stretch: Float = 1f,
+    /** Kemiringan mendatar dan tegak dalam derajat; 0 = tidak miring. */
+    val skewX: Float = 0f,
+    val skewY: Float = 0f,
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,

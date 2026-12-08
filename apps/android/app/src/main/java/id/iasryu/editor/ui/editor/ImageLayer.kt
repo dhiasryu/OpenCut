@@ -68,7 +68,7 @@ internal fun ImageLayer(
                     .layout { measurable, constraints ->
                         val wide = constraints.maxWidth.coerceAtLeast(1)
                         val w = (wide * item.scale).roundToInt().coerceAtLeast(1)
-                        val h = (w / ratio).roundToInt().coerceAtLeast(1)
+                        val h = (w / ratio * item.stretch).roundToInt().coerceAtLeast(1)
                         val child = measurable.measure(Constraints.fixed(w, h))
                         sizes[item.id] = IntSize(w, h)
                         layout(wide, constraints.maxHeight) {
@@ -81,7 +81,7 @@ internal fun ImageLayer(
                     .alpha(item.alpha.coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }) {
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }.skewed(item.skewX, item.skewY)) {
                     Box(
                         Modifier
                             .fillMaxSize()

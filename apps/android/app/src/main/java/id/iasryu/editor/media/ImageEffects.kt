@@ -56,12 +56,13 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
         val target = width * item.scale
         val shape = if (source.width <= 0) 1f else source.height.toFloat() / source.width
         val w = target.roundToInt().coerceAtLeast(1)
-        val h = (target * shape).roundToInt().coerceAtLeast(1)
+        val h = (target * shape * item.stretch).roundToInt().coerceAtLeast(1)
         val left = (width * item.x - w / 2f).roundToInt()
         val top = (height * item.y - h / 2f).roundToInt()
         // putaran dan bentuk dipanggang ke bingkai, di sekitar titik tengah foto, agar sama dengan pratinjau
         val canvas = Canvas(frame)
         if (item.rotation != 0f) canvas.rotate(item.rotation, left + w / 2f, top + h / 2f)
+        applySkew(canvas, item.skewX, item.skewY, left + w / 2f, top + h / 2f)
         val area = RectF(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
         mask(item.shape, area)?.let { canvas.clipPath(it) }
         canvas.drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
@@ -185,9 +186,10 @@ class VideoFrames(private val context: Context, private val width: Int, private 
                 val target = width * item.scale
                 val shape = if (frame.width <= 0) 1f else frame.height.toFloat() / frame.width
                 val w = target.roundToInt().coerceAtLeast(1)
-                val h = (target * shape).roundToInt().coerceAtLeast(1)
+                val h = (target * shape * item.stretch).roundToInt().coerceAtLeast(1)
                 val left = (width * item.x - w / 2f).roundToInt()
                 val top = (height * item.y - h / 2f).roundToInt()
+                applySkew(canvas, item.skewX, item.skewY, width * item.x, height * item.y)
                 val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
                     alpha = (item.alpha.coerceIn(0f, 1f) * 255f).roundToInt()
                 }
@@ -204,4 +206,19 @@ class VideoFrames(private val context: Context, private val width: Int, private 
         }
         return OverlayEffect(listOf<TextureOverlay>(bitmapOverlay))
     }
+}
+
+/**
+ * Memiringkan gambar di sekitar titik tengah ([cx], [cy]); dipanggil setelah putaran, sama dengan
+ * urutan di pratinjau (`Modifier.skewed`). Tanpa kemiringan tidak melakukan apa pun.
+ */
+internal fun applySkew(canvas: Canvas, skewX: Float, skewY: Float, cx: Float, cy: Float) {
+    if (skewX == 0f && skewY == 0f) return
+    val matrix = android.graphics.Matrix()
+    matrix.setSkew(
+        id.iasryu.editor.domain.skewFactor(skewX),
+        id.iasryu.editor.domain.skewFactor(skewY),
+        cx, cy,
+    )
+    canvas.concat(matrix)
 }

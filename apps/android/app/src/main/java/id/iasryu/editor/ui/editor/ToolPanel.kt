@@ -170,12 +170,6 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                     Slider(it.x, { value -> editor.updateVideo { old -> old.copy(x = value) } })
                     Text("Tegak", fontSize = 12.sp)
                     Slider(it.y, { value -> editor.updateVideo { old -> old.copy(y = value) } })
-                    Text("Mulai di berkas: ${time(it.offsetMs)}", fontSize = 12.sp)
-                    Slider(
-                        it.offsetMs.toFloat(),
-                        { value -> editor.setVideoOffsetMs(it.id, value.toLong()) },
-                        valueRange = 0f..(it.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
-                    )
                     Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
                     Slider(it.scale, { value -> editor.updateVideo { old -> old.copy(scale = value) } }, valueRange = VIDEO_SCALE_MIN..VIDEO_SCALE_MAX)
                     Text("Putaran: ${it.rotation.roundToInt()}°", fontSize = 12.sp)
@@ -215,6 +209,12 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
                     )
                 }
                 Tool.VIDEO_SIZE -> video?.let {
+                    Text("Mulai di berkas: ${time(it.offsetMs)}", fontSize = 12.sp)
+                    Slider(
+                        it.offsetMs.toFloat(),
+                        { value -> editor.setVideoOffsetMs(it.id, value.toLong()) },
+                        valueRange = 0f..(it.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
+                    )
                     Text("Ukuran: ${(it.scale * 100).roundToInt()}%", fontSize = 12.sp)
                     Slider(
                         it.scale, { value -> editor.updateVideo { old -> old.copy(scale = value) } },
