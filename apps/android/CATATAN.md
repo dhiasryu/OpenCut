@@ -6,6 +6,7 @@
 - Huruf hasil Import bisa dihapus: tekan lama baris huruf di kelompok Import, lalu konfirmasi **Hapus**. Berkasnya di `files/fonts` dihapus lewat `Fonts.remove` (hanya berkas di folder itu yang boleh dihapus), simpanan huruf dibersihkan, dan bila huruf itu sedang dipakai teks, teks kembali ke huruf bawaan. Di kelompok Import ada keterangan "Tekan lama sebuah huruf untuk menghapusnya dari koleksi."
 - Tidak ada perubahan format proyek; test JSON tetap.
 - Belum diuji: impor huruf kembar, tekan lama lalu Hapus di perangkat, dan tampilan keterangan baru di menu huruf.
+- Actions: hijau (run 48015025822, commit 73eae2f2) — `testDebugUnitTest` + `assembleRelease` berhasil.
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.18 (versionCode 68). Belum diuji pemilik di perangkat.
