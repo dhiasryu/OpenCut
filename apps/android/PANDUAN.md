@@ -10,7 +10,7 @@ Editor video Android native: ringan, offline, tanpa iklan dan pelacak. Dipakai u
 | `media` | Pemutar, audio pratinjau, ekspor, efek, galeri, pembaca berkas | Media3 non-UI hanya di sini |
 | `ui` | Layar Compose dan ViewModel: `editor`, `export`, `gallery`, `home`, `splash` | Tanpa logika timeline |
 
-Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `ItemTracks` (area edit), `TimeRuler`, `Magnet`, `Toolbar` + `ToolPanel` + `QuickMenu` (menu), `Preview` + `TextLayer` + `ImageLayer` + `VideoLayer` + `LayerGestures` (pratinjau), `media/ImageEffects` (foto dan video pada ekspor). Tidak ada klip video utama; pratinjau tidak memakai pemutar video (waktu dari `domain/PlayClock`).
+Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `ItemTracks` (area edit), `TimeRuler`, `Magnet`, `Toolbar` + `ToolPanel` + `QuickMenu` + `FontPicker` (menu), `Preview` + `TextLayer` + `ImageLayer` + `VideoLayer` + `LayerGestures` (pratinjau), `media/ImageEffects` (foto dan video pada ekspor). Tidak ada klip video utama; pratinjau tidak memakai pemutar video (waktu dari `domain/PlayClock`).
 
 ## Perilaku yang disepakati pemilik
 - Menu bawah mengikuti pilihan: tanpa pilihan = pengaturan latar kanvas; pilih teks, foto, video, atau audio = menu khusus objek itu.
@@ -26,7 +26,8 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.
 - Magnet detik pada garis edit, pegangan, dan geseran item.
-- Teks bisa dipilih, digeser, dan dicubit di pratinjau. Panel Edit Teks berisi kolom isi teks selebar layar, lalu pengaturan pendukung: huruf (Sans/Serif/Mono), gaya (tebal, miring, garis bawah), warna teks, garis tepi (tebal + warna), dan bayangan (radius + warna).
+- Teks bisa dipilih, digeser, dan dicubit di pratinjau. Panel Edit Teks berisi kolom isi teks selebar layar, lalu pengaturan pendukung: huruf, gaya (tebal, miring, garis bawah), warna teks, garis tepi (tebal + warna), dan bayangan (radius + warna).
+- Huruf dipilih lewat satu tombol panjang yang membuka menu huruf (`ui/editor/FontPicker.kt`): huruf bawaan aplikasi (Sans, Serif, Mono, Cursive) dan huruf dari penyimpanan ponsel (`media/Fonts.kt`, folder font sistem serta huruf .ttf/.otf/.ttc yang ditambahkan pemilik dan disalin ke `files/fonts`). Huruf terpilih dipakai pratinjau dan ekspor; berkas yang hilang atau gagal dimuat kembali ke huruf bawaan.
 - Foto adalah lapisan bebas di atas video: baris sendiri di area edit bersama (bisa dipindah barisnya), waktu tidak terikat klip, titik tengah (X/Y), ukuran, transparansi, bentuk potong, dan urutan depan-belakang lewat baris (baris atas paling depan). Foto dipilih lewat pemilih bawaan sistem, digeser dan dicubit langsung di pratinjau, dan ikut diekspor.
 - Foto bisa dipotong (Split) seperti teks dan audio: satu area menjadi dua di posisi garis putar, pengaturan tampilan ikut ke kedua bagian.
 - Video overlay adalah lapisan video bisu di atas video utama: baris sendiri di area edit bersama, waktu bebas, titik tengah (X/Y), ukuran, transparansi, putaran, offset mulai di berkas, split, duplikat, kunci, sembunyi, dan urutan depan-belakang lewat baris. Dipilih lewat pemilih bawaan sistem, digeser dan dicubit di pratinjau, dan ikut diekspor (bisu).
@@ -46,7 +47,7 @@ Menu bar bawah dan menu Tambah (+) adalah acuan bentuk untuk semua menu berikutn
 ## Rencana (urutan disarankan)
 1. Lapisan foto: **selesai** (area timeline, X/Y, ukuran, putaran, bentuk potong, split, Z lewat baris, transparansi, gestur pratinjau, ekspor).
 2. Lapisan video (lebih berat; uji kinerja di perangkat kelas bawah).
-3. Teks lanjutan: **sebagian selesai** (huruf Sans/Serif/Mono, tebal, miring, garis bawah, warna, garis tepi, bayangan; semuanya ikut pratinjau dan ekspor). Sisa: animasi teks dan huruf kustom (perlu berkas huruf + lisensi).
+3. Teks lanjutan: **sebagian selesai** (huruf bawaan dan huruf dari penyimpanan ponsel, tebal, miring, garis bawah, warna, garis tepi, bayangan; semuanya ikut pratinjau dan ekspor). Sisa: animasi teks.
 4. Menu FX (Dasar, Beats, Glitch, RGB, Blur, Rotasi, Split) dan menu Filter (Filter, Penyesuaian, intensitas); per klip, GLSL sendiri.
 5. Tema gelap dengan aksen selaras logo.
 6. Latar blur, ekspor di foreground service, keyframe, gelombang suara.

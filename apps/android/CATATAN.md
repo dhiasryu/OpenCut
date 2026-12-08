@@ -1,6 +1,14 @@
 # Catatan serah terima
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.16 (versionCode 66). Belum diuji pemilik di perangkat.
+- Panel Edit Teks: area huruf kini satu tombol panjang selebar panel yang menampilkan huruf yang sedang dipakai; menekannya membuka menu huruf tersendiri (`ui/editor/FontPicker.kt`). Menu itu berisi kelompok "Bawaan aplikasi" (Sans, Serif, Mono, Cursive) dan kelompok "Penyimpanan ponsel": huruf sistem dari `/system/fonts`, `/system/font`, `/product/fonts`, `/vendor/fonts`, `/system_ext/fonts` (tanpa izin) serta huruf .ttf/.otf/.ttc yang ditambahkan pemilik lewat tombol "Tambah huruf dari penyimpanan" (pemilih berkas sistem, salinannya disimpan di `files/fonts` agar tetap ada). Tiap baris ditulis dengan huruf itu sendiri.
+- Huruf dari penyimpanan dipakai pratinjau (`FontFamily(Typeface)` hasil `media/Fonts.kt`) dan ekspor (`CustomFontSpan` pada `TextPaint` Media3). Berkas yang gagal dimuat atau sudah terhapus kembali ke keluarga bawaan. Berkas di atas 6 MB dilewati agar memori pratinjau aman; pemindaian folder dijalankan di luar thread utama.
+- `TextItem` menambah `fontPath` (kosong = huruf bawaan) dan `TextFont` menambah `CURSIVE`. Format proyek naik ke `VERSION` 14; berkas lama tetap terbaca (huruf ponsel kosong). Test baru di `TextStyleCodecTest`: huruf ponsel bolak-balik dan berkas versi 13. Test JSON tetap tidak diubah.
+- Belum diuji: tampilan menu huruf dan tombol panjangnya, hasil pemindaian huruf di perangkat, pemilih berkas font, serta kesesuaian huruf pada hasil ekspor. Papan ketik saat mengetik di panel bawah juga belum diperiksa.
+- Actions: menunggu hasil.
+
+## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.15 (versionCode 65). Belum diuji pemilik di perangkat.
 - Model menu bar dan menu Tambah (+) dijadikan acuan bentuk: seluruh ukuran baku (tinggi 62dp, sudut 14dp, warna permukaan/garis, ikon 26dp, label 11sp, kolom samping 66dp, versi rapat 38dp) dipindah ke berkas baru `ui/editor/MenuTheme.kt` dan dipakai menu bar, menu Tambah, serta panel pengaturan. Aturannya ditulis di `PANDUAN.md` bagian "Bahasa bentuk tombol dan menu".
 - Menu bar teks → Edit Teks kini membuka panel teks baru: kolom isi teks selebar layar (3–6 baris) di atas, lalu pengaturan pendukung huruf (Sans/Serif/Mono), gaya (tebal, miring, garis bawah), warna teks, garis tepi (aktif/mati, ketebalan, warna), dan bayangan (aktif/mati, radius, warna). Tombol "Border & Bayangan" pada menu bar teks membuka panel yang sama.
