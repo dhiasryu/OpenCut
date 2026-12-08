@@ -7,7 +7,7 @@
 - Pengaturan teks disimpan di proyek dan dipakai pratinjau maupun ekspor: `TextItem` menambah `font`, `bold`, `italic`, `underline`, `outline`, `outlineColor`, `shadow`, `shadowColor`. Format proyek naik ke `VERSION` 13; berkas lama tetap terbaca dengan nilai bawaan (Sans, tanpa gaya, tanpa garis tepi/bayangan). Test JSON tetap tidak diubah; test baru `TextStyleCodecTest` (2 kasus).
 - Garis tepi pada ekspor memakai dua lapisan teks (garis tepi di bawah, isi di atas) karena Media3 hanya menggambar satu lapisan per teks; bayangan memakai `setShadowLayer` pada span.
 - Belum diuji: seluruh tampilan panel teks dan kesesuaian garis tepi/bayangan antara pratinjau dan hasil ekspor. Papan ketik saat mengetik di panel bawah juga belum diperiksa di perangkat.
-- Actions: menunggu hasil.
+- Actions: hijau (run 47993643394, commit 64bf17d6).
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.14 (versionCode 64). Belum diuji pemilik di perangkat.
