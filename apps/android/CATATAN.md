@@ -1,6 +1,15 @@
 # Catatan serah terima
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.15 (versionCode 65). Belum diuji pemilik di perangkat.
+- Model menu bar dan menu Tambah (+) dijadikan acuan bentuk: seluruh ukuran baku (tinggi 62dp, sudut 14dp, warna permukaan/garis, ikon 26dp, label 11sp, kolom samping 66dp, versi rapat 38dp) dipindah ke berkas baru `ui/editor/MenuTheme.kt` dan dipakai menu bar, menu Tambah, serta panel pengaturan. Aturannya ditulis di `PANDUAN.md` bagian "Bahasa bentuk tombol dan menu".
+- Menu bar teks → Edit Teks kini membuka panel teks baru: kolom isi teks selebar layar (3–6 baris) di atas, lalu pengaturan pendukung huruf (Sans/Serif/Mono), gaya (tebal, miring, garis bawah), warna teks, garis tepi (aktif/mati, ketebalan, warna), dan bayangan (aktif/mati, radius, warna). Tombol "Border & Bayangan" pada menu bar teks membuka panel yang sama.
+- Pengaturan teks disimpan di proyek dan dipakai pratinjau maupun ekspor: `TextItem` menambah `font`, `bold`, `italic`, `underline`, `outline`, `outlineColor`, `shadow`, `shadowColor`. Format proyek naik ke `VERSION` 13; berkas lama tetap terbaca dengan nilai bawaan (Sans, tanpa gaya, tanpa garis tepi/bayangan). Test JSON tetap tidak diubah; test baru `TextStyleCodecTest` (2 kasus).
+- Garis tepi pada ekspor memakai dua lapisan teks (garis tepi di bawah, isi di atas) karena Media3 hanya menggambar satu lapisan per teks; bayangan memakai `setShadowLayer` pada span.
+- Belum diuji: seluruh tampilan panel teks dan kesesuaian garis tepi/bayangan antara pratinjau dan hasil ekspor. Papan ketik saat mengetik di panel bawah juga belum diperiksa di perangkat.
+- Actions: menunggu hasil.
+
+## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.14 (versionCode 64). Belum diuji pemilik di perangkat.
 - Perubahan menu Tambah (+): baris kategori (Bentuk/Media/Audio/Kosong) kini berbentuk tombol menu bar setinggi 62dp dan mengisi lebar kiri-kanan; tombol Teks dipindah ke kolom samping kanan bersama Gambar freehand, Gambar vektor, dan × (tutup), masing-masing setinggi tombol menu bar; judul/header lama dihapus. Area isi menyesuaikan kategori: Media berisi galeri foto/video, Audio berisi daftar lagu.
 - Media: ada penyaring Semua/Foto/Video sehingga galeri bisa menampilkan foto saja atau video saja. Media dan Audio kini punya kotak "Lebih" seukuran isi lain di awal kisi yang membuka tampilan layar penuh berisi lebih banyak isi (5 kolom media, 3 kolom audio). Batas muat galeri dinaikkan (120 foto + 120 video).

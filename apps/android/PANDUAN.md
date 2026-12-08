@@ -26,7 +26,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Tombol + di awal, sambungan, dan akhir klip.
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.
 - Magnet detik pada garis edit, pegangan, dan geseran item.
-- Teks bisa dipilih, digeser, dan dicubit di pratinjau.
+- Teks bisa dipilih, digeser, dan dicubit di pratinjau. Panel Edit Teks berisi kolom isi teks selebar layar, lalu pengaturan pendukung: huruf (Sans/Serif/Mono), gaya (tebal, miring, garis bawah), warna teks, garis tepi (tebal + warna), dan bayangan (radius + warna).
 - Foto adalah lapisan bebas di atas video: baris sendiri di area edit bersama (bisa dipindah barisnya), waktu tidak terikat klip, titik tengah (X/Y), ukuran, transparansi, bentuk potong, dan urutan depan-belakang lewat baris (baris atas paling depan). Foto dipilih lewat pemilih bawaan sistem, digeser dan dicubit langsung di pratinjau, dan ikut diekspor.
 - Foto bisa dipotong (Split) seperti teks dan audio: satu area menjadi dua di posisi garis putar, pengaturan tampilan ikut ke kedua bagian.
 - Video overlay adalah lapisan video bisu di atas video utama: baris sendiri di area edit bersama, waktu bebas, titik tengah (X/Y), ukuran, transparansi, putaran, offset mulai di berkas, split, duplikat, kunci, sembunyi, dan urutan depan-belakang lewat baris. Dipilih lewat pemilih bawaan sistem, digeser dan dicubit di pratinjau, dan ikut diekspor (bisu).
@@ -34,10 +34,19 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Proyek yang berkas sumbernya tidak terbaca lagi: bila hanya sebagian, ditawari membuka salinan tanpa berkas itu; bila seluruhnya, pemilik memilih ulang berkas (urut timeline) dan susunan/potongan/teks/audio tetap.
 - Tampilan editor (zoom, pembatas, gulir) bertahan sampai proyek lain dibuka atau aplikasi ditutup.
 
+## Bahasa bentuk tombol dan menu
+Menu bar bawah dan menu Tambah (+) adalah acuan bentuk untuk semua menu berikutnya. Nilai bakunya ada di `ui/editor/MenuTheme.kt`; layar baru memakai konstanta dan komponen itu, bukan angka sendiri.
+- Tinggi tombol menu 62 dp (`MenuButtonHeight`), sudut 14 dp (`MenuCorner`), latar `SurfaceSoft` (#2A2A32), garis tepi 1 dp (#3A3A42), ikon 26 dp, label 11 sp satu baris.
+- Tombol aktif memakai warna utama: latar warna utama 22% + garis warna utama; tombol mati berlatar sama dengan label #66666E.
+- Satu baris tombol mengisi lebar layar; tiap tombol memakai bobot (`Modifier.weight`), jarak antartombol 4–8 dp, tanpa margin luar.
+- Menu Tambah: lembar setinggi 82% layar, baris kategori memakai tombol menu 62 dp, kolom tombol samping kanan selebar 66 dp (`MenuSideWidth`), isi memakai kisi dan kotak "Lebih" untuk tampilan penuh.
+- Panel pengaturan yang memuat banyak pilihan memakai versi rapat `MenuChip` (38 dp) dengan bentuk, garis, dan warna yang sama; judul kelompok memakai `MenuSectionTitle`. Isi panel digulir dan tingginya dibatasi agar pratinjau tetap terlihat.
+- Panel pengaturan menggantikan menu bar (tidak menumpuk) dan memakai tombol Selesai kecil (26 dp) untuk kembali.
+
 ## Rencana (urutan disarankan)
 1. Lapisan foto: **selesai** (area timeline, X/Y, ukuran, putaran, bentuk potong, split, Z lewat baris, transparansi, gestur pratinjau, ekspor).
 2. Lapisan video (lebih berat; uji kinerja di perangkat kelas bawah).
-3. Teks lanjutan (huruf, gaya, animasi; periksa lisensi huruf), rotasi.
+3. Teks lanjutan: **sebagian selesai** (huruf Sans/Serif/Mono, tebal, miring, garis bawah, warna, garis tepi, bayangan; semuanya ikut pratinjau dan ekspor). Sisa: animasi teks dan huruf kustom (perlu berkas huruf + lisensi).
 4. Menu FX (Dasar, Beats, Glitch, RGB, Blur, Rotasi, Split) dan menu Filter (Filter, Penyesuaian, intensitas); per klip, GLSL sendiri.
 5. Tema gelap dengan aksen selaras logo.
 6. Latar blur, ekspor di foreground service, keyframe, gelombang suara.
