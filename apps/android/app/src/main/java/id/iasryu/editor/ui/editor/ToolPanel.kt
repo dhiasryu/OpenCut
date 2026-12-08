@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -42,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import id.iasryu.editor.domain.MIN_CLIP_MS
 import id.iasryu.editor.domain.PhotoShape
-import id.iasryu.editor.domain.TextFont
 import id.iasryu.editor.domain.TextItem
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
@@ -242,11 +240,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
  */
 @Composable
 private fun TextEditPanel(editor: EditorViewModel, item: TextItem) {
-    val family = when (item.font) {
-        TextFont.SANS -> FontFamily.SansSerif
-        TextFont.SERIF -> FontFamily.Serif
-        TextFont.MONO -> FontFamily.Monospace
-    }
+    val family = fontFamilyOf(item.font, item.fontPath)
     OutlinedTextField(
         value = item.content,
         onValueChange = { value -> editor.updateText { old -> old.copy(content = value) } },
@@ -265,15 +259,12 @@ private fun TextEditPanel(editor: EditorViewModel, item: TextItem) {
     )
 
     Spacer(Modifier.height(10.dp))
-    MenuSectionTitle("Huruf")
-    Spacer(Modifier.height(4.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextFont.entries.forEach { font ->
-            MenuChip(font.label, active = item.font == font, modifier = Modifier.weight(1f)) {
-                editor.updateText { old -> old.copy(font = font) }
-            }
-        }
-    }
+    // satu tombol panjang; menu huruf memuat huruf bawaan dan huruf dari penyimpanan ponsel
+    FontSection(
+        item,
+        onFont = { font -> editor.updateText { old -> old.copy(font = font, fontPath = null) } },
+        onPath = { path -> editor.updateText { old -> old.copy(fontPath = path) } },
+    )
 
     Spacer(Modifier.height(10.dp))
     MenuSectionTitle("Gaya")

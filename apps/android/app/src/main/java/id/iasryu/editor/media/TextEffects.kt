@@ -54,7 +54,13 @@ private class TimedText(
     private val span = SpannableString(item.content).apply {
         setSpan(AbsoluteSizeSpan(pixels), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(if (outline) item.outlineColor else item.color), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
-        setSpan(TypefaceSpan(family(item)), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        // huruf dari penyimpanan ponsel dipakai langsung; tanpa itu memakai keluarga sistem
+        val custom = item.fontPath?.let { Fonts.typeface(it) }
+        if (custom != null) {
+            setSpan(CustomFontSpan(custom), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        } else {
+            setSpan(TypefaceSpan(family(item)), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        }
         if (item.bold || item.italic) {
             val style = when {
                 item.bold && item.italic -> Typeface.BOLD_ITALIC
@@ -94,6 +100,14 @@ private fun family(item: TextItem): String = when (item.font) {
     TextFont.SANS -> "sans-serif"
     TextFont.SERIF -> "serif"
     TextFont.MONO -> "monospace"
+    TextFont.CURSIVE -> "cursive"
+}
+
+/** Huruf hasil pemindaian penyimpanan ponsel pada hasil ekspor. */
+private class CustomFontSpan(private val typeface: Typeface) : CharacterStyle() {
+    override fun updateDrawState(tp: TextPaint) {
+        tp.typeface = typeface
+    }
 }
 
 /** Huruf digambar sebagai garis tepi saja; dipakai lapisan di bawah isi teks. */

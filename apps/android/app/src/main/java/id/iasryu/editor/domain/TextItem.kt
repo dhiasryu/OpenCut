@@ -27,6 +27,7 @@ enum class TextFont(val label: String) {
     SANS("Sans"),
     SERIF("Serif"),
     MONO("Mono"),
+    CURSIVE("Cursive"),
 }
 
 data class TextItem(
@@ -46,6 +47,8 @@ data class TextItem(
     /** Putaran searah jarum jam di sekitar titik tengah teks, dalam derajat. */
     val rotation: Float = 0f,
     val font: TextFont = TextFont.SANS,
+    /** Berkas huruf dari penyimpanan ponsel; bila diisi, [font] tidak dipakai. */
+    val fontPath: String? = null,
     val bold: Boolean = false,
     val italic: Boolean = false,
     val underline: Boolean = false,

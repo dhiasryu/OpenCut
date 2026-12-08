@@ -28,6 +28,31 @@ class TextStyleCodecTest {
         assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
     }
 
+    @Test fun hurufDariPenyimpananTersimpanDanTerbaca() {
+        val saved = SavedProject(
+            "huruf", "Huruf ponsel", 88L,
+            Project(
+                texts = listOf(
+                    TextItem(
+                        1, "Halo", 0, 2000,
+                        font = TextFont.SERIF, fontPath = "/system/fonts/NotoSerif-Regular.ttf",
+                    ),
+                    TextItem(2, "Dunia", 0, 2000, font = TextFont.CURSIVE),
+                ),
+            ),
+        )
+        assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
+    }
+
+    // Berkas sebelum versi 14 belum punya kunci huruf dari penyimpanan; dianggap tanpa berkas.
+    @Test fun teksTanpaKunciHurufPonselMemakaiBawaan() {
+        val old = """{"version":13,"id":"y","name":"P","updatedAt":5,"ratio":"SQUARE","clips":[],
+            "texts":[{"id":1,"content":"halo","startMs":0,"endMs":1000,"font":"MONO"}]}"""
+        val item = ProjectCodec.decode(old).project.texts.single()
+        assertEquals(TextFont.MONO, item.font)
+        assertEquals(null, item.fontPath)
+    }
+
     // Berkas sebelum versi 13 belum punya kunci gaya; harus memakai nilai bawaan.
     @Test fun teksTanpaKunciGayaMemakaiBawaan() {
         val old = """{"version":12,"id":"x","name":"P","updatedAt":5,"ratio":"SQUARE","clips":[],

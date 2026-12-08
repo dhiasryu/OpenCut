@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,7 +33,6 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import id.iasryu.editor.R
-import id.iasryu.editor.domain.TextFont
 import id.iasryu.editor.domain.TextItem
 import kotlin.math.roundToInt
 
@@ -107,11 +105,7 @@ internal fun TextLayer(
 private fun StyledText(item: TextItem, size: TextUnit, modifier: Modifier) {
     val density = LocalDensity.current
     val textPx = with(density) { size.toPx() }
-    val family = when (item.font) {
-        TextFont.SANS -> FontFamily.SansSerif
-        TextFont.SERIF -> FontFamily.Serif
-        TextFont.MONO -> FontFamily.Monospace
-    }
+    val family = fontFamilyOf(item.font, item.fontPath)
     val style = TextStyle(
         color = Color(item.color),
         fontSize = size,

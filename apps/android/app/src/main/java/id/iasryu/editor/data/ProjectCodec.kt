@@ -20,7 +20,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 13
+    private const val VERSION = 14
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -40,7 +40,8 @@ object ProjectCodec {
                     .put("startMs", t.startMs).put("endMs", t.endMs)
                     .put("color", t.color).put("size", t.size.toDouble())
                     .put("x", t.x.toDouble()).put("y", t.y.toDouble()).put("lane", t.lane).put("locked", t.locked).put("hidden", t.hidden).put("rotation", t.rotation.toDouble())
-                    .put("font", t.font.name).put("bold", t.bold).put("italic", t.italic).put("underline", t.underline)
+                    .put("font", t.font.name).put("fontPath", t.fontPath ?: "")
+                    .put("bold", t.bold).put("italic", t.italic).put("underline", t.underline)
                     .put("outline", t.outline.toDouble()).put("outlineColor", t.outlineColor)
                     .put("shadow", t.shadow.toDouble()).put("shadowColor", t.shadowColor)
             )
@@ -193,6 +194,7 @@ object ProjectCodec {
                 hidden = t.optBoolean("hidden"),
                 rotation = t.optDouble("rotation", 0.0).toFloat(),
                 font = TextFont.entries.firstOrNull { it.name == t.optString("font") } ?: TextFont.SANS,
+                fontPath = t.optString("fontPath").takeIf { it.isNotBlank() },
                 bold = t.optBoolean("bold"),
                 italic = t.optBoolean("italic"),
                 underline = t.optBoolean("underline"),
