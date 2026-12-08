@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-09, Claude, `claude/move-transform`
-- Versi 0.26.20 (versionCode 70). Belum diuji pemilik di perangkat. Belum dibangun lokal (tanpa Android SDK); status Actions dilaporkan di chat.
+- Versi 0.26.20 (versionCode 70). Belum diuji pemilik di perangkat. Tanpa Android SDK lokal. Actions: hijau (run 48185630072) — `testDebugUnitTest` + `assembleRelease` berhasil; run pertama gagal karena impor yang kurang, sudah diperbaiki.
 - Menu Move & Transform kini punya tata letak baru (`ui/editor/TransformPanel.kt`) untuk foto, video, dan teks. Kiri: kembali, keyframe, kurva, "•••". Kanan: Pindah, Putar, Ukuran, Miring.
   - Pindah: kolom X, Y (piksel bingkai), Z (urutan tumpukan = baris timeline bersama, lewat `setOverlayLane`) dan area geser.
   - Putar: dial lingkaran, -180..180 derajat.
