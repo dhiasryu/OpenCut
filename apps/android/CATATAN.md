@@ -1,6 +1,15 @@
 # Catatan serah terima
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.17 (versionCode 67). Belum diuji pemilik di perangkat.
+- Menu huruf (`ui/editor/FontPicker.kt`): tombol **Import** dipindah dari bawah daftar ke kepala menu, di samping tombol tutup. Keterangan gagal baca/pemilih berkas tidak tersedia kini muncul tepat di bawah kepala menu.
+- Huruf hasil Import dikelompokkan sendiri dengan judul **Import** di paling atas daftar, di atas kelompok "Bawaan aplikasi" dan "Penyimpanan ponsel". `DeviceFont` menambah tanda `imported` (berkas di `files/fonts`); huruf sistem tetap di kelompok "Penyimpanan ponsel". Kelompok Import hanya tampil bila sudah ada huruf yang ditambahkan.
+- Semua tombol tutup kini hanya huruf X: tombol baru `MenuCloseButton` (38 dp, bentuk `MenuChip`) dipakai kepala menu huruf dan tampilan galeri penuh menu Tambah, tombol tutup kolom samping menu Tambah memakai X, dan tombol tutup layar Ekspor menjadi "✕" saja (tanpa "Batalkan").
+- Tidak ada perubahan format proyek; test JSON tetap.
+- Belum diuji: tampilan kepala menu huruf, kelompok Import setelah menambah berkas, dan tombol X di perangkat.
+- Actions: menunggu hasil.
+
+## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.16 (versionCode 66). Belum diuji pemilik di perangkat.
 - Panel Edit Teks: area huruf kini satu tombol panjang selebar panel yang menampilkan huruf yang sedang dipakai; menekannya membuka menu huruf tersendiri (`ui/editor/FontPicker.kt`). Menu itu berisi kelompok "Bawaan aplikasi" (Sans, Serif, Mono, Cursive) dan kelompok "Penyimpanan ponsel": huruf sistem dari `/system/fonts`, `/system/font`, `/product/fonts`, `/vendor/fonts`, `/system_ext/fonts` (tanpa izin) serta huruf .ttf/.otf/.ttc yang ditambahkan pemilik lewat tombol "Tambah huruf dari penyimpanan" (pemilih berkas sistem, salinannya disimpan di `files/fonts` agar tetap ada). Tiap baris ditulis dengan huruf itu sendiri.
 - Huruf dari penyimpanan dipakai pratinjau (`FontFamily(Typeface)` hasil `media/Fonts.kt`) dan ekspor (`CustomFontSpan` pada `TextPaint` Media3). Berkas yang gagal dimuat atau sudah terhapus kembali ke keluarga bawaan. Berkas di atas 6 MB dilewati agar memori pratinjau aman; pemindaian folder dijalankan di luar thread utama.

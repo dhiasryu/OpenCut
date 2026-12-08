@@ -27,7 +27,7 @@ Berkas editor: `EditorViewModel` (keadaan), `Timeline` + `TimelineExtras` + `Ite
 - Menu tahan: Split, Ganti/Edit, Kunci, Duplikat, Hapus.
 - Magnet detik pada garis edit, pegangan, dan geseran item.
 - Teks bisa dipilih, digeser, dan dicubit di pratinjau. Panel Edit Teks berisi kolom isi teks selebar layar, lalu pengaturan pendukung: huruf, gaya (tebal, miring, garis bawah), warna teks, garis tepi (tebal + warna), dan bayangan (radius + warna).
-- Huruf dipilih lewat satu tombol panjang yang membuka menu huruf (`ui/editor/FontPicker.kt`): huruf bawaan aplikasi (Sans, Serif, Mono, Cursive) dan huruf dari penyimpanan ponsel (`media/Fonts.kt`, folder font sistem serta huruf .ttf/.otf/.ttc yang ditambahkan pemilik dan disalin ke `files/fonts`). Huruf terpilih dipakai pratinjau dan ekspor; berkas yang hilang atau gagal dimuat kembali ke huruf bawaan.
+- Huruf dipilih lewat satu tombol panjang yang membuka menu huruf (`ui/editor/FontPicker.kt`): kelompok **Import** (huruf yang ditambahkan pemilik, selalu di paling atas), huruf bawaan aplikasi (Sans, Serif, Mono, Cursive), lalu huruf lain dari penyimpanan ponsel (`media/Fonts.kt`, folder font sistem serta huruf .ttf/.otf/.ttc yang ditambahkan pemilik dan disalin ke `files/fonts`). Tombol **Import** ada di samping tombol tutup pada kepala menu, bukan di bawah daftar, sehingga tidak perlu menggulir. Huruf terpilih dipakai pratinjau dan ekspor; berkas yang hilang atau gagal dimuat kembali ke huruf bawaan.
 - Foto adalah lapisan bebas di atas video: baris sendiri di area edit bersama (bisa dipindah barisnya), waktu tidak terikat klip, titik tengah (X/Y), ukuran, transparansi, bentuk potong, dan urutan depan-belakang lewat baris (baris atas paling depan). Foto dipilih lewat pemilih bawaan sistem, digeser dan dicubit langsung di pratinjau, dan ikut diekspor.
 - Foto bisa dipotong (Split) seperti teks dan audio: satu area menjadi dua di posisi garis putar, pengaturan tampilan ikut ke kedua bagian.
 - Video overlay adalah lapisan video bisu di atas video utama: baris sendiri di area edit bersama, waktu bebas, titik tengah (X/Y), ukuran, transparansi, putaran, offset mulai di berkas, split, duplikat, kunci, sembunyi, dan urutan depan-belakang lewat baris. Dipilih lewat pemilih bawaan sistem, digeser dan dicubit di pratinjau, dan ikut diekspor (bisu).
@@ -42,6 +42,7 @@ Menu bar bawah dan menu Tambah (+) adalah acuan bentuk untuk semua menu berikutn
 - Satu baris tombol mengisi lebar layar; tiap tombol memakai bobot (`Modifier.weight`), jarak antartombol 4–8 dp, tanpa margin luar.
 - Menu Tambah: lembar setinggi 82% layar, baris kategori memakai tombol menu 62 dp, kolom tombol samping kanan selebar 66 dp (`MenuSideWidth`), isi memakai kisi dan kotak "Lebih" untuk tampilan penuh.
 - Panel pengaturan yang memuat banyak pilihan memakai versi rapat `MenuChip` (38 dp) dengan bentuk, garis, dan warna yang sama; judul kelompok memakai `MenuSectionTitle`. Isi panel digulir dan tingginya dibatasi agar pratinjau tetap terlihat.
+- Tombol yang fungsinya menutup selalu ringkas: hanya huruf **X** (`MenuCloseButton`, 38 dp, bentuk sama dengan `MenuChip`), tanpa kata "Tutup".
 - Panel pengaturan menggantikan menu bar (tidak menumpuk) dan memakai tombol Selesai kecil (26 dp) untuk kembali.
 
 ## Rencana (urutan disarankan)
