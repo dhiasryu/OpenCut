@@ -1,5 +1,13 @@
 # Catatan serah terima
 
+## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.14 (versionCode 64). Belum diuji pemilik di perangkat.
+- Perubahan menu Tambah (+): baris kategori (Bentuk/Media/Audio/Kosong) kini berbentuk tombol menu bar setinggi 62dp dan mengisi lebar kiri-kanan; tombol Teks dipindah ke kolom samping kanan bersama Gambar freehand, Gambar vektor, dan × (tutup), masing-masing setinggi tombol menu bar; judul/header lama dihapus. Area isi menyesuaikan kategori: Media berisi galeri foto/video, Audio berisi daftar lagu.
+- Media: ada penyaring Semua/Foto/Video sehingga galeri bisa menampilkan foto saja atau video saja. Media dan Audio kini punya kotak "Lebih" seukuran isi lain di awal kisi yang membuka tampilan layar penuh berisi lebih banyak isi (5 kolom media, 3 kolom audio). Batas muat galeri dinaikkan (120 foto + 120 video).
+- Tombol Gambar freehand dan Gambar vektor masih placeholder: menekannya menampilkan keterangan "belum tersedia" di area isi. Fitur menggambar belum dikerjakan.
+- Tidak ada perubahan format proyek; test JSON tetap.
+- Actions: menunggu hasil.
+
 ## 2026-12-07, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.13 (versionCode 63). Belum diuji pemilik di perangkat.
 - Perubahan: tombol + kini mengambang di pojok kanan bawah area timeline dengan jarak dari tepi (end 14dp, bawah 10dp) dan tidak lagi memakai baris tersendiri. Tombol Selesai di menu bar utama dihapus; panel pengaturan (Move & Transform, Blending & Opacity, Color & Fill, Ukuran, Posisi, Latar, Audio) kini menggantikan menu bar utama, dan tombol Selesai di panel mengembalikan ke menu bar utama. Tombol Selesai panel diperkecil (tinggi 26dp, teks 11sp). Semua tombol baris atas menu objek kini setinggi tombol baris bawah (62dp) dan berbagi lebar penuh kiri-kanan (5 bagian, bagian trim/split/trim menjadi satu kelompok).
