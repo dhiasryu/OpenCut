@@ -253,7 +253,7 @@ fun AddMenuSheet(
                     SideButton("Vektor", R.drawable.ic_vector) {
                         notice = "Gambar vektor belum tersedia."
                     }
-                    SideButton("×", null) { onDismiss() }
+                    SideButton("✕", null) { onDismiss() }
                 }
             }
         }
@@ -306,17 +306,7 @@ private fun ExpandedPicker(
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SurfaceSoft)
-                            .border(1.dp, Color(0xFF3A3A42), RoundedCornerShape(10.dp))
-                            .clickable(onClick = onClose),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("×", color = Color.White, fontSize = 20.sp)
-                    }
+                    MenuCloseButton { onClose() }
                 }
                 Spacer(Modifier.height(10.dp))
                 if (category == AddCategory.MEDIA) {

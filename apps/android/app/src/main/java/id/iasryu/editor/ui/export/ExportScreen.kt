@@ -50,7 +50,7 @@ fun ExportScreen(project: Project, export: ExportViewModel = viewModel(), onClos
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onClose) { Text(if (running) "✕ Batalkan" else "✕") }
+        TextButton(onClick = onClose) { Text("✕") }
         Text("Pengaturan ekspor", fontSize = 18.sp)
         Text("${export.resolution}p / ${export.fps}fps / ${project.ratio.label}", fontSize = 13.sp)
 

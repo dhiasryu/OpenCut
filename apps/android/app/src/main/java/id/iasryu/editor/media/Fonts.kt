@@ -6,8 +6,11 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
 
-/** Huruf yang ditemukan di penyimpanan ponsel: huruf sistem dan huruf yang ditambahkan pemilik. */
-data class DeviceFont(val path: String, val label: String)
+/**
+ * Huruf yang ditemukan di penyimpanan ponsel: huruf sistem dan huruf yang ditambahkan pemilik.
+ * [imported] menandai huruf hasil tombol Import (tersimpan di `files/fonts`).
+ */
+data class DeviceFont(val path: String, val label: String, val imported: Boolean = false)
 
 /**
  * Huruf di luar huruf bawaan Compose.
@@ -33,16 +36,18 @@ object Fonts {
     /** Daftar huruf yang bisa dipakai. Hasil pemindaian disimpan agar tidak diulang tiap panel dibuka. */
     fun deviceFonts(context: Context, rescan: Boolean = false): List<DeviceFont> {
         if (!rescan) scanned?.let { return it }
-        val dirs = systemDirs + userDir(context).absolutePath
+        val user = userDir(context).absolutePath
+        val dirs = systemDirs + user
         val found = LinkedHashMap<String, DeviceFont>()
         dirs.forEach { dir ->
+            val imported = dir == user
             val files = runCatching { File(dir).listFiles() }.getOrNull() ?: return@forEach
             files.filter { file ->
                 file.isFile && file.length() in MIN_BYTES..MAX_BYTES &&
                     file.name.substringAfterLast('.', "").lowercase() in Extensions
             }.forEach { file ->
                 val path = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
-                found.getOrPut(path) { DeviceFont(path, label(file.name)) }
+                found.getOrPut(path) { DeviceFont(path, label(file.name), imported) }
             }
         }
         val list = found.values.sortedBy { it.label.lowercase() }

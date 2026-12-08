@@ -115,7 +115,11 @@ internal fun FontSection(item: TextItem, onFont: (TextFont) -> Unit, onPath: (St
     }
 }
 
-/** Menu huruf: huruf bawaan aplikasi di atas, lalu huruf yang terdeteksi di penyimpanan ponsel. */
+/**
+ * Menu huruf: kelompok Import (huruf yang ditambahkan pemilik) di paling atas, lalu huruf bawaan
+ * aplikasi, lalu huruf lain yang terdeteksi di penyimpanan ponsel. Tombol Import diletakkan di
+ * samping tombol tutup agar tidak perlu menggulir ke bawah.
+ */
 @Composable
 private fun FontPickerDialog(
     item: TextItem,
@@ -150,15 +154,41 @@ private fun FontPickerDialog(
                 .border(1.dp, MenuBorderColor, RoundedCornerShape(18.dp))
                 .padding(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text("Pilih huruf", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                MenuChip("Tutup", modifier = Modifier.width(76.dp)) { onDismiss() }
+                MenuChip("Import", modifier = Modifier.width(72.dp)) {
+                    note = ""
+                    runCatching { addFont.launch(arrayOf("font/*", "application/octet-stream")) }
+                        .onFailure { note = "Pemilih berkas tidak tersedia" }
+                }
+                MenuCloseButton { onDismiss() }
+            }
+            if (note.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(note, fontSize = 12.sp, color = Color(0xFFFF8A80))
             }
             Spacer(Modifier.height(8.dp))
+            val imported = fonts.filter { it.imported }
+            val device = fonts.filterNot { it.imported }
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (imported.isNotEmpty()) {
+                    item { MenuSectionTitle("Import") }
+                    items(imported, key = { it.path }) { font ->
+                        FontRow(
+                            label = font.label,
+                            family = fontFamilyOf(item.font, font.path),
+                            active = item.fontPath == font.path,
+                            onClick = { onPickFile(font.path) },
+                        )
+                    }
+                    item { Spacer(Modifier.height(6.dp)) }
+                }
                 item { MenuSectionTitle("Bawaan aplikasi") }
                 items(TextFont.entries) { font ->
                     FontRow(
@@ -170,36 +200,24 @@ private fun FontPickerDialog(
                 }
                 item {
                     Spacer(Modifier.height(6.dp))
-                    MenuSectionTitle("Penyimpanan ponsel (${fonts.size})")
+                    MenuSectionTitle("Penyimpanan ponsel (${device.size})")
                 }
-                if (fonts.isEmpty()) {
+                if (device.isEmpty()) {
                     item {
                         Text(
-                            "Belum ada huruf terdeteksi. Tambahkan berkas .ttf atau .otf dari penyimpanan.",
+                            "Belum ada huruf lain terdeteksi. Tambahkan berkas .ttf atau .otf lewat tombol Import.",
                             fontSize = 12.sp,
                             color = Color(0xFF8A8A92),
                         )
                     }
                 }
-                items(fonts, key = { it.path }) { font ->
+                items(device, key = { it.path }) { font ->
                     FontRow(
                         label = font.label,
                         family = fontFamilyOf(item.font, font.path),
                         active = item.fontPath == font.path,
                         onClick = { onPickFile(font.path) },
                     )
-                }
-                item {
-                    if (note.isNotEmpty()) {
-                        Text(note, fontSize = 12.sp, color = Color(0xFFFF8A80))
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    MenuChip("Tambah huruf dari penyimpanan", modifier = Modifier.fillMaxWidth()) {
-                        note = ""
-                        runCatching { addFont.launch(arrayOf("font/*", "application/octet-stream")) }
-                            .onFailure { note = "Pemilih berkas tidak tersedia" }
-                    }
-                    Spacer(Modifier.height(4.dp))
                 }
             }
         }

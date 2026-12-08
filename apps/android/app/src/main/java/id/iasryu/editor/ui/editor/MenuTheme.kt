@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,6 +85,21 @@ internal fun MenuChip(
             color = if (enabled) Color.White else MenuDisabledColor,
             fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
         )
+    }
+}
+
+/** Tombol tutup ringkas: hanya huruf X dengan bentuk dan warna tombol menu lain. */
+@Composable
+internal fun MenuCloseButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.size(MenuChipHeight)
+            .clip(RoundedCornerShape(MenuCorner))
+            .background(SurfaceSoft)
+            .border(1.dp, MenuBorderColor, RoundedCornerShape(MenuCorner))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("✕", fontSize = 15.sp, color = Color.White)
     }
 }
 
