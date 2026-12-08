@@ -144,10 +144,11 @@ fun AddMenuSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = PanelColor,
     ) {
+        // cukup setengah layar: kategori dan isi tetap terlihat tanpa menutupi seluruh pratinjau
         Column(
             Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.82f)
+                .fillMaxHeight(0.5f)
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         ) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

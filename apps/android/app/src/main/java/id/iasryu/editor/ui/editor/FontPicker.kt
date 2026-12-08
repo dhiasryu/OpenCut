@@ -117,8 +117,8 @@ internal fun FontSection(item: TextItem, onFont: (TextFont) -> Unit, onPath: (St
 
 /**
  * Menu huruf: kelompok Import (huruf yang ditambahkan pemilik) di paling atas, lalu huruf bawaan
- * aplikasi, lalu huruf lain yang terdeteksi di penyimpanan ponsel. Tombol Import diletakkan di
- * samping tombol tutup agar tidak perlu menggulir ke bawah.
+ * aplikasi, lalu huruf lain yang terdeteksi di penyimpanan ponsel. Tombol Import di samping tombol
+ * tutup menerima satu berkas huruf atau arsip .zip yang seluruh hurufnya ikut diekstrak.
  */
 @Composable
 private fun FontPickerDialog(
@@ -135,12 +135,17 @@ private fun FontPickerDialog(
     LaunchedEffect(Unit) {
         fonts = withContext(Dispatchers.IO) { Fonts.deviceFonts(context) }
     }
+    // satu berkas huruf langsung dipakai; arsip .zip hanya menambah koleksi lalu bisa dipilih
     val addFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val path = withContext(Dispatchers.IO) { Fonts.install(context, uri) }
+            val paths = withContext(Dispatchers.IO) { Fonts.install(context, uri) }
             fonts = withContext(Dispatchers.IO) { Fonts.deviceFonts(context, rescan = true) }
-            if (path != null) onPickFile(path) else note = "Berkas huruf tidak bisa dibaca"
+            when {
+                paths.isEmpty() -> note = "Tidak ada huruf yang bisa dibaca dari berkas itu"
+                paths.size == 1 -> onPickFile(paths.first())
+                else -> note = "${paths.size} huruf ditambahkan dari arsip"
+            }
         }
     }
 
@@ -161,8 +166,14 @@ private fun FontPickerDialog(
                 Text("Pilih huruf", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 MenuChip("Import", modifier = Modifier.width(72.dp)) {
                     note = ""
-                    runCatching { addFont.launch(arrayOf("font/*", "application/octet-stream")) }
-                        .onFailure { note = "Pemilih berkas tidak tersedia" }
+                    runCatching {
+                        addFont.launch(
+                            arrayOf(
+                                "font/*", "application/zip", "application/x-zip-compressed",
+                                "application/octet-stream",
+                            ),
+                        )
+                    }.onFailure { note = "Pemilih berkas tidak tersedia" }
                 }
                 MenuCloseButton { onDismiss() }
             }
@@ -205,7 +216,7 @@ private fun FontPickerDialog(
                 if (device.isEmpty()) {
                     item {
                         Text(
-                            "Belum ada huruf lain terdeteksi. Tambahkan berkas .ttf atau .otf lewat tombol Import.",
+                            "Belum ada huruf lain terdeteksi. Tambahkan berkas .ttf, .otf, atau .zip lewat tombol Import.",
                             fontSize = 12.sp,
                             color = Color(0xFF8A8A92),
                         )

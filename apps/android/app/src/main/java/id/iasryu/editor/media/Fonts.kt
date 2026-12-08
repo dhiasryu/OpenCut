@@ -4,7 +4,11 @@ import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
 import android.provider.OpenableColumns
+import java.io.BufferedInputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipInputStream
 
 /**
  * Huruf yang ditemukan di penyimpanan ponsel: huruf sistem dan huruf yang ditambahkan pemilik.
@@ -17,7 +21,8 @@ data class DeviceFont(val path: String, val label: String, val imported: Boolean
  *
  * Huruf sistem dibaca dari folder font bawaan Android (tidak butuh izin), sedangkan huruf pilihan
  * pemilik disalin ke `files/fonts` lewat pemilih berkas sistem agar tetap bisa dipakai setelah
- * pemilih ditutup. Huruf yang terlalu besar dilewati supaya memori tidak habis saat pratinjau.
+ * pemilih ditutup. Berkas .zip diekstrak dan semua huruf di dalamnya ikut dikumpulkan. Huruf yang
+ * terlalu besar dilewati supaya memori tidak habis saat pratinjau.
  */
 object Fonts {
     private val typefaces = HashMap<String, Typeface?>()
@@ -26,6 +31,14 @@ object Fonts {
     private val Extensions = setOf("ttf", "otf", "ttc")
     private const val MIN_BYTES = 1024L
     private const val MAX_BYTES = 6L * 1024 * 1024
+
+    /** Batas isi arsip .zip: jumlah huruf dan ukuran total agar penyimpanan tidak penuh. */
+    private const val MAX_ARCHIVE_FONTS = 40
+    private const val MAX_ARCHIVE_BYTES = 32L * 1024 * 1024
+
+    private val zipTypes = setOf(
+        "application/zip", "application/x-zip-compressed", "application/x-zip", "multipart/x-zip",
+    )
 
     private val systemDirs = listOf(
         "/system/fonts", "/system/font", "/product/fonts", "/vendor/fonts", "/system_ext/fonts",
@@ -64,24 +77,104 @@ object Fonts {
     }
 
     /**
-     * Menyalin huruf pilihan pemilik ke penyimpanan aplikasi. Mengembalikan path berkas salinan,
-     * atau null bila berkas tidak bisa dibaca.
+     * Menyalin huruf pilihan pemilik ke penyimpanan aplikasi. Bila berkasnya arsip .zip, semua
+     * huruf di dalamnya diekstrak lebih dulu (hanya nama berkasnya, tanpa folder arsip).
+     * Mengembalikan path huruf yang berhasil disimpan; daftar kosong bila tidak ada yang terbaca.
      */
-    fun install(context: Context, uri: Uri): String? {
-        val dir = userDir(context).apply { mkdirs() }
-        val name = runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-        }.getOrNull() ?: "huruf-${System.currentTimeMillis()}.ttf"
-        val target = File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
-        return runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
-            typefaces.remove(target.absolutePath)
+    fun install(context: Context, uri: Uri): List<String> {
+        val name = displayName(context, uri) ?: "huruf-${System.currentTimeMillis()}.ttf"
+        val type = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val archive = name.substringAfterLast('.', "").equals("zip", ignoreCase = true) ||
+            (type != null && type in zipTypes)
+        val paths = if (archive) extractArchive(context, uri) else listOfNotNull(copyFont(context, uri, name))
+        if (paths.isNotEmpty()) {
+            paths.forEach { typefaces.remove(it) }
             scanned = null
-            target.absolutePath
-        }.getOrNull()
+        }
+        return paths
+    }
+
+    /** Nama tampilan berkas dari pemilih sistem, dipakai untuk mengenali jenis dan nama salinan. */
+    private fun displayName(context: Context, uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()
+
+    private fun isFontName(name: String) = name.substringAfterLast('.', "").lowercase() in Extensions
+
+    /** Nama berkas dibersihkan dan dibuat unik agar huruf dari arsip tidak saling menimpa. */
+    private fun targetFile(context: Context, name: String): File {
+        val dir = userDir(context).apply { mkdirs() }
+        val base = name.substringBeforeLast('.')
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .ifBlank { "huruf" }
+        val ext = name.substringAfterLast('.', "").lowercase()
+        var file = File(dir, "$base.$ext")
+        var index = 2
+        while (file.exists()) file = File(dir, "$base-$index.$ext").also { index++ }
+        return file
+    }
+
+    /** Menyalin satu berkas huruf; null bila gagal dibaca atau ukurannya di luar batas. */
+    private fun copyFont(context: Context, uri: Uri, name: String): String? {
+        val target = targetFile(context, name)
+        val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() ?: return null
+        val copied = runCatching {
+            input.use { source -> target.outputStream().use { sink -> copyLimited(source, sink, MAX_BYTES) } }
+        }.getOrDefault(false)
+        if (!copied) {
+            target.delete()
+            return null
+        }
+        return target.absolutePath
+    }
+
+    /** Membaca arsip .zip dan menyimpan semua huruf di dalamnya; folder di arsip diabaikan. */
+    private fun extractArchive(context: Context, uri: Uri): List<String> {
+        val installed = ArrayList<String>()
+        var total = 0L
+        val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
+            ?: return installed
+        runCatching {
+            ZipInputStream(BufferedInputStream(input)).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null && installed.size < MAX_ARCHIVE_FONTS) {
+                    val entryName = entry.name
+                    val usable = !entry.isDirectory && isFontName(entryName) &&
+                        !entryName.startsWith("__MACOSX") && total < MAX_ARCHIVE_BYTES
+                    if (usable) {
+                        val target = targetFile(context, entryName.substringAfterLast('/'))
+                        val room = minOf(MAX_BYTES, MAX_ARCHIVE_BYTES - total)
+                        val copied = runCatching {
+                            target.outputStream().use { sink -> copyLimited(zip, sink, room) }
+                        }.getOrDefault(false)
+                        if (copied) {
+                            total += target.length()
+                            installed += target.absolutePath
+                        } else {
+                            target.delete()
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+        }
+        return installed
+    }
+
+    /** Menyalin aliran sampai [limit] bita; false bila terlalu besar atau terlalu kecil. */
+    private fun copyLimited(input: InputStream, output: OutputStream, limit: Long): Boolean {
+        var total = 0L
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > limit) return false
+            output.write(buffer, 0, read)
+        }
+        return total >= MIN_BYTES
     }
 
     /** Nama berkas huruf dirapikan agar mudah dibaca, tanpa akhiran dan pemisah. */
