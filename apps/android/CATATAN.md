@@ -6,7 +6,7 @@
 - Huruf dari penyimpanan dipakai pratinjau (`FontFamily(Typeface)` hasil `media/Fonts.kt`) dan ekspor (`CustomFontSpan` pada `TextPaint` Media3). Berkas yang gagal dimuat atau sudah terhapus kembali ke keluarga bawaan. Berkas di atas 6 MB dilewati agar memori pratinjau aman; pemindaian folder dijalankan di luar thread utama.
 - `TextItem` menambah `fontPath` (kosong = huruf bawaan) dan `TextFont` menambah `CURSIVE`. Format proyek naik ke `VERSION` 14; berkas lama tetap terbaca (huruf ponsel kosong). Test baru di `TextStyleCodecTest`: huruf ponsel bolak-balik dan berkas versi 13. Test JSON tetap tidak diubah.
 - Belum diuji: tampilan menu huruf dan tombol panjangnya, hasil pemindaian huruf di perangkat, pemilih berkas font, serta kesesuaian huruf pada hasil ekspor. Papan ketik saat mengetik di panel bawah juga belum diperiksa.
-- Actions: menunggu hasil.
+- Actions: hijau (run 48002370185, commit d434004c) — build + `testDebugUnitTest` + `assembleRelease` berhasil.
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.15 (versionCode 65). Belum diuji pemilik di perangkat.
