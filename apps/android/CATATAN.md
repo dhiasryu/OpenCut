@@ -1,6 +1,13 @@
 # Catatan serah terima
 
 ## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
+- Versi 0.26.19 (versionCode 69). Belum diuji pemilik di perangkat.
+- Impor huruf kini menolak huruf kembar. Isi setiap berkas yang masuk (berkas tunggal maupun hasil ekstrak .zip) dihitung sidik SHA-256-nya lalu dibandingkan dengan huruf yang sudah tampil di menu; berkas yang sama dihapus lagi dan tidak ditambahkan. Kembar di dalam satu arsip juga dilewati. `Fonts.install` kini mengembalikan `ImportResult(paths, duplicates, rejected)` sehingga menu bisa menulis "Huruf itu sudah ada di koleksi, tidak ditambahkan lagi" atau "N huruf ditambahkan, M sudah ada". Tanpa dependensi baru (`java.security.MessageDigest`).
+- Huruf hasil Import bisa dihapus: tekan lama baris huruf di kelompok Import, lalu konfirmasi **Hapus**. Berkasnya di `files/fonts` dihapus lewat `Fonts.remove` (hanya berkas di folder itu yang boleh dihapus), simpanan huruf dibersihkan, dan bila huruf itu sedang dipakai teks, teks kembali ke huruf bawaan. Di kelompok Import ada keterangan "Tekan lama sebuah huruf untuk menghapusnya dari koleksi."
+- Tidak ada perubahan format proyek; test JSON tetap.
+- Belum diuji: impor huruf kembar, tekan lama lalu Hapus di perangkat, dan tampilan keterangan baru di menu huruf.
+
+## 2026-12-08, Freebuff, `freebuff/iasmotion-test`
 - Versi 0.26.18 (versionCode 68). Belum diuji pemilik di perangkat.
 - Impor huruf menerima arsip **.zip** selain .ttf/.otf/.ttc. `Fonts.install` mengembalikan daftar path: satu berkas langsung dipakai, arsip diekstrak lebih dulu dengan `ZipInputStream` lalu semua huruf di dalamnya disalin ke `files/fonts` dan muncul di kelompok Import (folder di arsip diabaikan, entri `__MACOSX` dilewati, nama bentrok diberi akhiran angka). Batas arsip: 40 huruf, 6 MB per huruf, 32 MB total.
 - Setelah arsip diimpor, menu huruf tetap terbuka dan menampilkan keterangan "N huruf ditambahkan dari arsip" agar pemilik bisa memilih salah satunya; satu berkas huruf tetap langsung terpakai.
