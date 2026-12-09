@@ -1,5 +1,11 @@
 # Catatan serah terima
 
+## 2026-12-09, Claude, `claude/suara` (revisi 2)
+- Versi 0.26.22 (versionCode 72). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- `VolumePanel.kt` dibuat ulang agar mirip referensi: kartu gelap, pita tab di atas (Mulai, Fade, ikon speaker = tab Volume di kanan), keyframe dan kurva di kiri, slider hijau + kotak angka. Tab Mulai berisi titik mulai pada berkas, tab Fade berisi Fade in/out. Mengetuk ikon speaker saat tab Volume aktif menutup panel (tombol kembali dihapus).
+- Keyframe dan kurva: ikon ada, belum berfungsi (perlu model keyframe volume di domain, pratinjau, ekspor; tugas terpisah).
+- Video: panel yang sama menulis "belum bisa diatur"; volume video belum ada.
+
 ## 2026-12-09, Claude, `claude/suara`
 - Versi 0.26.21 (versionCode 71). Belum diuji pemilik di perangkat. Actions: hijau (run 48197760106) — `testDebugUnitTest` + `assembleRelease` berhasil.
 - Menu bar Suara (tombol speaker pada audio) memakai tata letak baru `ui/editor/VolumePanel.kt` sesuai referensi pemilik: pita atas (kembali, Fade in/out, ikon suara), slider volume hijau 0-100 dan kotak angka yang bisa diketik. Kotak angka memakai `NumberField` dari `TransformPanel.kt` (kini `internal`).

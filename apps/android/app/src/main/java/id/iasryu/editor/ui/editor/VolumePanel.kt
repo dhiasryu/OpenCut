@@ -19,6 +19,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,71 +35,97 @@ import id.iasryu.editor.domain.MIN_CLIP_MS
 import id.iasryu.editor.domain.audio
 import kotlin.math.roundToInt
 
+private enum class VolumeTab { START, FADE, VOLUME }
+
+private val CardColor = Color(0xFF1A1B26)
+private val HeaderColor = Color(0xFF262A3E)
+private val MutedColor = Color(0xFF8A8A92)
+
 /**
- * Menu bar Suara untuk audio: slider volume 0-100 dengan kotak angka. Tata letak mengikuti
- * referensi pemilik; keyframe dan kurva nonaktif (belum ada fungsinya).
+ * Menu bar Suara untuk audio, mengikuti referensi pemilik: kartu gelap dengan pita tab di atas
+ * (ikon speaker di kanan = tab Volume), ikon keyframe dan kurva di kiri, lalu slider hijau
+ * dan kotak angka 0-100. Mengetuk ikon speaker saat tab Volume aktif menutup panel.
+ * Keyframe dan kurva belum berfungsi (ikon nonaktif).
  */
 @Composable
 internal fun VolumePanel(editor: EditorViewModel, onBack: () -> Unit) {
     val audio = editor.project.audio(editor.selectedAudio)
     val accent = MaterialTheme.colorScheme.primary
+    var tab by remember { mutableStateOf(VolumeTab.VOLUME) }
     Column(
-        Modifier.fillMaxWidth().background(PanelColor).padding(horizontal = 6.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(10.dp)).background(CardColor),
     ) {
-        // pita atas: kembali, fade, dan ikon suara aktif
+        // pita tab: Mulai, Fade, lalu ikon speaker (Volume) paling kanan
         Row(
-            Modifier.fillMaxWidth().height(MenuChipHeight).clip(RoundedCornerShape(MenuCorner)).background(Color(0xFF23263A)),
+            Modifier.fillMaxWidth().height(44.dp).background(HeaderColor).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.width(MenuSideWidth).height(MenuChipHeight).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_back), "Kembali", tint = Color.White, modifier = Modifier.size(22.dp))
-            }
             if (audio != null) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(audio.fadeIn, { editor.updateAudio { it.copy(fadeIn = !it.fadeIn) } }, label = { Text("Fade in", fontSize = 11.sp) })
-                    FilterChip(audio.fadeOut, { editor.updateAudio { it.copy(fadeOut = !it.fadeOut) } }, label = { Text("Fade out", fontSize = 11.sp) })
-                }
-            } else {
-                Box(Modifier.weight(1f))
+                TabText("Mulai", tab == VolumeTab.START) { tab = VolumeTab.START }
+                TabText("Fade", tab == VolumeTab.FADE) { tab = VolumeTab.FADE }
             }
-            Icon(painterResource(R.drawable.ic_volume), "Suara", tint = accent, modifier = Modifier.padding(end = 20.dp).size(24.dp))
+            Icon(
+                painterResource(R.drawable.ic_volume), "Suara",
+                tint = if (tab == VolumeTab.VOLUME) accent else MutedColor,
+                modifier = Modifier.size(26.dp).clickable {
+                    if (tab == VolumeTab.VOLUME) onBack() else tab = VolumeTab.VOLUME
+                },
+            )
         }
         if (audio == null) {
             Text(
                 "Suara klip video belum bisa diatur di sini.",
-                Modifier.padding(12.dp), fontSize = 12.sp, color = MenuDisabledColor,
+                Modifier.padding(16.dp), fontSize = 12.sp, color = MutedColor,
             )
             return@Column
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(MenuSideWidth), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(painterResource(R.drawable.ic_keyframe), "Keyframe", tint = MenuDisabledColor, modifier = Modifier.size(22.dp))
-                Icon(painterResource(R.drawable.ic_curve), "Kurva", tint = MenuDisabledColor, modifier = Modifier.size(22.dp))
+        when (tab) {
+            VolumeTab.VOLUME -> {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(painterResource(R.drawable.ic_keyframe), "Tambah keyframe", tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(24.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_curve), "Kurva", tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(24.dp))
+                        Icon(painterResource(R.drawable.ic_volume), null, tint = MutedColor, modifier = Modifier.padding(start = 26.dp).size(18.dp))
+                        Slider(
+                            value = audio.volume.coerceIn(0f, 1f),
+                            onValueChange = { v -> editor.updateAudio { it.copy(volume = v) } },
+                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = accent,
+                                activeTrackColor = accent,
+                                inactiveTrackColor = Color(0xFF12131B),
+                            ),
+                        )
+                        NumberField("", (audio.volume * 100f).roundToInt().toFloat(), 0, Modifier.width(76.dp)) {
+                            editor.updateAudio { old -> old.copy(volume = (it / 100f).coerceIn(0f, 1f)) }
+                        }
+                    }
+                }
             }
-            Icon(painterResource(R.drawable.ic_volume), null, tint = Color(0xFF8A8A92), modifier = Modifier.size(18.dp))
-            Slider(
-                value = audio.volume.coerceIn(0f, 1f),
-                onValueChange = { v -> editor.updateAudio { it.copy(volume = v) } },
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                colors = SliderDefaults.colors(
-                    thumbColor = accent,
-                    activeTrackColor = accent,
-                    inactiveTrackColor = Color(0xFF14151F),
-                ),
-            )
-            NumberField("", (audio.volume * 100f).roundToInt().toFloat(), 0, Modifier.width(76.dp).padding(end = 6.dp)) {
-                editor.updateAudio { old -> old.copy(volume = (it / 100f).coerceIn(0f, 1f)) }
+            VolumeTab.FADE -> Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilterChip(audio.fadeIn, { editor.updateAudio { it.copy(fadeIn = !it.fadeIn) } }, label = { Text("Fade in") })
+                FilterChip(audio.fadeOut, { editor.updateAudio { it.copy(fadeOut = !it.fadeOut) } }, label = { Text("Fade out") })
             }
-        }
-        // titik mulai pada berkas tetap bisa diatur (sebelumnya ada di panel lama)
-        Column(Modifier.padding(horizontal = 8.dp)) {
-            Text("Mulai dari ${time(audio.offsetMs)} pada berkas", fontSize = 11.sp, color = Color(0xFF8A8A92))
-            Slider(
-                value = audio.offsetMs.toFloat(),
-                onValueChange = { editor.setAudioOffset(it.toLong()) },
-                valueRange = 0f..(audio.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
-            )
+            VolumeTab.START -> Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text("Mulai dari ${time(audio.offsetMs)} pada berkas", fontSize = 12.sp, color = MutedColor)
+                Slider(
+                    value = audio.offsetMs.toFloat(),
+                    onValueChange = { editor.setAudioOffset(it.toLong()) },
+                    valueRange = 0f..(audio.sourceMs - MIN_CLIP_MS).coerceAtLeast(1L).toFloat(),
+                    colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = Color(0xFF12131B)),
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun TabText(label: String, active: Boolean, onClick: () -> Unit) {
+    Text(
+        label, fontSize = 13.sp,
+        color = if (active) MaterialTheme.colorScheme.primary else MutedColor,
+        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
+    )
 }
