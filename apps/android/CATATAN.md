@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-09, Claude, `claude/suara`
-- Versi 0.26.21 (versionCode 71). Belum diuji pemilik di perangkat. Status Actions dilaporkan di chat.
+- Versi 0.26.21 (versionCode 71). Belum diuji pemilik di perangkat. Actions: hijau (run 48197760106) — `testDebugUnitTest` + `assembleRelease` berhasil.
 - Menu bar Suara (tombol speaker pada audio) memakai tata letak baru `ui/editor/VolumePanel.kt` sesuai referensi pemilik: pita atas (kembali, Fade in/out, ikon suara), slider volume hijau 0-100 dan kotak angka yang bisa diketik. Kotak angka memakai `NumberField` dari `TransformPanel.kt` (kini `internal`).
 - "Mulai dari ... pada berkas" tetap ada (di bawah slider). Fade in/out dipindah ke pita atas.
 - Keyframe dan kurva: ikon ada tetapi nonaktif.
