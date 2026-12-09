@@ -1,5 +1,15 @@
 # Catatan serah terima
 
+## 2026-12-09, Claude, `claude/suara`
+- Versi 0.26.21 (versionCode 71). Belum diuji pemilik di perangkat. Status Actions dilaporkan di chat.
+- Menu bar Suara (tombol speaker pada audio) memakai tata letak baru `ui/editor/VolumePanel.kt` sesuai referensi pemilik: pita atas (kembali, Fade in/out, ikon suara), slider volume hijau 0-100 dan kotak angka yang bisa diketik. Kotak angka memakai `NumberField` dari `TransformPanel.kt` (kini `internal`).
+- "Mulai dari ... pada berkas" tetap ada (di bawah slider). Fade in/out dipindah ke pita atas.
+- Keyframe dan kurva: ikon ada tetapi nonaktif.
+- Klip video: tombol speaker pada video membuka panel yang menulis "belum bisa diatur". Video overlay belum punya volume (pratinjau menyetel 0, ekspor belum mencampur suara video); itu tugas terpisah.
+- Tidak ada perubahan format proyek atau domain; `AudioPanel` lama di `ToolPanel.kt` tidak terpakai lagi (dibiarkan, bukan bagian tugas ini).
+- Belum diuji: tampilan panel, mengetik angka, tinggi panel di layar kecil.
+- Berikutnya (sudah dipilih pemilik): Border dan bayangan, lalu Pemetaan waktu (4 tombol atas = trim seperti di menu bar; yang nonaktif = perpanjang sampai pojok kiri/kanan).
+
 ## 2026-12-09, Claude, `claude/move-transform`
 - Versi 0.26.20 (versionCode 70). Belum diuji pemilik di perangkat. Tanpa Android SDK lokal. Actions: hijau (run 48185630072) — `testDebugUnitTest` + `assembleRelease` berhasil; run pertama gagal karena impor yang kurang, sudah diperbaiki.
 - Menu Move & Transform kini punya tata letak baru (`ui/editor/TransformPanel.kt`) untuk foto, video, dan teks. Kiri: kembali, keyframe, kurva, "•••". Kanan: Pindah, Putar, Ukuran, Miring.

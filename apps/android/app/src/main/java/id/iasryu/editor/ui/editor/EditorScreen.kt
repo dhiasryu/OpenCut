@@ -186,6 +186,8 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
             if (tool != null) {
                 if (tool.isTransform) {
                     TransformPanel(tool, editor) { editor.closeTool() }
+                } else if (tool == Tool.AUDIO) {
+                    VolumePanel(editor) { editor.closeTool() }
                 } else {
                     ToolPanel(tool, editor) { editor.closeTool() }
                 }

@@ -246,7 +246,7 @@ private fun format(value: Float, decimals: Int): String =
 
 /** Kolom angka kecil berlabel. Hanya nilai yang sah yang diteruskan; saat diketik teks dibiarkan. */
 @Composable
-private fun NumberField(
+internal fun NumberField(
     label: String,
     value: Float,
     decimals: Int,
@@ -277,7 +277,7 @@ private fun NumberField(
                     .onFocusChanged { focused = it.isFocused },
             )
         }
-        Text(label, fontSize = 9.sp, color = HintColor)
+        if (label.isNotEmpty()) Text(label, fontSize = 9.sp, color = HintColor)
     }
 }
 
