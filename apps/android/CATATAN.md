@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-09, Claude, `claude/suara` (revisi 2)
-- Versi 0.26.22 (versionCode 72). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- Versi 0.26.22 (versionCode 72). Belum diuji pemilik. Actions: hijau (run 48272181282).
 - `VolumePanel.kt` dibuat ulang agar mirip referensi: kartu gelap, pita tab di atas (Mulai, Fade, ikon speaker = tab Volume di kanan), keyframe dan kurva di kiri, slider hijau + kotak angka. Tab Mulai berisi titik mulai pada berkas, tab Fade berisi Fade in/out. Mengetuk ikon speaker saat tab Volume aktif menutup panel (tombol kembali dihapus).
 - Keyframe dan kurva: ikon ada, belum berfungsi (perlu model keyframe volume di domain, pratinjau, ekspor; tugas terpisah).
 - Video: panel yang sama menulis "belum bisa diatur"; volume video belum ada.
