@@ -33,6 +33,11 @@ import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.MIN_CLIP_MS
 import id.iasryu.editor.domain.audio
+import id.iasryu.editor.domain.indexAt
+import id.iasryu.editor.domain.valueAt
+import id.iasryu.editor.domain.withCurve
+import id.iasryu.editor.domain.withKey
+import id.iasryu.editor.domain.withoutKey
 import kotlin.math.roundToInt
 
 private enum class VolumeTab { START, FADE, VOLUME }
@@ -45,11 +50,22 @@ private val MutedColor = Color(0xFF8A8A92)
  * Menu bar Suara untuk audio, mengikuti referensi pemilik: kartu gelap dengan pita tab di atas
  * (ikon speaker di kanan = tab Volume), ikon keyframe dan kurva di kiri, lalu slider hijau
  * dan kotak angka 0-100. Mengetuk ikon speaker saat tab Volume aktif menutup panel.
- * Keyframe dan kurva belum berfungsi (ikon nonaktif).
+ * Ikon keyframe menambah/menghapus keyframe volume di posisi pemutar; ikon kurva membuka CurvePanel.
  */
 @Composable
-internal fun VolumePanel(editor: EditorViewModel, onBack: () -> Unit) {
+internal fun VolumePanel(editor: EditorViewModel, position: () -> Long, onBack: () -> Unit) {
     val audio = editor.project.audio(editor.selectedAudio)
+    var showCurve by remember { mutableStateOf(false) }
+    if (showCurve && audio != null) {
+        val now = position() - audio.startMs
+        CurvePanel(
+            keys = audio.volumeKeys,
+            startIndex = audio.volumeKeys.indexOfLast { it.timeMs <= now },
+            onCurve = { index, curve -> editor.updateAudio { it.copy(volumeKeys = it.volumeKeys.withCurve(index, curve)) } },
+            onBack = { showCurve = false },
+        )
+        return
+    }
     val accent = MaterialTheme.colorScheme.primary
     var tab by remember { mutableStateOf(VolumeTab.VOLUME) }
     Column(
@@ -84,13 +100,39 @@ internal fun VolumePanel(editor: EditorViewModel, onBack: () -> Unit) {
         when (tab) {
             VolumeTab.VOLUME -> {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Icon(painterResource(R.drawable.ic_keyframe), "Tambah keyframe", tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(24.dp))
+                    val rel = position() - audio.startMs
+                    val inside = rel in 0..(audio.endMs - audio.startMs)
+                    val hasKey = audio.volumeKeys.indexAt(rel) >= 0
+                    val current = if (audio.volumeKeys.isEmpty()) audio.volume else audio.volumeKeys.valueAt(rel, audio.volume).coerceIn(0f, 1f)
+                    Icon(
+                        painterResource(R.drawable.ic_keyframe), if (hasKey) "Hapus keyframe" else "Tambah keyframe",
+                        tint = when {
+                            hasKey -> accent
+                            inside -> Color.White
+                            else -> MenuDisabledColor
+                        },
+                        modifier = Modifier.size(24.dp).clickable(enabled = inside) {
+                            editor.updateAudio {
+                                it.copy(volumeKeys = if (hasKey) it.volumeKeys.withoutKey(rel) else it.volumeKeys.withKey(rel, current))
+                            }
+                        },
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_curve), "Kurva", tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(24.dp))
+                        Icon(
+                            painterResource(R.drawable.ic_curve), "Kurva", tint = Color.White,
+                            modifier = Modifier.size(24.dp).clickable { showCurve = true },
+                        )
                         Icon(painterResource(R.drawable.ic_volume), null, tint = MutedColor, modifier = Modifier.padding(start = 26.dp).size(18.dp))
                         Slider(
-                            value = audio.volume.coerceIn(0f, 1f),
-                            onValueChange = { v -> editor.updateAudio { it.copy(volume = v) } },
+                            value = current,
+                            // dengan keyframe, slider mengubah keyframe di posisi pemutar (atau menambahkannya)
+                            onValueChange = { v ->
+                                editor.updateAudio {
+                                    if (it.volumeKeys.isEmpty()) it.copy(volume = v)
+                                    else if (inside) it.copy(volumeKeys = it.volumeKeys.withKey(rel, v))
+                                    else it
+                                }
+                            },
                             modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
                             colors = SliderDefaults.colors(
                                 thumbColor = accent,
@@ -98,8 +140,13 @@ internal fun VolumePanel(editor: EditorViewModel, onBack: () -> Unit) {
                                 inactiveTrackColor = Color(0xFF12131B),
                             ),
                         )
-                        NumberField("", (audio.volume * 100f).roundToInt().toFloat(), 0, Modifier.width(76.dp)) {
-                            editor.updateAudio { old -> old.copy(volume = (it / 100f).coerceIn(0f, 1f)) }
+                        NumberField("", (current * 100f).roundToInt().toFloat(), 0, Modifier.width(76.dp)) { typed ->
+                            val v = (typed / 100f).coerceIn(0f, 1f)
+                            editor.updateAudio {
+                                if (it.volumeKeys.isEmpty()) it.copy(volume = v)
+                                else if (inside) it.copy(volumeKeys = it.volumeKeys.withKey(rel, v))
+                                else it
+                            }
                         }
                     }
                 }

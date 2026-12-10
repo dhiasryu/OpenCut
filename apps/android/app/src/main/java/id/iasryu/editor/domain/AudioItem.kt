@@ -16,6 +16,8 @@ data class AudioItem(
     /** Titik mulai di dalam berkas audio. */
     val offsetMs: Long = 0L,
     val volume: Float = 0.8f,
+    /** Keyframe volume (waktu relatif terhadap [startMs]); kosong berarti volume tetap [volume]. */
+    val volumeKeys: List<Keyframe> = emptyList(),
     val fadeIn: Boolean = false,
     val fadeOut: Boolean = false,
     override val lane: Int = 0,
@@ -29,7 +31,7 @@ data class AudioItem(
     fun gainAt(positionMs: Long, videoMs: Long): Float {
         val end = endIn(videoMs)
         if (positionMs < startMs || positionMs >= end) return 0f
-        var gain = volume
+        var gain = if (volumeKeys.isEmpty()) volume else volumeKeys.valueAt(positionMs - startMs, volume).coerceIn(0f, 1f)
         if (fadeIn) gain *= ((positionMs - startMs).toFloat() / FADE_MS).coerceAtMost(1f)
         if (fadeOut) gain *= ((end - positionMs).toFloat() / FADE_MS).coerceAtMost(1f)
         return gain
@@ -70,7 +72,7 @@ fun Project.setAudioStart(id: Long, startMs: Long) = updateAudio(id) {
     val lowest = (it.startMs - it.offsetMs).coerceAtLeast(0L)
     val highest = (it.endIn(totalMs) - MIN_CLIP_MS).coerceAtLeast(lowest)
     val start = startMs.coerceIn(lowest, highest)
-    it.copy(startMs = start, offsetMs = it.offsetMs + (start - it.startMs))
+    it.copy(startMs = start, offsetMs = it.offsetMs + (start - it.startMs), volumeKeys = it.volumeKeys.shifted(it.startMs - start))
 }
 
 /** Pegangan kanan: dibatasi panjang berkas dan akhir video. */
@@ -104,6 +106,7 @@ fun Project.splitAudio(id: Long, positionMs: Long): Project {
         startMs = positionMs,
         offsetMs = item.offsetMs + (positionMs - item.startMs),
         fadeIn = false,
+        volumeKeys = item.volumeKeys.shifted(item.startMs - positionMs),
     )
     return updateAudio(id) { it.copy(endMs = positionMs, fadeOut = false) }
         .let { it.copy(audios = it.audios + second) }

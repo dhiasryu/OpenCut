@@ -1,5 +1,14 @@
 # Catatan serah terima
 
+## 2026-12-10, Claude, `claude/ujicoba`
+- Versi 0.26.23 (versionCode 73). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- Branch kerja Claude kini tetap `claude/ujicoba` (berisi menu Suara 0.26.22). Cabang `claude/move-transform` dan `claude/suara` sudah dihapus lokal; penghapusan di GitHub ditolak proxy sesi (403), pemilik perlu menghapusnya di GitHub (isinya sudah ada di `opencut-android` dan `claude/ujicoba`).
+- Keyframe volume audio: `domain/Keyframes.kt` (Keyframe, Curve cubic bezier, `valueAt`, `withKey`, `withoutKey`, `withCurve`, `shifted`). `AudioItem.volumeKeys` (waktu relatif terhadap awal klip); `gainAt` memakai keyframe lalu dikalikan fade. Potong kiri dan bagi menggeser keyframe. Pratinjau (`AudioPreview`) dan ekspor (`GainProcessor`) otomatis memakai `gainAt`, jadi sama.
+- Format proyek `VERSION` 16 dengan `volumeKeys` per audio (bawaan kosong); berkas lama terbaca. Test baru: `KeyframesTest`, `KeyframeCodecTest`.
+- UI: di tab Volume, ikon keyframe menambah/menghapus keyframe di posisi pemutar (hijau bila ada); dengan keyframe, slider dan kotak angka mengubah keyframe di posisi pemutar. Ikon kurva membuka `CurvePanel.kt`: editor cubic bezier dua pegangan, preset Linear/Ease in/Ease out/Ease in-out di kanan, pemilih bagian (keyframe ke keyframe berikutnya) di bawah, "Kembalikan ke linear" di menu "•••".
+- Ditunda (rencana): kurva COBA pantul dan tangga; ikon tukar di kolom kiri kurva masih nonaktif; keyframe belum tampil di timeline; keyframe properti Move & Transform dan video volume.
+- Belum diuji di perangkat: seret pegangan kurva, kecocokan suara pratinjau dan ekspor dengan keyframe, tinggi panel kurva.
+
 ## 2026-12-09, Claude, `claude/suara` (revisi 2)
 - Versi 0.26.22 (versionCode 72). Belum diuji pemilik. Actions: hijau (run 48272181282).
 - `VolumePanel.kt` dibuat ulang agar mirip referensi: kartu gelap, pita tab di atas (Mulai, Fade, ikon speaker = tab Volume di kanan), keyframe dan kurva di kiri, slider hijau + kotak angka. Tab Mulai berisi titik mulai pada berkas, tab Fade berisi Fade in/out. Mengetuk ikon speaker saat tab Volume aktif menutup panel (tombol kembali dihapus).

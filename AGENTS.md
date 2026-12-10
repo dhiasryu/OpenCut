@@ -30,7 +30,7 @@ Bacaan wajib berikutnya:
 ## Alur kerja (satu AI dalam satu waktu)
 1. `git fetch` lalu `git switch opencut-android && git pull`.
 2. Baca `CATATAN.md`. Bila ada branch tugas yang belum digabung, tanyakan pemilik dulu.
-3. Buat branch tugas: `claude/<tugas>` atau `freebuff/<tugas>`.
+3. Claude bekerja di satu branch tetap **`claude/ujicoba`** (jangan membuat branch `claude/...` baru; keputusan pemilik 2026-12-10). Fitur baru dicoba di sini dan digabung ke `opencut-android` hanya setelah pemilik menyatakan aman. Freebuff memakai `freebuff/<tugas>`.
 4. Kerjakan **satu tugas kecil**. Jangan merapikan atau menulis ulang kode di luar tugas.
 5. Tambah atau perbarui unit test. Jangan menghapus atau melemahkan test agar lulus.
 6. Push. GitHub Actions "Android arm64" harus **hijau**.

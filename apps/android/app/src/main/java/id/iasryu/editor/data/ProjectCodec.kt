@@ -1,6 +1,8 @@
 package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Curve
+import id.iasryu.editor.domain.Keyframe
 import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.ImageItem
@@ -20,7 +22,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 15
+    private const val VERSION = 16
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -53,7 +55,7 @@ object ProjectCodec {
                 JSONObject()
                     .put("id", a.id).put("uri", a.uri).put("sourceMs", a.sourceMs)
                     .put("startMs", a.startMs).put("endMs", a.endMs).put("offsetMs", a.offsetMs)
-                    .put("volume", a.volume.toDouble()).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut).put("lane", a.lane).put("locked", a.locked).put("hidden", a.hidden)
+                    .put("volume", a.volume.toDouble()).put("volumeKeys", keysToJson(a.volumeKeys)).put("fadeIn", a.fadeIn).put("fadeOut", a.fadeOut).put("lane", a.lane).put("locked", a.locked).put("hidden", a.hidden)
             )
         }
         json.put("audios", audios)
@@ -230,10 +232,38 @@ object ProjectCodec {
                 id = a.getLong("id"), uri = a.getString("uri"), sourceMs = a.getLong("sourceMs"),
                 startMs = a.getLong("startMs"), endMs = a.getLong("endMs"), offsetMs = a.optLong("offsetMs"),
                 volume = a.optDouble("volume", 0.8).toFloat(),
+                volumeKeys = keysFromJson(a.optJSONArray("volumeKeys")),
                 fadeIn = a.optBoolean("fadeIn"), fadeOut = a.optBoolean("fadeOut"),
                 lane = a.optInt("lane"), locked = a.optBoolean("locked"), hidden = a.optBoolean("hidden"),
             )
         }
+    }
+
+    private fun keysToJson(keys: List<Keyframe>): JSONArray {
+        val array = JSONArray()
+        keys.forEach {
+            array.put(
+                JSONObject().put("t", it.timeMs).put("v", it.value.toDouble())
+                    .put("x1", it.curve.x1.toDouble()).put("y1", it.curve.y1.toDouble())
+                    .put("x2", it.curve.x2.toDouble()).put("y2", it.curve.y2.toDouble()),
+            )
+        }
+        return array
+    }
+
+    /** Berkas sebelum versi 16 belum punya keyframe; array tidak ada berarti tanpa keyframe. */
+    private fun keysFromJson(array: JSONArray?): List<Keyframe> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).map { i ->
+            val k = array.getJSONObject(i)
+            Keyframe(
+                k.optLong("t"), k.optDouble("v", 1.0).toFloat(),
+                Curve(
+                    k.optDouble("x1", 0.0).toFloat(), k.optDouble("y1", 0.0).toFloat(),
+                    k.optDouble("x2", 1.0).toFloat(), k.optDouble("y2", 1.0).toFloat(),
+                ).normalized(),
+            )
+        }.sortedBy { it.timeMs }
     }
 
     /** Berkas sebelum versi 5 belum punya lapisan foto. */
