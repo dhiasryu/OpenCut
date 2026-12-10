@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-10, Claude, `claude/ujicoba`
-- Versi 0.26.23 (versionCode 73). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- Versi 0.26.23 (versionCode 73). Belum diuji pemilik. Actions: hijau (run 48439927299); run pertama gagal karena urutan parameter AudioItem (sudah diperbaiki, test lama tidak diubah).
 - Branch kerja Claude kini tetap `claude/ujicoba` (berisi menu Suara 0.26.22). Cabang `claude/move-transform` dan `claude/suara` sudah dihapus lokal; penghapusan di GitHub ditolak proxy sesi (403), pemilik perlu menghapusnya di GitHub (isinya sudah ada di `opencut-android` dan `claude/ujicoba`).
 - Keyframe volume audio: `domain/Keyframes.kt` (Keyframe, Curve cubic bezier, `valueAt`, `withKey`, `withoutKey`, `withCurve`, `shifted`). `AudioItem.volumeKeys` (waktu relatif terhadap awal klip); `gainAt` memakai keyframe lalu dikalikan fade. Potong kiri dan bagi menggeser keyframe. Pratinjau (`AudioPreview`) dan ekspor (`GainProcessor`) otomatis memakai `gainAt`, jadi sama.
 - Format proyek `VERSION` 16 dengan `volumeKeys` per audio (bawaan kosong); berkas lama terbaca. Test baru: `KeyframesTest`, `KeyframeCodecTest`.
