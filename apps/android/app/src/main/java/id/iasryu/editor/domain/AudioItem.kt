@@ -16,13 +16,13 @@ data class AudioItem(
     /** Titik mulai di dalam berkas audio. */
     val offsetMs: Long = 0L,
     val volume: Float = 0.8f,
-    /** Keyframe volume (waktu relatif terhadap [startMs]); kosong berarti volume tetap [volume]. */
-    val volumeKeys: List<Keyframe> = emptyList(),
     val fadeIn: Boolean = false,
     val fadeOut: Boolean = false,
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,
+    /** Keyframe volume (waktu relatif terhadap [startMs]); kosong berarti volume tetap [volume]. */
+    val volumeKeys: List<Keyframe> = emptyList(),
 ) : Timed {
     /** Akhir yang benar-benar terdengar pada video sepanjang videoMs. */
     fun endIn(videoMs: Long) = minOf(endMs, videoMs).coerceAtLeast(startMs)
