@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-10, Claude, `claude/ujicoba` (revisi keyframe 2)
-- Versi 0.26.25 (versionCode 75). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- Versi 0.26.25 (versionCode 75). Belum diuji pemilik. Actions: hijau (run 48500412374).
 - Keyframe dipisah per jenis pengaturan: tanda keyframe volume di timeline hanya muncul saat menu Suara terbuka dan hanya untuk audio terpilih (`unifiedSpans(project, keyframeAudioId)`). Keyframe Move & Transform kelak akan punya data dan tanda sendiri yang muncul di menunya.
 - Tanda keyframe menyala saat pemutar menyentuhnya: berlian membesar, terisi warna pilihan, dan bergaris tepi putih (`KeyframeMark`, memakai `derivedStateOf` agar tidak merekomposisi tiap bingkai).
 - Editor kurva dilebarkan: kolom samping 44dp (sebelumnya 66dp), panel 176dp, kotak satuan lebih besar.
