@@ -1,5 +1,12 @@
 # Catatan serah terima
 
+## 2026-12-10, Claude, `claude/ujicoba` (revisi keyframe 2)
+- Versi 0.26.25 (versionCode 75). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- Keyframe dipisah per jenis pengaturan: tanda keyframe volume di timeline hanya muncul saat menu Suara terbuka dan hanya untuk audio terpilih (`unifiedSpans(project, keyframeAudioId)`). Keyframe Move & Transform kelak akan punya data dan tanda sendiri yang muncul di menunya.
+- Tanda keyframe menyala saat pemutar menyentuhnya: berlian membesar, terisi warna pilihan, dan bergaris tepi putih (`KeyframeMark`, memakai `derivedStateOf` agar tidak merekomposisi tiap bingkai).
+- Editor kurva dilebarkan: kolom samping 44dp (sebelumnya 66dp), panel 176dp, kotak satuan lebih besar.
+- Belum diuji di perangkat: lebar editor kurva, tanda keyframe menyala, tanda hilang saat menu lain dibuka.
+
 ## 2026-12-10, Claude, `claude/ujicoba` (revisi keyframe)
 - Versi 0.26.24 (versionCode 74). Belum diuji pemilik. Actions: hijau (run 48445411605).
 - Laporan pemilik: keyframe belum menampilkan tanda dan kurva belum nyaman. Perbaikan: (1) berlian putih di bar audio pada timeline di posisi tiap keyframe (`Span.markers` di `ItemTracks.kt`); (2) ikon keyframe di menu Suara berubah menjadi berlian penuh hijau saat ada keyframe di posisi pemutar (`ic_keyframe_filled`); (3) editor kurva diperbesar (panel 210dp, rentang y -0.25..1.25) dan footer menampilkan nilai awal -> akhir, dengan peringatan bila keduanya sama (kurva antara dua nilai yang sama memang tidak terdengar).

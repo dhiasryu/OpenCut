@@ -45,13 +45,15 @@ import id.iasryu.editor.R
 import id.iasryu.editor.domain.Curve
 import id.iasryu.editor.domain.Keyframe
 
-private val CurvePanelHeight = 210.dp
+private val CurvePanelHeight = 176.dp
+/** Kolom samping dibuat sempit seperti referensi supaya area kurva selebar mungkin. */
+private val CurveSideWidth = 44.dp
 private val PlotBackground = Color(0xFF3A3F63)
 private val CurveMuted = Color(0xFFB4B8D0)
 
 /** Rentang y yang bisa digeser pegangan (kurva boleh melompati 0..1 sedikit). */
-private const val Y_MIN = -0.25f
-private const val Y_MAX = 1.25f
+private const val Y_MIN = -0.2f
+private const val Y_MAX = 1.2f
 
 private val Presets = listOf(Curve.LINEAR, Curve.EASE_IN, Curve.EASE_OUT, Curve.EASE_IN_OUT)
 
@@ -78,7 +80,7 @@ internal fun CurvePanel(
         Modifier.fillMaxWidth().height(CurvePanelHeight).background(PanelColor).padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(Modifier.width(MenuSideWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.width(CurveSideWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CurveSideButton(R.drawable.ic_back, "Kembali", true) { onBack() }
             CurveSideButton(R.drawable.ic_swap, "Tukar", false) {}
             Box {
@@ -105,7 +107,7 @@ internal fun CurvePanel(
                 CurveEditor(curve, Modifier.weight(1f).fillMaxWidth()) { onCurve(seg, it) }
             }
             Row(
-                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StepButton("‹", enabled = seg > 0) { seg-- }
@@ -124,7 +126,7 @@ internal fun CurvePanel(
             }
         }
 
-        Column(Modifier.width(MenuSideWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.width(CurveSideWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Presets.forEach { preset ->
                 val active = segments > 0 && curve == preset
                 Box(
@@ -176,10 +178,10 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
     val accent = MaterialTheme.colorScheme.primary
     var dragging by remember { mutableIntStateOf(0) }
     Canvas(
-        modifier.padding(horizontal = 8.dp, vertical = 6.dp).pointerInput(Unit) {
+        modifier.padding(horizontal = 4.dp, vertical = 2.dp).pointerInput(Unit) {
             // kotak satuan: lebar penuh dikurangi tepi, tinggi dibagi antara Y_MIN dan Y_MAX
             fun area(): Pair<Offset, Offset> {
-                val inset = 12.dp.toPx()
+                val inset = 10.dp.toPx()
                 val topLeft = Offset(inset, inset)
                 val size = Offset(this.size.width - 2 * inset, this.size.height - 2 * inset)
                 return topLeft to size
@@ -211,7 +213,7 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
             }
         },
     ) {
-        val inset = 12.dp.toPx()
+        val inset = 10.dp.toPx()
         val w = size.width - 2 * inset
         val h = size.height - 2 * inset
         val ySpan = Y_MAX - Y_MIN

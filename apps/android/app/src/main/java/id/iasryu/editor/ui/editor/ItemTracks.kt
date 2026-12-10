@@ -77,6 +77,8 @@ private class BlockActions(
     val lane: (Span, Int) -> Unit,
     val start: (Span, Long) -> Unit,
     val end: (Span, Long) -> Unit,
+    /** Posisi pemutar; dipakai tanda keyframe untuk menyala saat disentuh pemutar. */
+    val position: () -> Long,
 )
 
 internal val TrackKind.icon: Int
@@ -178,10 +180,7 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
         // tanda keyframe: berlian putih di posisi tiap keyframe
         block.markers.forEach { t ->
             if (t in 0..(block.endMs - block.startMs)) {
-                Box(
-                    Modifier.align(Alignment.CenterStart).offset(x = widthOf(t) - 6.dp)
-                        .size(12.dp).rotate(45f).background(Color.White).border(1.dp, Color.Black),
-                )
+                KeyframeMark(Modifier.align(Alignment.CenterStart), widthOf(t), block.startMs + t, actions.position)
             }
         }
         if (block.locked) LockBadge(Modifier.align(Alignment.CenterEnd))
@@ -196,6 +195,22 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             })
         }
     }
+}
+
+/** Berlian keyframe; bergaris tepi hijau dan membesar saat pemutar menyentuh keyframe ini. */
+@Composable
+private fun KeyframeMark(modifier: Modifier, x: Dp, timelineMs: Long, position: () -> Long) {
+    // derivedStateOf: hanya berubah saat status sentuh berganti, bukan tiap bingkai pemutaran
+    val touched by remember(timelineMs) {
+        derivedStateOf { kotlin.math.abs(position() - timelineMs) < id.iasryu.editor.domain.KEYFRAME_SNAP_MS }
+    }
+    val size = if (touched) 15.dp else 11.dp
+    Box(
+        modifier.offset(x = x - size / 2)
+            .size(size).rotate(45f)
+            .background(if (touched) SelectedColor else Color.White)
+            .border(if (touched) 2.dp else 1.dp, if (touched) Color.White else Color.Black),
+    )
 }
 
 @Composable
@@ -289,11 +304,15 @@ private fun thumbnailsOf(block: Span): Clip? {
     )
 }
 
-internal fun unifiedSpans(project: Project): List<Span> {
+/**
+ * Daftar bar timeline. Tanda keyframe hanya dibuat untuk audio [keyframeAudioId], yaitu saat menu
+ * pengaturan suara terbuka; tiap jenis pengaturan punya keyframe sendiri yang muncul di menunya.
+ */
+internal fun unifiedSpans(project: Project, keyframeAudioId: Long? = null): List<Span> {
     val total = project.totalMs
     val audio = project.audios.mapIndexed { i, it ->
         Span(overlayKey(OverlayKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO,
-            markers = it.volumeKeys.map { key -> key.timeMs })
+            markers = if (it.id == keyframeAudioId) it.volumeKeys.map { key -> key.timeMs } else emptyList())
     }
     val text = project.texts.map { it ->
         Span(overlayKey(OverlayKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT)
@@ -315,7 +334,7 @@ internal fun UnifiedTracks(
     onPickAudio: (Long, Long?) -> Unit,
 ) {
     val project = editor.project
-    val blocks = unifiedSpans(project)
+    val blocks = unifiedSpans(project, if (editor.tool == Tool.AUDIO) editor.selectedAudio else null)
     val chosenKind = when (editor.selection) {
         Selection.AUDIO -> TrackKind.AUDIO
         Selection.TEXT -> TrackKind.TEXT
@@ -380,6 +399,7 @@ internal fun UnifiedTracks(
                 TrackKind.VIDEO_OVERLAY -> editor.setVideoEnd(block.itemId, ms)
             }
         },
+        position = position,
     )
     Lanes(blocks, project.overlayLanes(), width, chosenKind, chosenId, actions)
 }
