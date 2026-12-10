@@ -40,17 +40,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.Curve
 import id.iasryu.editor.domain.Keyframe
 
-private val CurvePanelHeight = MenuChipHeight * 4 + 6.dp * 3
+private val CurvePanelHeight = 210.dp
 private val PlotBackground = Color(0xFF3A3F63)
 private val CurveMuted = Color(0xFFB4B8D0)
 
 /** Rentang y yang bisa digeser pegangan (kurva boleh melompati 0..1 sedikit). */
-private const val Y_MIN = -0.5f
-private const val Y_MAX = 1.5f
+private const val Y_MIN = -0.25f
+private const val Y_MAX = 1.25f
 
 private val Presets = listOf(Curve.LINEAR, Curve.EASE_IN, Curve.EASE_OUT, Curve.EASE_IN_OUT)
 
@@ -104,12 +105,19 @@ internal fun CurvePanel(
                 CurveEditor(curve, Modifier.weight(1f).fillMaxWidth()) { onCurve(seg, it) }
             }
             Row(
-                Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StepButton("‹", enabled = seg > 0) { seg-- }
+                val from = keys.getOrNull(seg)
+                val to = keys.getOrNull(seg + 1)
+                val summary = if (from == null || to == null) "" else {
+                    val a = (from.value * 100).roundToInt()
+                    val b = (to.value * 100).roundToInt()
+                    "\n$a% → $b%" + if (a == b) " (sama: kurva tidak terdengar)" else ""
+                }
                 Text(
-                    if (segments == 0) "CUBIC BEZIER EASING" else "CUBIC BEZIER EASING  ${seg + 1}/$segments",
+                    (if (segments == 0) "CUBIC BEZIER EASING" else "CUBIC BEZIER EASING  ${seg + 1}/$segments") + summary,
                     Modifier.weight(1f), fontSize = 10.sp, color = CurveMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 StepButton("›", enabled = seg < segments - 1) { seg++ }
@@ -171,7 +179,7 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
         modifier.padding(horizontal = 8.dp, vertical = 6.dp).pointerInput(Unit) {
             // kotak satuan: lebar penuh dikurangi tepi, tinggi dibagi antara Y_MIN dan Y_MAX
             fun area(): Pair<Offset, Offset> {
-                val inset = 14.dp.toPx()
+                val inset = 12.dp.toPx()
                 val topLeft = Offset(inset, inset)
                 val size = Offset(this.size.width - 2 * inset, this.size.height - 2 * inset)
                 return topLeft to size
@@ -203,7 +211,7 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
             }
         },
     ) {
-        val inset = 14.dp.toPx()
+        val inset = 12.dp.toPx()
         val w = size.width - 2 * inset
         val h = size.height - 2 * inset
         val ySpan = Y_MAX - Y_MIN

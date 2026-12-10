@@ -105,7 +105,7 @@ internal fun VolumePanel(editor: EditorViewModel, position: () -> Long, onBack: 
                     val hasKey = audio.volumeKeys.indexAt(rel) >= 0
                     val current = if (audio.volumeKeys.isEmpty()) audio.volume else audio.volumeKeys.valueAt(rel, audio.volume).coerceIn(0f, 1f)
                     Icon(
-                        painterResource(R.drawable.ic_keyframe), if (hasKey) "Hapus keyframe" else "Tambah keyframe",
+                        painterResource(if (hasKey) R.drawable.ic_keyframe_filled else R.drawable.ic_keyframe), if (hasKey) "Hapus keyframe" else "Tambah keyframe",
                         tint = when {
                             hasKey -> accent
                             inside -> Color.White

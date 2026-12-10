@@ -1,5 +1,10 @@
 # Catatan serah terima
 
+## 2026-12-10, Claude, `claude/ujicoba` (revisi keyframe)
+- Versi 0.26.24 (versionCode 74). Belum diuji pemilik. Status Actions dilaporkan di chat.
+- Laporan pemilik: keyframe belum menampilkan tanda dan kurva belum nyaman. Perbaikan: (1) berlian putih di bar audio pada timeline di posisi tiap keyframe (`Span.markers` di `ItemTracks.kt`); (2) ikon keyframe di menu Suara berubah menjadi berlian penuh hijau saat ada keyframe di posisi pemutar (`ic_keyframe_filled`); (3) editor kurva diperbesar (panel 210dp, rentang y -0.25..1.25) dan footer menampilkan nilai awal -> akhir, dengan peringatan bila keduanya sama (kurva antara dua nilai yang sama memang tidak terdengar).
+- Belum diuji di perangkat: seret pegangan kurva, tanda di timeline, pratinjau dan ekspor dengan keyframe.
+
 ## 2026-12-10, Claude, `claude/ujicoba`
 - Versi 0.26.23 (versionCode 73). Belum diuji pemilik. Actions: hijau (run 48439927299); run pertama gagal karena urutan parameter AudioItem (sudah diperbaiki, test lama tidak diubah).
 - Branch kerja Claude kini tetap `claude/ujicoba` (berisi menu Suara 0.26.22). Cabang `claude/move-transform` dan `claude/suara` sudah dihapus lokal; penghapusan di GitHub ditolak proxy sesi (403), pemilik perlu menghapusnya di GitHub (isinya sudah ada di `opencut-android` dan `claude/ujicoba`).

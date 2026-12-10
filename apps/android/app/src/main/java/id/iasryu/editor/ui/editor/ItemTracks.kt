@@ -3,6 +3,8 @@ package id.iasryu.editor.ui.editor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -63,6 +65,8 @@ internal class Span(
     val isImage: Boolean = false,
     /** Titik awal di berkas sumber, untuk mengambil potongan gambar video. */
     val sourceStartMs: Long = 0L,
+    /** Waktu keyframe (relatif terhadap awal bar) yang digambar sebagai berlian di dalam bar. */
+    val markers: List<Long> = emptyList(),
 ) : Timed
 
 private class BlockActions(
@@ -171,6 +175,15 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
                 .padding(horizontal = 4.dp, vertical = 1.dp),
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
+        // tanda keyframe: berlian putih di posisi tiap keyframe
+        block.markers.forEach { t ->
+            if (t in 0..(block.endMs - block.startMs)) {
+                Box(
+                    Modifier.align(Alignment.CenterStart).offset(x = widthOf(t) - 6.dp)
+                        .size(12.dp).rotate(45f).background(Color.White).border(1.dp, Color.Black),
+                )
+            }
+        }
         if (block.locked) LockBadge(Modifier.align(Alignment.CenterEnd))
         if (chosen) actions.menu(block)
         if (movable) {
@@ -279,7 +292,8 @@ private fun thumbnailsOf(block: Span): Clip? {
 internal fun unifiedSpans(project: Project): List<Span> {
     val total = project.totalMs
     val audio = project.audios.mapIndexed { i, it ->
-        Span(overlayKey(OverlayKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO)
+        Span(overlayKey(OverlayKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO,
+            markers = it.volumeKeys.map { key -> key.timeMs })
     }
     val text = project.texts.map { it ->
         Span(overlayKey(OverlayKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT)
