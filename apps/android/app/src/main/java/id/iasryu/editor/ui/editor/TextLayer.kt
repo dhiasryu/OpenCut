@@ -33,6 +33,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.at
 import id.iasryu.editor.domain.TextItem
 import kotlin.math.roundToInt
 
@@ -47,7 +48,7 @@ internal fun TextLayer(
     sizes: MutableMap<Long, IntSize>,
 ) {
     val latest by rememberUpdatedState(texts)
-    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) } } }
+    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) }.map { it.at(position() - it.startMs) } } }
     visible.forEach { item ->
         key(item.id) {
             val size = with(LocalDensity.current) { (shortSide / 18 * item.size).toSp() }

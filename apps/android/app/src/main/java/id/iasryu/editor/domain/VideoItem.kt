@@ -37,6 +37,8 @@ data class VideoItem(
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,
+    /** Keyframe per properti (lihat Tracks.kt); kosong = nilai tetap. */
+    val tracks: Tracks = emptyMap(),
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
@@ -81,7 +83,7 @@ fun Project.setVideoStart(id: Long, startMs: Long) = updateVideo(id) {
     val lowest = (it.startMs - it.offsetMs).coerceAtLeast(0L)
     val highest = (it.endIn(totalMs) - MIN_CLIP_MS).coerceAtLeast(lowest)
     val start = startMs.coerceIn(lowest, highest)
-    it.copy(startMs = start, offsetMs = it.offsetMs + (start - it.startMs))
+    it.copy(startMs = start, offsetMs = it.offsetMs + (start - it.startMs), tracks = it.tracks.shiftedAll(it.startMs - start))
 }
 
 /** Menarik pegangan kanan. */
@@ -113,6 +115,7 @@ fun Project.splitVideo(id: Long, positionMs: Long): Project {
         id = nextVideoId(),
         startMs = positionMs,
         offsetMs = item.offsetMs + (positionMs - item.startMs),
+        tracks = item.tracks.shiftedAll(item.startMs - positionMs),
     )
     return updateVideo(id) { it.copy(endMs = positionMs) }
         .let { it.copy(videos = it.videos + second) }

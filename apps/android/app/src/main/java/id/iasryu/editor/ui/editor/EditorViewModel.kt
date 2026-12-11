@@ -15,6 +15,13 @@ import androidx.lifecycle.viewModelScope
 import id.iasryu.editor.data.ProjectStore
 import id.iasryu.editor.data.SavedProject
 import id.iasryu.editor.domain.AspectRatio
+import id.iasryu.editor.domain.Curve
+import id.iasryu.editor.domain.Tracks
+import id.iasryu.editor.domain.addKeys
+import id.iasryu.editor.domain.edit
+import id.iasryu.editor.domain.hasKeyAt
+import id.iasryu.editor.domain.removeKeys
+import id.iasryu.editor.domain.withCurve
 import id.iasryu.editor.domain.AudioItem
 import id.iasryu.editor.domain.Background
 import id.iasryu.editor.domain.History
@@ -560,8 +567,56 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updateText(change: (TextItem) -> TextItem) {
-        selectedText?.let { project = project.updateText(it, change) }
+        selectedText?.let { id ->
+            val item = project.text(id) ?: return
+            val rel = playhead() - item.startMs
+            project = project.updateText(id) { it.edit(rel, change) }
+        }
     }
+
+    /** Pasang atau hapus keyframe grup [props] di posisi playhead untuk objek terpilih. */
+    fun toggleKeys(props: List<String>) {
+        val rel = playhead()
+        when (selection) {
+            Selection.IMAGE -> selectedImage?.let { id ->
+                val item = project.image(id) ?: return
+                val r = rel - item.startMs
+                project = project.updateImage(id) { if (it.tracks.hasKeyAt(props, r)) it.removeKeys(props, r) else it.addKeys(props, r) }
+            }
+            Selection.VIDEO -> selectedVideo?.let { id ->
+                val item = project.video(id) ?: return
+                val r = rel - item.startMs
+                project = project.updateVideo(id) { if (it.tracks.hasKeyAt(props, r)) it.removeKeys(props, r) else it.addKeys(props, r) }
+            }
+            Selection.TEXT -> selectedText?.let { id ->
+                val item = project.text(id) ?: return
+                val r = rel - item.startMs
+                project = project.updateText(id) { if (it.tracks.hasKeyAt(props, r)) it.removeKeys(props, r) else it.addKeys(props, r) }
+            }
+            else -> {}
+        }
+    }
+
+    /** Mengganti kurva keyframe ke-[index] pada grup [props] untuk objek terpilih. */
+    fun setTrackCurve(props: List<String>, index: Int, curve: Curve) {
+        when (selection) {
+            Selection.IMAGE -> selectedImage?.let { id -> project = project.updateImage(id) { it.copy(tracks = it.tracks.withCurve(props, index, curve)) } }
+            Selection.VIDEO -> selectedVideo?.let { id -> project = project.updateVideo(id) { it.copy(tracks = it.tracks.withCurve(props, index, curve)) } }
+            Selection.TEXT -> selectedText?.let { id -> project = project.updateText(id) { it.copy(tracks = it.tracks.withCurve(props, index, curve)) } }
+            else -> {}
+        }
+    }
+
+    /** Jalur keyframe dan awal objek terpilih (foto, video overlay, atau teks); null bila tidak ada. */
+    fun selectedTracks(): Pair<Tracks, Long>? = when (selection) {
+        Selection.IMAGE -> project.image(selectedImage)?.let { it.tracks to it.startMs }
+        Selection.VIDEO -> project.video(selectedVideo)?.let { it.tracks to it.startMs }
+        Selection.TEXT -> project.text(selectedText)?.let { it.tracks to it.startMs }
+        else -> null
+    }
+
+    /** Posisi playhead; diisi oleh layar karena jam bingkai tinggal di sana. */
+    var playhead: () -> Long = { positionMs }
 
     fun moveText(id: Long, startMs: Long) { project = project.moveText(id, startMs) }
     fun setTextStart(id: Long, startMs: Long) { project = project.setTextStart(id, startMs) }
@@ -610,7 +665,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updateImage(change: (ImageItem) -> ImageItem) {
-        selectedImage?.let { project = project.updateImage(it, change) }
+        selectedImage?.let { id ->
+            val item = project.image(id) ?: return
+            val rel = playhead() - item.startMs
+            project = project.updateImage(id) { it.edit(rel, change) }
+        }
     }
 
     fun moveImage(id: Long, startMs: Long) { project = project.moveImage(id, startMs) }
@@ -672,7 +731,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updateVideo(change: (VideoItem) -> VideoItem) {
-        selectedVideo?.let { project = project.updateVideo(it, change) }
+        selectedVideo?.let { id ->
+            val item = project.video(id) ?: return
+            val rel = playhead() - item.startMs
+            project = project.updateVideo(id) { it.edit(rel, change) }
+        }
     }
 
     fun moveVideo(id: Long, startMs: Long) { project = project.moveVideo(id, startMs) }

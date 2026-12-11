@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.at
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PHOTO_ROUND_PERCENT
 import id.iasryu.editor.domain.PhotoShape
@@ -56,7 +57,7 @@ internal fun ImageLayer(
     sizes: MutableMap<Long, IntSize>,
 ) {
     val latest by rememberUpdatedState(images)
-    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) } } }
+    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) }.map { it.at(position() - it.startMs) } } }
     visible.forEach { item ->
         key(item.id) {
             val context = LocalContext.current

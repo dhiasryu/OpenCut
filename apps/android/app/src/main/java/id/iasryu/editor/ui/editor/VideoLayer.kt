@@ -32,6 +32,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.at
 import androidx.compose.ui.res.painterResource
 import id.iasryu.editor.domain.VIDEO_SCALE_MAX
 import id.iasryu.editor.domain.VIDEO_SCALE_MIN
@@ -54,7 +55,7 @@ internal fun VideoLayer(
     sizes: MutableMap<Long, IntSize>,
 ) {
     val latest by rememberUpdatedState(videos)
-    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) } } }
+    val visible by remember { derivedStateOf { latest.filter { it.visibleAt(position()) }.map { it.at(position() - it.startMs) } } }
     visible.forEach { item ->
         key(item.id) {
             val context = LocalContext.current

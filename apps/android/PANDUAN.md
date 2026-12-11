@@ -46,7 +46,7 @@ Menu bar bawah dan menu Tambah (+) adalah acuan bentuk untuk semua menu berikutn
 - Panel pengaturan menggantikan menu bar (tidak menumpuk) dan memakai tombol Selesai kecil (26 dp) untuk kembali.
 
 ## Rencana (urutan disarankan)
-- Keyframe: volume audio sudah ada (0.26.23). Berikutnya properti Move & Transform (posisi, putar, ukuran, miring), lalu video volume.
+- Keyframe: volume audio sudah ada (0.26.23). Properti Move & Transform sudah punya keyframe (0.26.26, `domain/Tracks.kt`). Berikutnya efek, lalu video volume.
 - Kurva "COBA" (pantul/bounce dan tangga/steps) ditunda; masuk rencana setelah kurva cubic bezier stabil.
 - Suara klip video (volume video + campuran di ekspor); border dan bayangan (stroke: lebar, ujung, sudut, Mulai/End); pemetaan waktu (kecepatan 0,1x-10x, 4 tombol trim/perpanjang).
 1. Lapisan foto: **selesai** (area timeline, X/Y, ukuran, putaran, bentuk potong, split, Z lewat baris, transparansi, gestur pratinjau, ekspor).

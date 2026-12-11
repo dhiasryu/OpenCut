@@ -13,6 +13,7 @@ import id.iasryu.editor.domain.TEXT_OUTLINE_DEFAULT
 import id.iasryu.editor.domain.TEXT_SHADOW_DEFAULT
 import id.iasryu.editor.domain.TEXT_WHITE
 import id.iasryu.editor.domain.TextFont
+import id.iasryu.editor.domain.Tracks
 import id.iasryu.editor.domain.TextItem
 import id.iasryu.editor.domain.Track
 import org.json.JSONArray
@@ -22,7 +23,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 16
+    private const val VERSION = 17
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -45,7 +46,7 @@ object ProjectCodec {
                     .put("font", t.font.name).put("fontPath", t.fontPath ?: "")
                     .put("bold", t.bold).put("italic", t.italic).put("underline", t.underline)
                     .put("outline", t.outline.toDouble()).put("outlineColor", t.outlineColor)
-                    .put("shadow", t.shadow.toDouble()).put("shadowColor", t.shadowColor)
+                    .put("shadow", t.shadow.toDouble()).put("shadowColor", t.shadowColor).put("tracks", tracksToJson(t.tracks))
             )
         }
         json.put("texts", texts)
@@ -69,7 +70,7 @@ object ProjectCodec {
                     .put("scale", g.scale.toDouble()).put("alpha", g.alpha.toDouble())
                     .put("rotation", g.rotation.toDouble()).put("shape", g.shape.name)
                     .put("stretch", g.stretch.toDouble()).put("skewX", g.skewX.toDouble()).put("skewY", g.skewY.toDouble())
-                    .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden)
+                    .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden).put("tracks", tracksToJson(g.tracks))
             )
         }
         json.put("images", images)
@@ -83,7 +84,7 @@ object ProjectCodec {
                     .put("scale", v.scale.toDouble()).put("alpha", v.alpha.toDouble())
                     .put("rotation", v.rotation.toDouble())
                     .put("stretch", v.stretch.toDouble()).put("skewX", v.skewX.toDouble()).put("skewY", v.skewY.toDouble())
-                    .put("lane", v.lane).put("locked", v.locked).put("hidden", v.hidden)
+                    .put("lane", v.lane).put("locked", v.locked).put("hidden", v.hidden).put("tracks", tracksToJson(v.tracks))
             )
         }
         json.put("videos", videos)
@@ -206,6 +207,7 @@ object ProjectCodec {
                 outlineColor = t.optInt("outlineColor", TEXT_OUTLINE_DEFAULT),
                 shadow = t.optDouble("shadow", 0.0).toFloat(),
                 shadowColor = t.optInt("shadowColor", TEXT_SHADOW_DEFAULT),
+                tracks = tracksFromJson(t.optJSONObject("tracks")),
             )
         }
     }
@@ -251,6 +253,19 @@ object ProjectCodec {
         return array
     }
 
+    private fun tracksToJson(tracks: Tracks): JSONObject {
+        val obj = JSONObject()
+        tracks.forEach { (prop, keys) -> if (keys.isNotEmpty()) obj.put(prop, keysToJson(keys)) }
+        return obj
+    }
+
+    /** Berkas sebelum versi 17 belum punya jalur keyframe objek; objek berarti tanpa animasi. */
+    private fun tracksFromJson(obj: JSONObject?): Tracks {
+        if (obj == null) return emptyMap()
+        return obj.keys().asSequence().associateWith { keysFromJson(obj.optJSONArray(it)) }
+            .filterValues { it.isNotEmpty() }
+    }
+
     /** Berkas sebelum versi 16 belum punya keyframe; array tidak ada berarti tanpa keyframe. */
     private fun keysFromJson(array: JSONArray?): List<Keyframe> {
         if (array == null) return emptyList()
@@ -281,6 +296,7 @@ object ProjectCodec {
                 stretch = g.optDouble("stretch", 1.0).toFloat(),
                 skewX = g.optDouble("skewX", 0.0).toFloat(), skewY = g.optDouble("skewY", 0.0).toFloat(),
                 lane = g.optInt("lane"), locked = g.optBoolean("locked"), hidden = g.optBoolean("hidden"),
+                tracks = tracksFromJson(g.optJSONObject("tracks")),
             )
         }
     }
@@ -299,6 +315,7 @@ object ProjectCodec {
                 stretch = v.optDouble("stretch", 1.0).toFloat(),
                 skewX = v.optDouble("skewX", 0.0).toFloat(), skewY = v.optDouble("skewY", 0.0).toFloat(),
                 lane = v.optInt("lane"), locked = v.optBoolean("locked"), hidden = v.optBoolean("hidden"),
+                tracks = tracksFromJson(v.optJSONObject("tracks")),
             )
         }
     }

@@ -59,6 +59,7 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
     val positionState = remember { mutableLongStateOf(0L) }
     var position by positionState
     val position0 = remember { { positionState.longValue } }
+    SideEffect { editor.playhead = position0 }
 
     // foto dipilih lewat pemilih bawaan sistem, tanpa izin tambahan
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->

@@ -58,6 +58,8 @@ data class TextItem(
     /** Radius bayangan terhadap tinggi huruf; 0 = tanpa bayangan. */
     val shadow: Float = 0f,
     val shadowColor: Int = TEXT_SHADOW_DEFAULT,
+    /** Keyframe per properti (lihat Tracks.kt); kosong = nilai tetap. */
+    val tracks: Tracks = emptyMap(),
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
@@ -89,7 +91,8 @@ fun Project.moveText(id: Long, startMs: Long) = updateText(id) {
 
 /** Menarik pegangan kiri. */
 fun Project.setTextStart(id: Long, startMs: Long) = updateText(id) {
-    it.copy(startMs = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L)))
+    val start = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L))
+    it.copy(startMs = start, tracks = it.tracks.shiftedAll(it.startMs - start))
 }
 
 /**
@@ -109,7 +112,7 @@ fun Project.canSplitText(id: Long, positionMs: Long): Boolean {
 fun Project.splitText(id: Long, positionMs: Long): Project {
     if (!canSplitText(id, positionMs)) return this
     val item = text(id)!!
-    val second = item.copy(id = nextTextId(), startMs = positionMs)
+    val second = item.copy(id = nextTextId(), startMs = positionMs, tracks = item.tracks.shiftedAll(item.startMs - positionMs))
     return updateText(id) { it.copy(endMs = positionMs) }.let { it.copy(texts = it.texts + second) }
 }
 

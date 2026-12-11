@@ -1,0 +1,58 @@
+package id.iasryu.editor.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TracksTest {
+    private val xs = listOf(Keyframe(0, 0.2f), Keyframe(2000, 0.8f))
+
+    @Test fun tanpaJalurNilaiTetap() {
+        val item = ImageItem(1, "u", 0, 4000, x = 0.3f)
+        assertEquals(item, item.at(1000))
+    }
+
+    @Test fun jalurMenganimasikanFotoDanVideoDanTeks() {
+        val img = ImageItem(1, "u", 1000, 5000, tracks = mapOf(Prop.X to xs)).at(1000)
+        assertEquals(0.5f, img.x, 0.001f)
+        val vid = VideoItem(1, "u", 9000, 0, 5000, tracks = mapOf(Prop.ROTATION to listOf(Keyframe(0, 0f), Keyframe(1000, 90f)))).at(500)
+        assertEquals(45f, vid.rotation, 0.01f)
+        val txt = TextItem(1, "a", 0, 5000, tracks = mapOf(Prop.SIZE to listOf(Keyframe(0, 1f), Keyframe(1000, 3f)))).at(500)
+        assertEquals(2f, txt.size, 0.001f)
+    }
+
+    @Test fun pasangKeyDanHapus() {
+        var t: Tracks = emptyMap()
+        t = t.withKeys(mapOf(Prop.X to 0.1f, Prop.Y to 0.9f), 500)
+        assertTrue(t.hasKeyAt(listOf(Prop.X, Prop.Y), 520))
+        t = t.withKeys(mapOf(Prop.X to 0.4f), 500)
+        assertEquals(0.4f, t[Prop.X]!!.single().value, 0f)
+        t = t.withoutKeys(listOf(Prop.X, Prop.Y), 500)
+        assertTrue(t.isEmpty())
+        assertFalse(t.hasKeyAt(listOf(Prop.X), 500))
+    }
+
+    @Test fun kurvaDipasangDiSemuaJalurGrup() {
+        val t = emptyMap<String, List<Keyframe>>()
+            .withKeys(mapOf(Prop.X to 0f, Prop.Y to 0f), 0).withKeys(mapOf(Prop.X to 1f, Prop.Y to 1f), 1000)
+            .withCurve(listOf(Prop.X, Prop.Y), 0, Curve.EASE_IN)
+        assertEquals(Curve.EASE_IN, t[Prop.X]!![0].curve)
+        assertEquals(Curve.EASE_IN, t[Prop.Y]!![0].curve)
+    }
+
+    @Test fun potongKiriMenggeserKeyframeAgarTetapDiTempatSama() {
+        val project = Project(images = listOf(ImageItem(1, "u", 1000, 6000, tracks = mapOf(Prop.X to xs))), lengthMs = 10000)
+        val trimmed = project.setImageStart(1, 2000).image(1)!!
+        // keyframe pertama yang tadinya di 1000+0 ms kini relatif -1000
+        assertEquals(-1000L, trimmed.tracks[Prop.X]!!.first().timeMs)
+        assertEquals(project.image(1)!!.at(1500).x, trimmed.at(500).x, 0.001f)
+    }
+
+    @Test fun splitMemberiBagianKeduaKeyframeYangSejajar() {
+        val project = Project(images = listOf(ImageItem(1, "u", 0, 6000, tracks = mapOf(Prop.X to xs))), lengthMs = 10000)
+        val split = project.splitImage(1, 1000)
+        val second = split.images.last()
+        assertEquals(project.image(1)!!.at(1500).x, second.at(500).x, 0.001f)
+    }
+}

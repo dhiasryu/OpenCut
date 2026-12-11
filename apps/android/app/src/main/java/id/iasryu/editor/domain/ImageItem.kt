@@ -56,6 +56,8 @@ data class ImageItem(
     override val lane: Int = 0,
     val locked: Boolean = false,
     val hidden: Boolean = false,
+    /** Keyframe per properti (lihat Tracks.kt); kosong = nilai tetap. */
+    val tracks: Tracks = emptyMap(),
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
@@ -92,7 +94,8 @@ fun Project.moveImage(id: Long, startMs: Long) = updateImage(id) {
 
 /** Menarik pegangan kiri. */
 fun Project.setImageStart(id: Long, startMs: Long) = updateImage(id) {
-    it.copy(startMs = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L)))
+    val start = startMs.coerceIn(0L, (it.endMs - MIN_CLIP_MS).coerceAtLeast(0L))
+    it.copy(startMs = start, tracks = it.tracks.shiftedAll(it.startMs - start))
 }
 
 /**
@@ -113,7 +116,7 @@ fun Project.canSplitImage(id: Long, positionMs: Long): Boolean {
 fun Project.splitImage(id: Long, positionMs: Long): Project {
     if (!canSplitImage(id, positionMs)) return this
     val item = image(id)!!
-    val second = item.copy(id = nextImageId(), startMs = positionMs)
+    val second = item.copy(id = nextImageId(), startMs = positionMs, tracks = item.tracks.shiftedAll(item.startMs - positionMs))
     return updateImage(id) { it.copy(endMs = positionMs) }.let { it.copy(images = it.images + second) }
 }
 

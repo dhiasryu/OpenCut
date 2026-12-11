@@ -22,6 +22,7 @@ import androidx.media3.effect.TextureOverlay
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.VideoItem
+import id.iasryu.editor.domain.at
 import id.iasryu.editor.domain.photoCornerRadius
 import kotlin.math.roundToInt
 
@@ -33,17 +34,57 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class)
 class PhotoFrames(private val context: Context, private val width: Int, private val height: Int) {
     private val frames = HashMap<Long, Bitmap?>()
+    private val sources = HashMap<Long, Bitmap?>()
+    private val spare = ArrayList<Bitmap>()
 
     fun release() {
         frames.values.forEach { it?.recycle() }
         frames.clear()
+        sources.values.forEach { it?.recycle() }
+        sources.clear()
+        spare.forEach { it.recycle() }
+        spare.clear()
     }
 
     fun effects(images: List<ImageItem>, offsetMs: Long, lengthMs: Long): List<Effect> =
         images.filter { it.startMs < offsetMs + lengthMs && it.endMs > offsetMs }
             .mapNotNull { item ->
-                frame(item)?.let { OverlayEffect(listOf<TextureOverlay>(TimedImage(it, item, offsetMs))) }
+                if (item.tracks.isNotEmpty()) animated(item, offsetMs)
+                else frame(item)?.let { OverlayEffect(listOf<TextureOverlay>(TimedImage(it, item, offsetMs))) }
             }
+
+    /**
+     * Foto dengan keyframe digambar ulang tiap bingkai. Dua bitmap dipakai bergantian karena
+     * BitmapOverlay hanya mengunggah ulang tekstur bila instans bitmap yang dikembalikan berbeda.
+     */
+    private fun animated(item: ImageItem, offsetMs: Long): Effect? {
+        val source = sources.getOrPut(item.id) { decode(item.uri) } ?: return null
+        val pair = arrayOf(
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888),
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888),
+        )
+        val blank = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        spare.addAll(pair); spare.add(blank)
+        val alpha = item.alpha.coerceIn(0f, 1f)
+        val overlay = object : BitmapOverlay() {
+            private var firstUs: Long? = null
+            private var flip = 0
+
+            override fun getBitmap(presentationTimeUs: Long): Bitmap {
+                val base = firstUs ?: presentationTimeUs.also { firstUs = it }
+                val at = offsetMs + (presentationTimeUs - base) / 1000L
+                if (!item.visibleAt(at)) return blank
+                flip = 1 - flip
+                val target = pair[flip]
+                draw(target, source, item.at(at - item.startMs))
+                return target
+            }
+
+            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
+                StaticOverlaySettings.Builder().setAlphaScale(alpha).build()
+        }
+        return OverlayEffect(listOf<TextureOverlay>(overlay))
+    }
 
     private fun frame(item: ImageItem): Bitmap? {
         if (!frames.containsKey(item.id)) frames[item.id] = compose(item)
@@ -53,6 +94,14 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
     private fun compose(item: ImageItem): Bitmap? {
         val source = decode(item.uri) ?: return null
         val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        draw(frame, source, item)
+        source.recycle()
+        return frame
+    }
+
+    /** Menggambar foto ke [frame] (dikosongkan dulu) menurut nilai [item]; dipakai foto tetap dan beranimasi. */
+    private fun draw(frame: Bitmap, source: Bitmap, item: ImageItem) {
+        frame.eraseColor(0)
         val target = width * item.scale
         val shape = if (source.width <= 0) 1f else source.height.toFloat() / source.width
         val w = target.roundToInt().coerceAtLeast(1)
@@ -66,8 +115,6 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
         val area = RectF(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
         mask(item.shape, area)?.let { canvas.clipPath(it) }
         canvas.drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
-        source.recycle()
-        return frame
     }
 
     /** Jalur masker dalam bingkai video; null berarti foto tampil utuh. Sama dengan bentuk di pratinjau. */
@@ -180,18 +227,19 @@ class VideoFrames(private val context: Context, private val width: Int, private 
                 val frame = runCatching {
                     r.getFrameAtTime(frameTimeUs, MediaMetadataRetriever.OPTION_CLOSEST)
                 }.getOrNull() ?: return transparent
+                val a = item.at(at - item.startMs)
                 val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 val canvas = android.graphics.Canvas(out)
-                if (item.rotation != 0f) canvas.rotate(item.rotation, width * item.x, height * item.y)
-                val target = width * item.scale
+                if (a.rotation != 0f) canvas.rotate(a.rotation, width * a.x, height * a.y)
+                val target = width * a.scale
                 val shape = if (frame.width <= 0) 1f else frame.height.toFloat() / frame.width
                 val w = target.roundToInt().coerceAtLeast(1)
-                val h = (target * shape * item.stretch).roundToInt().coerceAtLeast(1)
-                val left = (width * item.x - w / 2f).roundToInt()
-                val top = (height * item.y - h / 2f).roundToInt()
-                applySkew(canvas, item.skewX, item.skewY, width * item.x, height * item.y)
+                val h = (target * shape * a.stretch).roundToInt().coerceAtLeast(1)
+                val left = (width * a.x - w / 2f).roundToInt()
+                val top = (height * a.y - h / 2f).roundToInt()
+                applySkew(canvas, a.skewX, a.skewY, width * a.x, height * a.y)
                 val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
-                    alpha = (item.alpha.coerceIn(0f, 1f) * 255f).roundToInt()
+                    alpha = (a.alpha.coerceIn(0f, 1f) * 255f).roundToInt()
                 }
                 canvas.drawBitmap(frame, null, android.graphics.Rect(left, top, left + w, top + h), paint)
                 frame.recycle()

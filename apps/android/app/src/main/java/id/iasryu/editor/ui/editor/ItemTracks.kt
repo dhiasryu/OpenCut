@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.keyTimes
 import id.iasryu.editor.domain.Clip
 import id.iasryu.editor.domain.OverlayKind
 import id.iasryu.editor.domain.Project
@@ -308,20 +309,23 @@ private fun thumbnailsOf(block: Span): Clip? {
  * Daftar bar timeline. Tanda keyframe hanya dibuat untuk audio [keyframeAudioId], yaitu saat menu
  * pengaturan suara terbuka; tiap jenis pengaturan punya keyframe sendiri yang muncul di menunya.
  */
-internal fun unifiedSpans(project: Project, keyframeAudioId: Long? = null): List<Span> {
+internal fun unifiedSpans(project: Project, keyframeAudioId: Long? = null, transformKey: Long? = null): List<Span> {
     val total = project.totalMs
     val audio = project.audios.mapIndexed { i, it ->
         Span(overlayKey(OverlayKind.AUDIO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Audio ${i + 1}", it.locked, it.hidden, TrackKind.AUDIO,
             markers = if (it.id == keyframeAudioId) it.volumeKeys.map { key -> key.timeMs } else emptyList())
     }
     val text = project.texts.map { it ->
-        Span(overlayKey(OverlayKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT)
+        Span(overlayKey(OverlayKind.TEXT, it.id), it.id, it.startMs, it.endMs, it.lane, it.content.ifBlank { "Teks" }, it.locked, it.hidden, TrackKind.TEXT,
+            markers = if (overlayKey(OverlayKind.TEXT, it.id) == transformKey) it.tracks.keyTimes(it.tracks.keys) else emptyList())
     }
     val image = project.images.mapIndexed { i, it ->
-        Span(overlayKey(OverlayKind.IMAGE, it.id), it.id, it.startMs, it.endMs, it.lane, "Foto ${i + 1}", it.locked, it.hidden, TrackKind.IMAGE, it.uri, isImage = true)
+        Span(overlayKey(OverlayKind.IMAGE, it.id), it.id, it.startMs, it.endMs, it.lane, "Foto ${i + 1}", it.locked, it.hidden, TrackKind.IMAGE, it.uri, isImage = true,
+            markers = if (overlayKey(OverlayKind.IMAGE, it.id) == transformKey) it.tracks.keyTimes(it.tracks.keys) else emptyList())
     }
     val video = project.videos.mapIndexed { i, it ->
-        Span(overlayKey(OverlayKind.VIDEO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Video ${i + 1}", it.locked, it.hidden, TrackKind.VIDEO_OVERLAY, it.uri, sourceStartMs = it.offsetMs)
+        Span(overlayKey(OverlayKind.VIDEO, it.id), it.id, it.startMs, it.endIn(total), it.lane, "Video ${i + 1}", it.locked, it.hidden, TrackKind.VIDEO_OVERLAY, it.uri, sourceStartMs = it.offsetMs,
+            markers = if (overlayKey(OverlayKind.VIDEO, it.id) == transformKey) it.tracks.keyTimes(it.tracks.keys) else emptyList())
     }
     return audio + text + image + video
 }
@@ -334,7 +338,13 @@ internal fun UnifiedTracks(
     onPickAudio: (Long, Long?) -> Unit,
 ) {
     val project = editor.project
-    val blocks = unifiedSpans(project, if (editor.tool == Tool.AUDIO) editor.selectedAudio else null)
+    val transformKey = if (editor.tool?.isTransform == true) when (editor.selection) {
+        Selection.TEXT -> editor.selectedText?.let { overlayKey(OverlayKind.TEXT, it) }
+        Selection.IMAGE -> editor.selectedImage?.let { overlayKey(OverlayKind.IMAGE, it) }
+        Selection.VIDEO -> editor.selectedVideo?.let { overlayKey(OverlayKind.VIDEO, it) }
+        else -> null
+    } else null
+    val blocks = unifiedSpans(project, if (editor.tool == Tool.AUDIO) editor.selectedAudio else null, transformKey)
     val chosenKind = when (editor.selection) {
         Selection.AUDIO -> TrackKind.AUDIO
         Selection.TEXT -> TrackKind.TEXT

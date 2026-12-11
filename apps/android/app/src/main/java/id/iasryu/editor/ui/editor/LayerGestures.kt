@@ -1,5 +1,6 @@
 package id.iasryu.editor.ui.editor
 
+import id.iasryu.editor.domain.at
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -72,17 +73,17 @@ internal fun Modifier.layerGestures(
         editor.project.visibleTexts().forEach { t ->
             if (t.id == excludeText) return@forEach
             if (!t.visibleAt(position())) return@forEach
-            xs.add(t.x); ys.add(t.y)
+            t.at(position() - t.startMs).let { xs.add(it.x); ys.add(it.y) }
         }
         editor.project.visibleImages().forEach { im ->
             if (im.id == excludeImage) return@forEach
             if (!im.visibleAt(position())) return@forEach
-            xs.add(im.x); ys.add(im.y)
+            im.at(position() - im.startMs).let { xs.add(it.x); ys.add(it.y) }
         }
         editor.project.visibleVideos().forEach { v ->
             if (v.id == excludeVideo) return@forEach
             if (!v.visibleAt(position())) return@forEach
-            xs.add(v.x); ys.add(v.y)
+            v.at(position() - v.startMs).let { xs.add(it.x); ys.add(it.y) }
         }
         return xs to ys
     }
@@ -117,19 +118,19 @@ internal fun Modifier.layerGestures(
     fun hitText(point: Offset): TextItem? = editor.project.visibleTexts().lastOrNull { item ->
         val measured = textSizes[item.id] ?: return@lastOrNull false
         if (!item.visibleAt(position())) return@lastOrNull false
-        area(Offset(size.width * item.x, size.height * item.y), measured, minTouch).contains(point)
+        item.at(position() - item.startMs).let { a -> area(Offset(size.width * a.x, size.height * a.y), measured, minTouch) }.contains(point)
     }
 
     fun hitImage(point: Offset): ImageItem? = editor.project.visibleImages().lastOrNull { item ->
         val measured = imageSizes[item.id] ?: return@lastOrNull false
         if (!item.visibleAt(position())) return@lastOrNull false
-        area(Offset(size.width * item.x, size.height * item.y), measured, minTouch).contains(point)
+        item.at(position() - item.startMs).let { a -> area(Offset(size.width * a.x, size.height * a.y), measured, minTouch) }.contains(point)
     }
 
     fun hitVideo(point: Offset): VideoItem? = editor.project.visibleVideos().lastOrNull { item ->
         val measured = videoSizes[item.id] ?: return@lastOrNull false
         if (!item.visibleAt(position())) return@lastOrNull false
-        area(Offset(size.width * item.x, size.height * item.y), measured, minTouch).contains(point)
+        item.at(position() - item.startMs).let { a -> area(Offset(size.width * a.x, size.height * a.y), measured, minTouch) }.contains(point)
     }
 
     awaitEachGesture {
@@ -143,9 +144,9 @@ internal fun Modifier.layerGestures(
         val videoHit = if (textHit == null) hitVideo(down.position) else null
         val imageHit = if (textHit == null && videoHit == null) hitImage(down.position) else null
 
-        val selectedTextItem = if (editor.selection == Selection.TEXT) editor.project.text(editor.selectedText) else null
-        val selectedImageItem = if (editor.selection == Selection.IMAGE) editor.project.image(editor.selectedImage) else null
-        val selectedVideoItem = if (editor.selection == Selection.VIDEO) editor.project.video(editor.selectedVideo) else null
+        val selectedTextItem = if (editor.selection == Selection.TEXT) editor.project.text(editor.selectedText)?.let { it.at(position() - it.startMs) } else null
+        val selectedImageItem = if (editor.selection == Selection.IMAGE) editor.project.image(editor.selectedImage)?.let { it.at(position() - it.startMs) } else null
+        val selectedVideoItem = if (editor.selection == Selection.VIDEO) editor.project.video(editor.selectedVideo)?.let { it.at(position() - it.startMs) } else null
         val handleRadius = 28.dp.toPx()
         val handleGap = 12.dp.toPx()
         fun rotateOffset(o: Offset, deg: Float): Offset {

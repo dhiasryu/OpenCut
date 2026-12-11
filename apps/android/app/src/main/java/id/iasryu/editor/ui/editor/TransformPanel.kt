@@ -50,6 +50,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.iasryu.editor.R
+import id.iasryu.editor.domain.Prop
+import id.iasryu.editor.domain.at
+import id.iasryu.editor.domain.hasKeyAt
 import id.iasryu.editor.domain.IMAGE_SCALE_MAX
 import id.iasryu.editor.domain.IMAGE_SCALE_MIN
 import id.iasryu.editor.domain.OverlayKind
@@ -108,23 +111,50 @@ private data class Layer(
 @Composable
 internal fun TransformPanel(tool: Tool, editor: EditorViewModel, onBack: () -> Unit) {
     val project = editor.project
+    val now = editor.playhead()
     val layer: Layer? = when (tool) {
-        Tool.IMAGE_PLACE -> project.image(editor.selectedImage)?.let {
+        Tool.IMAGE_PLACE -> project.image(editor.selectedImage)?.let { raw ->
+            val it = raw.at(now - raw.startMs)
             val bitmap = cachedPreview(it.uri)
             val ratio = bitmap?.takeIf { b -> b.height > 0 }?.let { b -> b.width.toFloat() / b.height } ?: 1f
             Layer(OverlayKind.IMAGE, it.id, it.x, it.y, it.scale, it.stretch, it.rotation, it.skewX, it.skewY, ratio, IMAGE_SCALE_MIN, IMAGE_SCALE_MAX, true)
         }
-        Tool.VIDEO_PLACE -> project.video(editor.selectedVideo)?.let {
+        Tool.VIDEO_PLACE -> project.video(editor.selectedVideo)?.let { raw ->
+            val it = raw.at(now - raw.startMs)
             val ratio = editor.videoAspect[it.id] ?: (16f / 9f)
             Layer(OverlayKind.VIDEO, it.id, it.x, it.y, it.scale, it.stretch, it.rotation, it.skewX, it.skewY, ratio, VIDEO_SCALE_MIN, VIDEO_SCALE_MAX, true)
         }
-        else -> project.text(editor.selectedText)?.let {
+        else -> project.text(editor.selectedText)?.let { raw ->
+            val it = raw.at(now - raw.startMs)
             Layer(OverlayKind.TEXT, it.id, it.x, it.y, it.size, 1f, it.rotation, 0f, 0f, 1f, TEXT_SIZE_RANGE.start, TEXT_SIZE_RANGE.endInclusive, false)
         }
     }
     var mode by remember { mutableStateOf(TransformMode.MOVE) }
     var lock by remember { mutableStateOf(true) }
     var more by remember { mutableStateOf(false) }
+    var showCurve by remember { mutableStateOf(false) }
+    val isText = tool != Tool.IMAGE_PLACE && tool != Tool.VIDEO_PLACE
+    // grup keyframe tiap mode: tombol keyframe dan kurva bekerja pada grup yang sedang dibuka
+    val group: List<String> = when (mode) {
+        TransformMode.MOVE -> listOf(Prop.X, Prop.Y)
+        TransformMode.ROTATE -> listOf(Prop.ROTATION)
+        TransformMode.RESIZE -> if (isText) listOf(Prop.SIZE) else listOf(Prop.SCALE, Prop.STRETCH)
+        TransformMode.SKEW -> listOf(Prop.SKEW_X, Prop.SKEW_Y)
+    }
+    val tracked = editor.selectedTracks()
+    val rel = tracked?.let { now - it.second } ?: 0L
+    val hasKey = tracked?.first?.hasKeyAt(group, rel) == true
+    val groupKeys = tracked?.first?.get(group.first()) ?: emptyList()
+    if (showCurve && groupKeys.size >= 2) {
+        CurvePanel(
+            keys = groupKeys,
+            startIndex = groupKeys.indexOfLast { it.timeMs <= rel },
+            onCurve = { index, curve -> editor.setTrackCurve(group, index, curve) },
+            onBack = { showCurve = false },
+        )
+        return
+    }
+    showCurve = false
 
     fun position(x: Float, y: Float) {
         when (tool) {
@@ -167,8 +197,11 @@ internal fun TransformPanel(tool: Tool, editor: EditorViewModel, onBack: () -> U
         // kolom kiri: kembali, keyframe, kurva, lainnya
         Column(Modifier.width(MenuSideWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SideButton(R.drawable.ic_back, "Kembali") { onBack() }
-            SideButton(R.drawable.ic_keyframe, "Keyframe", enabled = false) {}
-            SideButton(R.drawable.ic_curve, "Kurva", enabled = false) {}
+            SideButton(
+                if (hasKey) R.drawable.ic_keyframe_filled else R.drawable.ic_keyframe, "Keyframe",
+                active = hasKey, enabled = layer != null && rel >= 0,
+            ) { editor.toggleKeys(group) }
+            SideButton(R.drawable.ic_curve, "Kurva", enabled = groupKeys.size >= 2) { showCurve = true }
             Box {
                 SideButton(null, "Lainnya") { more = true }
                 DropdownMenu(more, { more = false }) {

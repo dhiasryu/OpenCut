@@ -21,6 +21,7 @@ import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.TextureOverlay
 import id.iasryu.editor.domain.TextFont
 import id.iasryu.editor.domain.TextItem
+import id.iasryu.editor.domain.at
 import kotlin.math.roundToInt
 
 /**
@@ -47,11 +48,17 @@ fun textEffects(texts: List<TextItem>, offsetMs: Long, lengthMs: Long, shortSide
 private class TimedText(
     private val item: TextItem,
     private val offsetMs: Long,
-    shortSide: Int,
-    outline: Boolean = false,
+    private val shortSide: Int,
+    private val outline: Boolean = false,
 ) : TextOverlay() {
-    private val pixels = (shortSide / 18f * item.size).roundToInt()
-    private val span = SpannableString(item.content).apply {
+    // ukuran beranimasi dibulatkan per 2% agar teks tidak digambar ulang tiap bingkai
+    private val spans = HashMap<Int, SpannableString>()
+
+    private fun spanFor(size: Float): SpannableString =
+        spans.getOrPut((size * 50f).roundToInt()) { buildSpan((size * 50f).roundToInt() / 50f) }
+
+    private fun buildSpan(size: Float): SpannableString = SpannableString(item.content).apply {
+        val pixels = (shortSide / 18f * size).roundToInt().coerceAtLeast(1)
         setSpan(AbsoluteSizeSpan(pixels), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         setSpan(ForegroundColorSpan(if (outline) item.outlineColor else item.color), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         // huruf dari penyimpanan ponsel dipakai langsung; tanpa itu memakai keluarga sistem
@@ -76,23 +83,32 @@ private class TimedText(
             setSpan(ShadowSpan(pixels * item.shadow, pixels * 0.08f, item.shadowColor), 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         }
     }
-    private val shown = settings(1f)
-    private val hidden = settings(0f)
+    private val animated = item.tracks.isNotEmpty()
+    private val staticShown = settings(item, 1f)
+    private val hidden = settings(item, 0f)
     private var firstUs: Long? = null
 
+    private fun timeOf(presentationTimeUs: Long): Long {
+        val base = firstUs ?: presentationTimeUs.also { firstUs = it }
+        return offsetMs + (presentationTimeUs - base) / 1000
+    }
+
     // posisi 0..1 diubah ke koordinat bingkai -1..1 dengan sumbu y ke atas
-    private fun settings(alpha: Float) = StaticOverlaySettings.Builder()
-        .setBackgroundFrameAnchor(item.x * 2f - 1f, 1f - item.y * 2f)
+    private fun settings(at: TextItem, alpha: Float) = StaticOverlaySettings.Builder()
+        .setBackgroundFrameAnchor(at.x * 2f - 1f, 1f - at.y * 2f)
         .setAlphaScale(alpha)
-        .setRotationDegrees(item.rotation)
+        .setRotationDegrees(at.rotation)
         .build()
 
-    override fun getText(presentationTimeUs: Long) = span
+    override fun getText(presentationTimeUs: Long): SpannableString {
+        if (!animated) return spanFor(item.size)
+        return spanFor(item.at(timeOf(presentationTimeUs) - item.startMs).size)
+    }
 
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
-        val base = firstUs ?: presentationTimeUs.also { firstUs = it }
-        val at = offsetMs + (presentationTimeUs - base) / 1000
-        return if (item.visibleAt(at)) shown else hidden
+        val at = timeOf(presentationTimeUs)
+        if (!item.visibleAt(at)) return hidden
+        return if (animated) settings(item.at(at - item.startMs), 1f) else staticShown
     }
 }
 

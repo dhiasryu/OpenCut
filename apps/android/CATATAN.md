@@ -1,5 +1,15 @@
 # Catatan serah terima
 
+## 2026-12-11, Claude, `claude/ujicoba` (keyframe Move & Transform)
+- Versi 0.26.26 (versionCode 76). Belum diuji pemilik. Actions: belum dicek saat entri ini ditulis.
+- Tahap 1 permintaan "keyframe dan kurva di semua menu Move & Transform". Tahap 2 (menu Efek) belum dikerjakan.
+- Model: `tracks: Map<String, List<Keyframe>>` (param terakhir) di `ImageItem`, `VideoItem`, `TextItem`; helper di `domain/Tracks.kt` (`at`, `edit`, `addKeys`, `removeKeys`). Format proyek `VERSION` 17 (kunci `tracks`, berkas lama tetap terbaca). Pangkas kiri dan split menggeser keyframe.
+- Grup keyframe per mode: Pindah = x,y; Putar = rotasi; Ukuran = lebar+tinggi (teks: ukuran); Miring = skewX,skewY. Ikon keyframe memasang/menghapus grup di playhead; ikon kurva membuka `CurvePanel` untuk grup itu. Dengan keyframe, mengubah nilai (panel atau gestur di pratinjau) menulis keyframe di playhead.
+- Tanda keyframe di timeline hanya muncul saat menu Move & Transform terbuka (semua jalur objek terpilih).
+- Pratinjau: lapisan memakai `item.at(posisi - awal)`. Ekspor: foto dengan keyframe digambar ulang tiap bingkai (dua bitmap bergantian), video overlay memakai `at` di `getBitmap`, teks menganimasikan posisi/putaran dan ukuran (dibulatkan per 2%).
+- Belum diuji di perangkat: seluruh alur di atas; kecepatan ekspor foto beranimasi; Z tidak punya keyframe.
+- Langkah uji: pilih foto, buka Move & Transform, geser playhead, tekan keyframe, geser playhead lagi, ubah posisi, putar video; buka Kurva; ekspor.
+
 ## 2026-12-10, Claude, `claude/ujicoba` (revisi keyframe 2)
 - Versi 0.26.25 (versionCode 75). Belum diuji pemilik. Actions: hijau (run 48500412374).
 - Keyframe dipisah per jenis pengaturan: tanda keyframe volume di timeline hanya muncul saat menu Suara terbuka dan hanya untuk audio terpilih (`unifiedSpans(project, keyframeAudioId)`). Keyframe Move & Transform kelak akan punya data dan tanda sendiri yang muncul di menunya.
