@@ -828,7 +828,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Memindahkan keyframe objek [id] dari [from] ke [to] (waktu relatif); mengembalikan waktu yang dipakai. */
-    fun moveKey(kind: TrackKind, id: Long, from: Long, to: Long, maxMs: Long): Long {
+    internal fun moveKey(kind: TrackKind, id: Long, from: Long, to: Long, maxMs: Long): Long {
         var applied = from
         when (kind) {
             TrackKind.AUDIO -> project = project.updateAudio(id) {
