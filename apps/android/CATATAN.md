@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-11, Claude, `claude/ujicoba` (keyframe Move & Transform)
-- Versi 0.26.26 (versionCode 76). Belum diuji pemilik. Actions: belum dicek saat entri ini ditulis.
+- Versi 0.26.26 (versionCode 76). Belum diuji pemilik. Actions: hijau (run 48768513938).
 - Tahap 1 permintaan "keyframe dan kurva di semua menu Move & Transform". Tahap 2 (menu Efek) belum dikerjakan.
 - Model: `tracks: Map<String, List<Keyframe>>` (param terakhir) di `ImageItem`, `VideoItem`, `TextItem`; helper di `domain/Tracks.kt` (`at`, `edit`, `addKeys`, `removeKeys`). Format proyek `VERSION` 17 (kunci `tracks`, berkas lama tetap terbaca). Pangkas kiri dan split menggeser keyframe.
 - Grup keyframe per mode: Pindah = x,y; Putar = rotasi; Ukuran = lebar+tinggi (teks: ukuran); Miring = skewX,skewY. Ikon keyframe memasang/menghapus grup di playhead; ikon kurva membuka `CurvePanel` untuk grup itu. Dengan keyframe, mengubah nilai (panel atau gestur di pratinjau) menulis keyframe di playhead.
