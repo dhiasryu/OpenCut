@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-12, Claude, `claude/ujicoba` (perbaikan lanjutan)
-- Versi 0.26.28 (versionCode 78). Belum diuji pemilik. Actions: belum dicek saat entri ini ditulis.
+- Versi 0.26.28 (versionCode 78). Belum diuji pemilik. Actions: hijau (run 48901152862).
 - Geser keyframe dengan tahan tidak bergerak: `change.consume()` dipanggil sebelum `positionChange()`, sehingga delta selalu nol. Kini delta dibaca dulu. Ditambah magnet ringan (10dp) ke playhead.
 - Objek melompat saat digeser di pratinjau: titik awal geseran, handle rotasi, dan skala memakai nilai dasar objek, bukan nilai hasil keyframe. Kini semua memakai `at(posisi - awal)` di `LayerGestures.kt`.
 - Belum diuji di perangkat.
