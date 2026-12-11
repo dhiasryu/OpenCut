@@ -1,7 +1,7 @@
 # Catatan serah terima
 
 ## 2026-12-11, Claude, `claude/ujicoba` (perbaikan Move & Transform)
-- Versi 0.26.27 (versionCode 77). Belum diuji pemilik. Actions: belum dicek saat entri ini ditulis.
+- Versi 0.26.27 (versionCode 77). Belum diuji pemilik. Actions: hijau (run 48784039202; run pertama gagal karena visibilitas `moveKey`, sudah diperbaiki).
 - Undo/redo: objek terpilih yang masih ada tetap terpilih dan menunya tetap terbuka (`restore` di `EditorViewModel`).
 - Memilih objek lain dari jenis yang sama tidak menutup menu alat (`switchTo`); jenis berbeda tetap menutupnya.
 - Penyebab goyang saat geser Move: nilai tampil dekat keyframe (jendela 80 ms) berbeda dari nilai yang ditulis ke keyframe itu, sehingga posisi dasar geseran tertinggal. Perbaikan: `Tracks.valueAt` kini sama dengan keyframe bila dalam jendela tempel, dan geseran di MovePage mengumpulkan posisinya sendiri.
