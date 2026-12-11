@@ -360,14 +360,16 @@ private fun MovePage(
         Box(
             Modifier.weight(1f).fillMaxWidth()
                 .pointerInput(frameW, frameH) {
-                    detectDragGestures { change, drag ->
+                    // posisi dikumpulkan di sini, bukan dibaca ulang dari layer, agar tiap geseran
+                    // tidak bergantung pada rekomposisi (dengan keyframe nilai tampil bisa tertinggal)
+                    var px = 0f
+                    var py = 0f
+                    detectDragGestures(onDragStart = { px = latest.x; py = latest.y }) { change, drag ->
                         change.consume()
-                        val now = latest
                         val perPixel = frameW.toFloat() / size.width / frameW
-                        onPosition(
-                            (now.x + drag.x * perPixel).coerceIn(0f, 1f),
-                            (now.y + drag.y * perPixel * frameW / frameH).coerceIn(0f, 1f),
-                        )
+                        px = (px + drag.x * perPixel).coerceIn(0f, 1f)
+                        py = (py + drag.y * perPixel * frameW / frameH).coerceIn(0f, 1f)
+                        onPosition(px, py)
                     }
                 },
             contentAlignment = Alignment.Center,

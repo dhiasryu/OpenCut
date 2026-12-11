@@ -20,8 +20,38 @@ object Prop {
 }
 
 /** Nilai properti pada [relMs]; tanpa jalur kembali ke [fallback]. */
-fun Tracks.valueAt(prop: String, relMs: Long, fallback: Float): Float =
-    this[prop]?.valueAt(relMs, fallback) ?: fallback
+fun Tracks.valueAt(prop: String, relMs: Long, fallback: Float): Float {
+    val keys = this[prop] ?: return fallback
+    // dekat sebuah keyframe (dalam jendela tempel) nilainya sama dengan keyframe itu; tanpa ini
+    // penyuntingan di dekat keyframe menulis ke keyframe tetapi layar tetap menampilkan nilai hasil interpolasi
+    val near = keys.indexAt(relMs)
+    return if (near >= 0) keys[near].value else keys.valueAt(relMs, fallback)
+}
+
+/**
+ * Memindahkan keyframe pada [fromMs] di semua jalur [Tracks] ke [toMs]. Urutan keyframe tidak berubah:
+ * waktu dijepit di antara tetangga (dengan jarak tempel) dan 0..[maxMs]. Mengembalikan jalur baru dan
+ * waktu yang benar-benar dipakai.
+ */
+fun Tracks.moveKeys(fromMs: Long, toMs: Long, maxMs: Long): Pair<Tracks, Long> {
+    val hit = filterValues { it.indexAt(fromMs) >= 0 }
+    if (hit.isEmpty()) return this to fromMs
+    var lo = 0L
+    var hi = maxMs
+    hit.values.forEach { keys ->
+        val i = keys.indexAt(fromMs)
+        keys.getOrNull(i - 1)?.let { lo = maxOf(lo, it.timeMs + KEYFRAME_SNAP_MS) }
+        keys.getOrNull(i + 1)?.let { hi = minOf(hi, it.timeMs - KEYFRAME_SNAP_MS) }
+    }
+    if (lo > hi) return this to fromMs
+    val target = toMs.coerceIn(lo, hi)
+    val result = toMutableMap()
+    hit.forEach { (prop, keys) ->
+        val i = keys.indexAt(fromMs)
+        result[prop] = keys.toMutableList().also { it[i] = it[i].copy(timeMs = target) }
+    }
+    return result to target
+}
 
 /** Memasang keyframe di [relMs] untuk tiap pasangan properti-nilai. */
 fun Tracks.withKeys(values: Map<String, Float>, relMs: Long): Tracks {

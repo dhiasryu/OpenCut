@@ -55,4 +55,24 @@ class TracksTest {
         val second = split.images.last()
         assertEquals(project.image(1)!!.at(1500).x, second.at(500).x, 0.001f)
     }
+
+    @Test fun nilaiDekatKeyframeSamaDenganKeyframe() {
+        val t = mapOf(Prop.X to listOf(Keyframe(0, 0.2f), Keyframe(1000, 0.8f)))
+        // 60 ms dari keyframe pertama: masih dalam jendela tempel
+        assertEquals(0.2f, t.valueAt(Prop.X, 60, 0f), 0f)
+        assertEquals(0.8f, t.valueAt(Prop.X, 960, 0f), 0f)
+    }
+
+    @Test fun pindahKeyframeDijepitDiAntaraTetangga() {
+        val t = mapOf(
+            Prop.X to listOf(Keyframe(0, 0f), Keyframe(1000, 0.5f), Keyframe(2000, 1f)),
+            Prop.Y to listOf(Keyframe(1000, 0.1f)),
+        )
+        val (moved, at) = t.moveKeys(1000, 1500, 3000)
+        assertEquals(1500L, at)
+        assertEquals(1500L, moved[Prop.X]!![1].timeMs)
+        assertEquals(1500L, moved[Prop.Y]!![0].timeMs)
+        assertEquals(2000L - KEYFRAME_SNAP_MS, t.moveKeys(1000, 9000, 3000).second)
+        assertEquals(KEYFRAME_SNAP_MS, t.moveKeys(1000, -50, 3000).second)
+    }
 }

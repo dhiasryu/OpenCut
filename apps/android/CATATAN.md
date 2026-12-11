@@ -1,5 +1,14 @@
 # Catatan serah terima
 
+## 2026-12-11, Claude, `claude/ujicoba` (perbaikan Move & Transform)
+- Versi 0.26.27 (versionCode 77). Belum diuji pemilik. Actions: belum dicek saat entri ini ditulis.
+- Undo/redo: objek terpilih yang masih ada tetap terpilih dan menunya tetap terbuka (`restore` di `EditorViewModel`).
+- Memilih objek lain dari jenis yang sama tidak menutup menu alat (`switchTo`); jenis berbeda tetap menutupnya.
+- Penyebab goyang saat geser Move: nilai tampil dekat keyframe (jendela 80 ms) berbeda dari nilai yang ditulis ke keyframe itu, sehingga posisi dasar geseran tertinggal. Perbaikan: `Tracks.valueAt` kini sama dengan keyframe bila dalam jendela tempel, dan geseran di MovePage mengumpulkan posisinya sendiri.
+- Pindah keyframe: tahan tanda keyframe di bar hingga terangkat, lalu geser. Dijepit di antara keyframe tetangga (`Tracks.moveKeys`); berlaku juga untuk keyframe volume. Sentuhan di tanda tidak menutup menu.
+- Editor kurva: tinggi 264dp, rentang y -0.6..1.6, bingkai putih membatasi pegangan dan kurva.
+- Belum diuji di perangkat: semuanya di atas.
+
 ## 2026-12-11, Claude, `claude/ujicoba` (keyframe Move & Transform)
 - Versi 0.26.26 (versionCode 76). Belum diuji pemilik. Actions: hijau (run 48768513938).
 - Tahap 1 permintaan "keyframe dan kurva di semua menu Move & Transform". Tahap 2 (menu Efek) belum dikerjakan.

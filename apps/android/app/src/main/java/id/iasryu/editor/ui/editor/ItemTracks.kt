@@ -6,7 +6,13 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.positionChange
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +86,8 @@ private class BlockActions(
     val end: (Span, Long) -> Unit,
     /** Posisi pemutar; dipakai tanda keyframe untuk menyala saat disentuh pemutar. */
     val position: () -> Long,
+    /** Memindahkan keyframe dari waktu relatif ke waktu relatif lain; mengembalikan waktu yang dipakai. */
+    val moveKey: (Span, Long, Long) -> Long,
 )
 
 internal val TrackKind.icon: Int
@@ -179,9 +187,11 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
             fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         // tanda keyframe: berlian putih di posisi tiap keyframe
-        block.markers.forEach { t ->
+        block.markers.forEachIndexed { index, t ->
             if (t in 0..(block.endMs - block.startMs)) {
-                KeyframeMark(Modifier.align(Alignment.CenterStart), widthOf(t), block.startMs + t, actions.position)
+                KeyframeMark(
+                    Modifier.align(Alignment.CenterStart), index, widthOf(t), t, block.startMs + t, actions.position,
+                ) { from, to -> actions.moveKey(block, from, to) }
             }
         }
         if (block.locked) LockBadge(Modifier.align(Alignment.CenterEnd))
@@ -199,19 +209,62 @@ private fun ItemBlock(block: Span, lane: Int, color: Color, chosen: Boolean, act
 }
 
 /** Berlian keyframe; bergaris tepi hijau dan membesar saat pemutar menyentuh keyframe ini. */
+/**
+ * Tanda keyframe. Tahan lalu geser untuk memindahkannya: tanda terangkat dan membesar selama digeser.
+ * Sentuhan di tanda tidak diteruskan ke bar, jadi menu yang terbuka tidak tertutup.
+ */
 @Composable
-private fun KeyframeMark(modifier: Modifier, x: Dp, timelineMs: Long, position: () -> Long) {
+private fun KeyframeMark(
+    modifier: Modifier,
+    index: Int,
+    x: Dp,
+    relMs: Long,
+    timelineMs: Long,
+    position: () -> Long,
+    onMove: (from: Long, to: Long) -> Long,
+) {
     // derivedStateOf: hanya berubah saat status sentuh berganti, bukan tiap bingkai pemutaran
     val touched by remember(timelineMs) {
         derivedStateOf { kotlin.math.abs(position() - timelineMs) < id.iasryu.editor.domain.KEYFRAME_SNAP_MS }
     }
-    val size = if (touched) 15.dp else 11.dp
+    var lifted by remember { mutableStateOf(false) }
+    val pxPerMs = with(LocalDensity.current) { LocalSecond.current.toPx() } / 1000f
+    val move by rememberUpdatedState(onMove)
+    val current by rememberUpdatedState(relMs)
+    val size = if (lifted) 17.dp else if (touched) 15.dp else 11.dp
+    val touch = 28.dp
     Box(
-        modifier.offset(x = x - size / 2)
-            .size(size).rotate(45f)
-            .background(if (touched) SelectedColor else Color.White)
-            .border(if (touched) 2.dp else 1.dp, if (touched) Color.White else Color.Black),
-    )
+        modifier.offset(x = x - touch / 2, y = if (lifted) (-4).dp else 0.dp)
+            .size(touch)
+            .pointerInput(index, pxPerMs) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val pressed = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis / 2) {
+                        waitForUpOrCancellation()
+                    }
+                    if (pressed != null) return@awaitEachGesture
+                    // ditahan: tanda terangkat, lalu geser mendatar
+                    lifted = true
+                    var moved = 0f
+                    var at = current
+                    val origin = current
+                    drag(down.id) { change ->
+                        change.consume()
+                        moved += change.positionChange().x
+                        at = move(at, origin + (moved / pxPerMs).roundToLong())
+                    }
+                    lifted = false
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(size).rotate(45f)
+                .background(if (touched || lifted) SelectedColor else Color.White)
+                .border(if (touched || lifted) 2.dp else 1.dp, if (touched || lifted) Color.White else Color.Black),
+        )
+    }
 }
 
 @Composable
@@ -410,6 +463,7 @@ internal fun UnifiedTracks(
             }
         },
         position = position,
+        moveKey = { block, from, to -> editor.moveKey(block.kind, block.itemId, from, to, block.endMs - block.startMs) },
     )
     Lanes(blocks, project.overlayLanes(), width, chosenKind, chosenId, actions)
 }

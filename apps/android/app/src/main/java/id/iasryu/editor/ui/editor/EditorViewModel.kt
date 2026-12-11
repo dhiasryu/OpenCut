@@ -18,6 +18,7 @@ import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Curve
 import id.iasryu.editor.domain.Tracks
 import id.iasryu.editor.domain.addKeys
+import id.iasryu.editor.domain.moveKeys
 import id.iasryu.editor.domain.edit
 import id.iasryu.editor.domain.hasKeyAt
 import id.iasryu.editor.domain.removeKeys
@@ -366,7 +367,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectAudio(id: Long) {
-        if (selection != Selection.AUDIO || selectedAudio != id) clearSelection()
+        if (selection != Selection.AUDIO || selectedAudio != id) switchTo(Selection.AUDIO)
         quickMenu = false
         selection = Selection.AUDIO
         selectedAudio = id
@@ -545,12 +546,22 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         tool = null
     }
 
+    /**
+     * Pindah pilihan ke objek lain. Menu alat tetap terbuka bila jenis objeknya sama (misalnya
+     * dari satu foto ke foto lain); jenis yang berbeda menutupnya agar menu tidak tertukar.
+     */
+    private fun switchTo(kind: Selection) {
+        val keep = if (selection == kind) tool else null
+        clearSelection()
+        tool = keep
+    }
+
     internal fun toggleTool(value: Tool) { quickMenu = false; tool = if (tool == value) null else value }
     fun closeTool() { tool = null }
 
     fun selectText(id: Long, positionMs: Long) {
         val item = project.text(id) ?: return
-        if (selection != Selection.TEXT || selectedText != id) clearSelection()
+        if (selection != Selection.TEXT || selectedText != id) switchTo(Selection.TEXT)
         selection = Selection.TEXT
         selectedText = id
         pause()
@@ -651,7 +662,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun selectImage(id: Long, positionMs: Long) {
         val item = project.image(id) ?: return
-        if (selection != Selection.IMAGE || selectedImage != id) clearSelection()
+        if (selection != Selection.IMAGE || selectedImage != id) switchTo(Selection.IMAGE)
         selection = Selection.IMAGE
         selectedImage = id
         pause()
@@ -717,7 +728,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun selectVideo(id: Long, positionMs: Long) {
         val item = project.video(id) ?: return
-        if (selection != Selection.VIDEO || selectedVideo != id) clearSelection()
+        if (selection != Selection.VIDEO || selectedVideo != id) switchTo(Selection.VIDEO)
         selection = Selection.VIDEO
         selectedVideo = id
         pause()
@@ -803,8 +814,39 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     /** Menerapkan keadaan dari riwayat tanpa memindahkan garis putar. */
     private fun restore(target: Project) {
         pause()
-        clearSelection()
+        // objek terpilih yang masih ada tetap terpilih dan menu alatnya tetap terbuka
+        val stillThere = when (selection) {
+            Selection.AUDIO -> target.audios.any { it.id == selectedAudio }
+            Selection.TEXT -> target.text(selectedText) != null
+            Selection.IMAGE -> target.image(selectedImage) != null
+            Selection.VIDEO -> target.video(selectedVideo) != null
+            Selection.NONE -> tool == Tool.BACKGROUND
+        }
+        if (!stillThere) clearSelection()
+        quickMenu = false
         project = target
+    }
+
+    /** Memindahkan keyframe objek [id] dari [from] ke [to] (waktu relatif); mengembalikan waktu yang dipakai. */
+    fun moveKey(kind: TrackKind, id: Long, from: Long, to: Long, maxMs: Long): Long {
+        var applied = from
+        when (kind) {
+            TrackKind.AUDIO -> project = project.updateAudio(id) {
+                val (t, at) = mapOf("v" to it.volumeKeys).moveKeys(from, to, maxMs)
+                applied = at
+                it.copy(volumeKeys = t["v"] ?: it.volumeKeys)
+            }
+            TrackKind.TEXT -> project = project.updateText(id) {
+                val (t, at) = it.tracks.moveKeys(from, to, maxMs); applied = at; it.copy(tracks = t)
+            }
+            TrackKind.IMAGE -> project = project.updateImage(id) {
+                val (t, at) = it.tracks.moveKeys(from, to, maxMs); applied = at; it.copy(tracks = t)
+            }
+            TrackKind.VIDEO_OVERLAY -> project = project.updateVideo(id) {
+                val (t, at) = it.tracks.moveKeys(from, to, maxMs); applied = at; it.copy(tracks = t)
+            }
+        }
+        return applied
     }
 
     override fun onCleared() {

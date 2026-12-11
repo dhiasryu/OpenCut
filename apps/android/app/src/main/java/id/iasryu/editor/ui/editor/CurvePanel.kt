@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -45,15 +46,15 @@ import id.iasryu.editor.R
 import id.iasryu.editor.domain.Curve
 import id.iasryu.editor.domain.Keyframe
 
-private val CurvePanelHeight = 176.dp
+private val CurvePanelHeight = 264.dp
 /** Kolom samping dibuat sempit seperti referensi supaya area kurva selebar mungkin. */
 private val CurveSideWidth = 44.dp
 private val PlotBackground = Color(0xFF3A3F63)
 private val CurveMuted = Color(0xFFB4B8D0)
 
 /** Rentang y yang bisa digeser pegangan (kurva boleh melompati 0..1 sedikit). */
-private const val Y_MIN = -0.2f
-private const val Y_MAX = 1.2f
+private const val Y_MIN = -0.6f
+private const val Y_MAX = 1.6f
 
 private val Presets = listOf(Curve.LINEAR, Curve.EASE_IN, Curve.EASE_OUT, Curve.EASE_IN_OUT)
 
@@ -181,7 +182,7 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
         modifier.padding(horizontal = 4.dp, vertical = 2.dp).pointerInput(Unit) {
             // kotak satuan: lebar penuh dikurangi tepi, tinggi dibagi antara Y_MIN dan Y_MAX
             fun area(): Pair<Offset, Offset> {
-                val inset = 10.dp.toPx()
+                val inset = 16.dp.toPx()
                 val topLeft = Offset(inset, inset)
                 val size = Offset(this.size.width - 2 * inset, this.size.height - 2 * inset)
                 return topLeft to size
@@ -213,12 +214,14 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
             }
         },
     ) {
-        val inset = 10.dp.toPx()
+        val inset = 16.dp.toPx()
         val w = size.width - 2 * inset
         val h = size.height - 2 * inset
         val ySpan = Y_MAX - Y_MIN
         fun px(x: Float) = inset + x * w
         fun py(y: Float) = inset + (Y_MAX - y) / ySpan * h
+        // bingkai putih: batas seluruh rentang y; pegangan dan kurva tidak bisa keluar darinya
+        drawRect(Color(0xCCFFFFFF), Offset(inset, inset), androidx.compose.ui.geometry.Size(w, h), style = Stroke(1.5.dp.toPx()))
         // kotak satuan (0..1)
         val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
         val box = Stroke(1.dp.toPx(), pathEffect = dash)
@@ -235,10 +238,12 @@ private fun CurveEditor(curve: Curve, modifier: Modifier, onChange: (Curve) -> U
             moveTo(start.x, start.y)
             cubicTo(p1.x, p1.y, p2.x, p2.y, end.x, end.y)
         }
-        drawPath(path, accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        clipRect(inset, inset, inset + w, inset + h) {
+            drawPath(path, accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        }
         drawCircle(accent, 5.dp.toPx(), start)
         drawCircle(accent, 5.dp.toPx(), end)
-        drawCircle(Color.White, 13.dp.toPx(), p1)
-        drawCircle(Color.White, 13.dp.toPx(), p2)
+        drawCircle(Color.White, 11.dp.toPx(), p1)
+        drawCircle(Color.White, 11.dp.toPx(), p2)
     }
 }
