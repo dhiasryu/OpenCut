@@ -231,6 +231,8 @@ private fun KeyframeMark(
     val pxPerMs = with(LocalDensity.current) { LocalSecond.current.toPx() } / 1000f
     val move by rememberUpdatedState(onMove)
     val current by rememberUpdatedState(relMs)
+    val headRel by rememberUpdatedState({ position() - (timelineMs - relMs) })
+    val snapPx = with(LocalDensity.current) { 10.dp.toPx() }
     val size = if (lifted) 17.dp else if (touched) 15.dp else 11.dp
     val touch = 28.dp
     Box(
@@ -250,9 +252,14 @@ private fun KeyframeMark(
                     var at = current
                     val origin = current
                     drag(down.id) { change ->
-                        change.consume()
+                        // delta dibaca sebelum consume(): setelah consume, positionChange() bernilai nol
                         moved += change.positionChange().x
-                        at = move(at, origin + (moved / pxPerMs).roundToLong())
+                        change.consume()
+                        val raw = origin + (moved / pxPerMs).roundToLong()
+                        // magnet ringan ke playhead
+                        val head = headRel()
+                        val target = if (kotlin.math.abs(raw - head) * pxPerMs < snapPx) head else raw
+                        at = move(at, target)
                     }
                     lifted = false
                 }

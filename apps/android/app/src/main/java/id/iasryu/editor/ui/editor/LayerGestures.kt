@@ -236,13 +236,13 @@ internal fun Modifier.layerGestures(
         var virtualX: Float? = null
         var virtualY: Float? = null
 
-        fun selectedText() = editor.project.text(editor.selectedText)
+        fun selectedText() = editor.project.text(editor.selectedText)?.let { a -> a.at(position() - a.startMs) }
             ?.takeIf { editor.selection == Selection.TEXT && it.visibleAt(position()) }
 
-        fun selectedImage() = editor.project.image(editor.selectedImage)
+        fun selectedImage() = editor.project.image(editor.selectedImage)?.let { a -> a.at(position() - a.startMs) }
             ?.takeIf { editor.selection == Selection.IMAGE && it.visibleAt(position()) }
 
-        fun selectedVideo() = editor.project.video(editor.selectedVideo)
+        fun selectedVideo() = editor.project.video(editor.selectedVideo)?.let { a -> a.at(position() - a.startMs) }
             ?.takeIf { editor.selection == Selection.VIDEO && it.visibleAt(position()) }
 
         fun pick() {
@@ -258,7 +258,7 @@ internal fun Modifier.layerGestures(
             if (handleHit) {
                 if (fingers == 1) {
                     if (handleText) {
-                        val item = editor.project.text(editor.selectedText)
+                        val item = editor.project.text(editor.selectedText)?.let { a -> a.at(position() - a.startMs) }
                         if (item != null) {
                             val cx = size.width * item.x
                             val cy = size.height * item.y
@@ -271,7 +271,7 @@ internal fun Modifier.layerGestures(
                             editor.updateText { it.copy(rotation = wrapped) }
                         }
                     } else if (handleVideo) {
-                        val item = editor.project.video(editor.selectedVideo)
+                        val item = editor.project.video(editor.selectedVideo)?.let { a -> a.at(position() - a.startMs) }
                         if (item != null) {
                             val cx = size.width * item.x
                             val cy = size.height * item.y
@@ -284,7 +284,7 @@ internal fun Modifier.layerGestures(
                             editor.updateVideo { it.copy(rotation = wrapped) }
                         }
                     } else {
-                        val item = editor.project.image(editor.selectedImage)
+                        val item = editor.project.image(editor.selectedImage)?.let { a -> a.at(position() - a.startMs) }
                         if (item != null) {
                             val cx = size.width * item.x
                             val cy = size.height * item.y
@@ -330,7 +330,7 @@ internal fun Modifier.layerGestures(
                     var guideY: Float? = null
                     if (textHit != null) {
                         if (virtualX == null) {
-                            val cur = editor.project.text(editor.selectedText)
+                            val cur = editor.project.text(editor.selectedText)?.let { a -> a.at(position() - a.startMs) }
                             virtualX = cur?.x ?: 0.5f
                             virtualY = cur?.y ?: 0.5f
                         }
@@ -345,7 +345,7 @@ internal fun Modifier.layerGestures(
                         editor.updateText { it.copy(x = sx, y = sy) }
                     } else if (videoHit != null) {
                         if (virtualX == null) {
-                            val cur = editor.project.video(editor.selectedVideo)
+                            val cur = editor.project.video(editor.selectedVideo)?.let { a -> a.at(position() - a.startMs) }
                             virtualX = cur?.x ?: 0.5f
                             virtualY = cur?.y ?: 0.5f
                         }
@@ -360,7 +360,7 @@ internal fun Modifier.layerGestures(
                         editor.updateVideo { it.copy(x = sx, y = sy) }
                     } else {
                         if (virtualX == null) {
-                            val cur = editor.project.image(editor.selectedImage)
+                            val cur = editor.project.image(editor.selectedImage)?.let { a -> a.at(position() - a.startMs) }
                             virtualX = cur?.x ?: 0.5f
                             virtualY = cur?.y ?: 0.5f
                         }
