@@ -17,7 +17,13 @@ import id.iasryu.editor.data.SavedProject
 import id.iasryu.editor.domain.AspectRatio
 import id.iasryu.editor.domain.Curve
 import id.iasryu.editor.domain.Tracks
+import id.iasryu.editor.domain.EffectKind
+import id.iasryu.editor.domain.addFxKey
 import id.iasryu.editor.domain.addKeys
+import id.iasryu.editor.domain.removeFxKey
+import id.iasryu.editor.domain.setFx
+import id.iasryu.editor.domain.toggleFx
+import id.iasryu.editor.domain.valueAt
 import id.iasryu.editor.domain.moveKeys
 import id.iasryu.editor.domain.edit
 import id.iasryu.editor.domain.hasKeyAt
@@ -557,7 +563,72 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     internal fun toggleTool(value: Tool) { quickMenu = false; tool = if (tool == value) null else value }
-    fun closeTool() { tool = null }
+    fun closeTool() { tool = null; effectExpanded = false; effectCurve = false }
+
+    // ---- efek foto dan video overlay ----
+    /** Efek yang sedang diatur oleh penggeser. */
+    var effectFocus by mutableStateOf<EffectKind?>(null)
+    /** Menu efek dilebarkan menjadi 80% layar. */
+    var effectExpanded by mutableStateOf(false)
+    /** Editor kurva efek sedang terbuka. */
+    var effectCurve by mutableStateOf(false)
+
+    /** Efek, jalur keyframe, dan awal objek media terpilih (foto atau video overlay); null bila tidak ada. */
+    internal fun selectedFx(): Triple<Map<String, Float>, Tracks, Long>? = when (selection) {
+        Selection.IMAGE -> project.image(selectedImage)?.let { Triple(it.fx, it.tracks, it.startMs) }
+        Selection.VIDEO -> project.video(selectedVideo)?.let { Triple(it.fx, it.tracks, it.startMs) }
+        else -> null
+    }
+
+    /** Nilai efek [kind] yang tampil di playhead, atau null bila efek tidak aktif. */
+    fun effectValue(kind: EffectKind): Float? {
+        val (fx, tracks, start) = selectedFx() ?: return null
+        val base = fx[kind.key] ?: return null
+        return tracks.valueAt(kind.key, playhead() - start, base)
+    }
+
+    private fun editFx(change: (ImageItem, Long) -> ImageItem, changeV: (VideoItem, Long) -> VideoItem) {
+        when (selection) {
+            Selection.IMAGE -> selectedImage?.let { id ->
+                val item = project.image(id) ?: return
+                val rel = playhead() - item.startMs
+                project = project.updateImage(id) { change(it, rel) }
+            }
+            Selection.VIDEO -> selectedVideo?.let { id ->
+                val item = project.video(id) ?: return
+                val rel = playhead() - item.startMs
+                project = project.updateVideo(id) { changeV(it, rel) }
+            }
+            else -> {}
+        }
+    }
+
+    /** Menyalakan atau mematikan efek; efek yang dinyalakan menjadi fokus penggeser. */
+    fun toggleEffect(kind: EffectKind) {
+        val wasOn = selectedFx()?.first?.containsKey(kind.key) == true
+        editFx({ it, _ -> it.toggleFx(kind) }, { it, _ -> it.toggleFx(kind) })
+        effectFocus = if (wasOn) null else kind
+        effectCurve = false
+    }
+
+    fun setEffect(kind: EffectKind, value: Float) =
+        editFx({ it, rel -> it.setFx(kind, value, rel) }, { it, rel -> it.setFx(kind, value, rel) })
+
+    /** Menggeser nilai efek dari nilai terbaru (bukan dari rekomposisi), agar geseran cepat tidak tertinggal. */
+    fun adjustEffect(kind: EffectKind, delta: Float) {
+        val now = effectValue(kind) ?: return
+        setEffect(kind, now + delta)
+    }
+
+    fun toggleEffectKey(kind: EffectKind) {
+        val (fx, tracks, start) = selectedFx() ?: return
+        if (kind.key !in fx) return
+        val has = tracks.hasKeyAt(listOf(kind.key), playhead() - start)
+        editFx(
+            { it, rel -> if (has) it.removeFxKey(kind, rel) else it.addFxKey(kind, rel) },
+            { it, rel -> if (has) it.removeFxKey(kind, rel) else it.addFxKey(kind, rel) },
+        )
+    }
 
     fun selectText(id: Long, positionMs: Long) {
         val item = project.text(id) ?: return

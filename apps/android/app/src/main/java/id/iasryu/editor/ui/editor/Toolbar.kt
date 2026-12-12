@@ -33,6 +33,7 @@ internal enum class Tool(val label: String, val icon: Int) {
     VIDEO_PLACE("Posisi", R.drawable.ic_ratio),
     VIDEO_SIZE("Ukuran", R.drawable.ic_fill),
     BACKGROUND("Latar", R.drawable.ic_background),
+    EFFECT("Efek", R.drawable.ic_effect),
 }
 
 /** Tinggi semua tombol menu bar, dari baris atas sampai baris bawah. */
@@ -171,7 +172,7 @@ private fun MediaToolbar(editor: EditorViewModel, position: () -> Long, isVideo:
             if (editor.selection == Selection.IMAGE) editor.toggleTool(Tool.IMAGE_SIZE)
         }
         LargeButton("Presets", R.drawable.ic_preset) { /* placeholder */ }
-        LargeButton("Efek", R.drawable.ic_effect) { /* placeholder */ }
+        LargeButton("Efek", R.drawable.ic_effect) { editor.toggleTool(Tool.EFFECT) }
     }
 }
 

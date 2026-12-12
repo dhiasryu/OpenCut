@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.at
+import id.iasryu.editor.domain.colorMatrix
+import id.iasryu.editor.domain.fadeFactor
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PHOTO_ROUND_PERCENT
 import id.iasryu.editor.domain.PhotoShape
@@ -79,7 +81,7 @@ internal fun ImageLayer(
                             )
                         }
                     }
-                    .alpha(item.alpha.coerceIn(0f, 1f)),
+                    .alpha((item.alpha * fadeFactor(item.fx, position() - item.startMs, item.endMs - item.startMs)).coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }.skewed(item.skewX, item.skewY)) {
@@ -95,7 +97,10 @@ internal fun ImageLayer(
                         contentAlignment = Alignment.Center,
                     ) {
                         picture?.let {
-                            Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            Image(
+                                it.asImageBitmap(), null, Modifier.fillMaxSize().fxBlur(item.fx), contentScale = ContentScale.Fit,
+                                colorFilter = item.fx.colorMatrix()?.let { m -> androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(m)) },
+                            )
                         }
                     }
                     if (item.id == selected) {

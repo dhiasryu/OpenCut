@@ -64,6 +64,7 @@ internal fun ToolPanel(tool: Tool, editor: EditorViewModel, onDone: () -> Unit) 
         // panel pengaturan bisa lebih tinggi dari sisa layar; isinya digulir, judulnya tetap
         Column(Modifier.fillMaxWidth().heightIn(max = 336.dp).verticalScroll(rememberScrollState())) {
             when (tool) {
+                Tool.EFFECT -> Unit
                 Tool.AUDIO -> AudioPanel(editor)
                 Tool.TEXT_EDIT -> item?.let { TextEditPanel(editor, it) }
                 Tool.TEXT_COLOR -> item?.let {

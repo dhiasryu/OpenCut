@@ -135,6 +135,7 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         TopBar(editor)
         Preview(editor, position0, Modifier.weight(1f).fillMaxWidth().tapToClear(editor))
@@ -187,6 +188,8 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
             if (tool != null) {
                 if (tool.isTransform) {
                     TransformPanel(tool, editor) { editor.closeTool() }
+                } else if (tool == Tool.EFFECT) {
+                    EffectPanel(editor, position0) { editor.closeTool() }
                 } else if (tool == Tool.AUDIO) {
                     VolumePanel(editor, position0) { editor.closeTool() }
                 } else {
@@ -196,6 +199,11 @@ fun EditorScreen(editor: EditorViewModel, onPickAudio: (Long, Long?) -> Unit) {
                 Toolbar(editor, position0, onPickAudio)
             }
         }
+    }
+    // menu efek 80% layar menutupi bagian bawah; sisanya (atas) tetap menampilkan pratinjau
+    if (editor.tool == Tool.EFFECT && editor.effectExpanded) {
+        EffectSheet(editor, position0, Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.8f))
+    }
     }
 }
 

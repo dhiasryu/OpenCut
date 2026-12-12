@@ -33,6 +33,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import id.iasryu.editor.R
 import id.iasryu.editor.domain.at
+import id.iasryu.editor.domain.colorMatrix
+import id.iasryu.editor.domain.fadeFactor
 import androidx.compose.ui.res.painterResource
 import id.iasryu.editor.domain.VIDEO_SCALE_MAX
 import id.iasryu.editor.domain.VIDEO_SCALE_MIN
@@ -124,7 +126,7 @@ internal fun VideoLayer(
                             )
                         }
                     }
-                    .alpha(item.alpha.coerceIn(0f, 1f)),
+                    .alpha((item.alpha * fadeFactor(item.fx, position() - item.startMs, item.endMs - item.startMs)).coerceIn(0f, 1f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = item.rotation }.skewed(item.skewX, item.skewY)) {
@@ -150,7 +152,7 @@ internal fun VideoLayer(
                             },
                             update = { it.player = player },
                             onRelease = { it.player = null },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().fxBlur(item.fx).fxColor(item.fx.colorMatrix()),
                         )
                     }
                     if (selectedNow) {

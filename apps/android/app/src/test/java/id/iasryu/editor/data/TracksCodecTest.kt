@@ -1,6 +1,7 @@
 package id.iasryu.editor.data
 
 import id.iasryu.editor.domain.Curve
+import id.iasryu.editor.domain.EffectKind
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.Keyframe
 import id.iasryu.editor.domain.Project
@@ -33,5 +34,19 @@ class TracksCodecTest {
         val image = ProjectCodec.decode(frozen).project.images.single()
         assertEquals(emptyMap<String, List<Keyframe>>(), image.tracks)
         assertEquals(0.3f, image.x, 0f)
+    }
+}
+
+class FxCodecTest {
+    @Test fun efekTersimpanDanTerbaca() {
+        val fx = mapOf(EffectKind.SEPIA.key to 0.7f, EffectKind.FADE_IN.key to 1500f)
+        val saved = SavedProject(
+            "t2", "Efek", 1L,
+            Project(
+                images = listOf(ImageItem(1, "u", 0, 3000, fx = fx)),
+                videos = listOf(VideoItem(1, "u", 9000, 0, 3000, fx = fx)),
+            ),
+        )
+        assertEquals(saved, ProjectCodec.decode(ProjectCodec.encode(saved)))
     }
 }

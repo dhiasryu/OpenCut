@@ -97,6 +97,7 @@ fun ImageItem.at(relMs: Long): ImageItem =
         scale = tracks.valueAt(Prop.SCALE, relMs, scale), stretch = tracks.valueAt(Prop.STRETCH, relMs, stretch),
         rotation = tracks.valueAt(Prop.ROTATION, relMs, rotation),
         skewX = tracks.valueAt(Prop.SKEW_X, relMs, skewX), skewY = tracks.valueAt(Prop.SKEW_Y, relMs, skewY),
+        fx = fx.mapValues { (k, v) -> tracks.valueAt(k, relMs, v) },
     )
 
 fun VideoItem.at(relMs: Long): VideoItem =
@@ -105,6 +106,7 @@ fun VideoItem.at(relMs: Long): VideoItem =
         scale = tracks.valueAt(Prop.SCALE, relMs, scale), stretch = tracks.valueAt(Prop.STRETCH, relMs, stretch),
         rotation = tracks.valueAt(Prop.ROTATION, relMs, rotation),
         skewX = tracks.valueAt(Prop.SKEW_X, relMs, skewX), skewY = tracks.valueAt(Prop.SKEW_Y, relMs, skewY),
+        fx = fx.mapValues { (k, v) -> tracks.valueAt(k, relMs, v) },
     )
 
 fun TextItem.at(relMs: Long): TextItem =
@@ -229,4 +231,41 @@ fun TextItem.removeKeys(props: Collection<String>, relMs: Long): TextItem {
         x = if (Prop.X in gone) shown.x else x, y = if (Prop.Y in gone) shown.y else y,
         size = if (Prop.SIZE in gone) shown.size else size, rotation = if (Prop.ROTATION in gone) shown.rotation else rotation,
     )
+}
+
+/*
+ * Penyuntingan efek. Efek yang punya jalur keyframe diubah lewat keyframe di [relMs];
+ * efek tanpa jalur mengubah nilai dasarnya.
+ */
+private fun fxSet(fx: Map<String, Float>, tracks: Tracks, prop: String, value: Float, relMs: Long): Pair<Map<String, Float>, Tracks> =
+    if (prop in tracks) fx to tracks.withKeys(mapOf(prop to value), relMs) else (fx + (prop to value)) to tracks
+
+private fun fxAdd(fx: Map<String, Float>, tracks: Tracks, props: Collection<String>, relMs: Long): Tracks =
+    tracks.withKeys(props.filter { it in fx }.associateWith { tracks.valueAt(it, relMs, fx.getValue(it)) }, relMs)
+
+private fun fxRemove(fx: Map<String, Float>, tracks: Tracks, props: Collection<String>, relMs: Long): Pair<Map<String, Float>, Tracks> {
+    val shown = props.filter { it in fx }.associateWith { tracks.valueAt(it, relMs, fx.getValue(it)) }
+    val left = tracks.withoutKeys(props, relMs)
+    val gone = (tracks.keys - left.keys).filter { it in shown }
+    return (fx + gone.associateWith { shown.getValue(it) }) to left
+}
+
+private fun fxToggle(fx: Map<String, Float>, tracks: Tracks, kind: EffectKind): Pair<Map<String, Float>, Tracks> =
+    if (kind.key in fx) (fx - kind.key) to (tracks - kind.key) else (fx + (kind.key to kind.start)) to tracks
+
+fun ImageItem.setFx(kind: EffectKind, value: Float, relMs: Long): ImageItem {
+    val (f, t) = fxSet(fx, tracks, kind.key, value.coerceIn(kind.min, kind.max), relMs); return copy(fx = f, tracks = t)
+}
+fun VideoItem.setFx(kind: EffectKind, value: Float, relMs: Long): VideoItem {
+    val (f, t) = fxSet(fx, tracks, kind.key, value.coerceIn(kind.min, kind.max), relMs); return copy(fx = f, tracks = t)
+}
+fun ImageItem.toggleFx(kind: EffectKind): ImageItem { val (f, t) = fxToggle(fx, tracks, kind); return copy(fx = f, tracks = t) }
+fun VideoItem.toggleFx(kind: EffectKind): VideoItem { val (f, t) = fxToggle(fx, tracks, kind); return copy(fx = f, tracks = t) }
+fun ImageItem.addFxKey(kind: EffectKind, relMs: Long) = copy(tracks = fxAdd(fx, tracks, listOf(kind.key), relMs))
+fun VideoItem.addFxKey(kind: EffectKind, relMs: Long) = copy(tracks = fxAdd(fx, tracks, listOf(kind.key), relMs))
+fun ImageItem.removeFxKey(kind: EffectKind, relMs: Long): ImageItem {
+    val (f, t) = fxRemove(fx, tracks, listOf(kind.key), relMs); return copy(fx = f, tracks = t)
+}
+fun VideoItem.removeFxKey(kind: EffectKind, relMs: Long): VideoItem {
+    val (f, t) = fxRemove(fx, tracks, listOf(kind.key), relMs); return copy(fx = f, tracks = t)
 }

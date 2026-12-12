@@ -23,7 +23,7 @@ data class SavedProject(val id: String, val name: String, val updatedAt: Long, v
 
 /** Format berkas proyek. Kolom yang tidak ada diisi nilai bawaan agar berkas lama tetap terbaca. */
 object ProjectCodec {
-    private const val VERSION = 17
+    private const val VERSION = 18
 
     fun encode(saved: SavedProject): String {
         val p = saved.project
@@ -70,7 +70,7 @@ object ProjectCodec {
                     .put("scale", g.scale.toDouble()).put("alpha", g.alpha.toDouble())
                     .put("rotation", g.rotation.toDouble()).put("shape", g.shape.name)
                     .put("stretch", g.stretch.toDouble()).put("skewX", g.skewX.toDouble()).put("skewY", g.skewY.toDouble())
-                    .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden).put("tracks", tracksToJson(g.tracks))
+                    .put("lane", g.lane).put("locked", g.locked).put("hidden", g.hidden).put("tracks", tracksToJson(g.tracks)).put("fx", fxToJson(g.fx))
             )
         }
         json.put("images", images)
@@ -84,7 +84,7 @@ object ProjectCodec {
                     .put("scale", v.scale.toDouble()).put("alpha", v.alpha.toDouble())
                     .put("rotation", v.rotation.toDouble())
                     .put("stretch", v.stretch.toDouble()).put("skewX", v.skewX.toDouble()).put("skewY", v.skewY.toDouble())
-                    .put("lane", v.lane).put("locked", v.locked).put("hidden", v.hidden).put("tracks", tracksToJson(v.tracks))
+                    .put("lane", v.lane).put("locked", v.locked).put("hidden", v.hidden).put("tracks", tracksToJson(v.tracks)).put("fx", fxToJson(v.fx))
             )
         }
         json.put("videos", videos)
@@ -253,6 +253,18 @@ object ProjectCodec {
         return array
     }
 
+    private fun fxToJson(fx: Map<String, Float>): JSONObject {
+        val obj = JSONObject()
+        fx.forEach { (k, v) -> obj.put(k, v.toDouble()) }
+        return obj
+    }
+
+    /** Berkas sebelum versi 18 belum punya efek; objek berarti tanpa efek. */
+    private fun fxFromJson(obj: JSONObject?): Map<String, Float> {
+        if (obj == null) return emptyMap()
+        return obj.keys().asSequence().associateWith { obj.optDouble(it).toFloat() }
+    }
+
     private fun tracksToJson(tracks: Tracks): JSONObject {
         val obj = JSONObject()
         tracks.forEach { (prop, keys) -> if (keys.isNotEmpty()) obj.put(prop, keysToJson(keys)) }
@@ -297,6 +309,7 @@ object ProjectCodec {
                 skewX = g.optDouble("skewX", 0.0).toFloat(), skewY = g.optDouble("skewY", 0.0).toFloat(),
                 lane = g.optInt("lane"), locked = g.optBoolean("locked"), hidden = g.optBoolean("hidden"),
                 tracks = tracksFromJson(g.optJSONObject("tracks")),
+                fx = fxFromJson(g.optJSONObject("fx")),
             )
         }
     }
@@ -316,6 +329,7 @@ object ProjectCodec {
                 skewX = v.optDouble("skewX", 0.0).toFloat(), skewY = v.optDouble("skewY", 0.0).toFloat(),
                 lane = v.optInt("lane"), locked = v.optBoolean("locked"), hidden = v.optBoolean("hidden"),
                 tracks = tracksFromJson(v.optJSONObject("tracks")),
+                fx = fxFromJson(v.optJSONObject("fx")),
             )
         }
     }

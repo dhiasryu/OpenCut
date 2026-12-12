@@ -22,7 +22,11 @@ import androidx.media3.effect.TextureOverlay
 import id.iasryu.editor.domain.ImageItem
 import id.iasryu.editor.domain.PhotoShape
 import id.iasryu.editor.domain.VideoItem
+import id.iasryu.editor.domain.EffectKind
 import id.iasryu.editor.domain.at
+import id.iasryu.editor.domain.blurRadiusPx
+import id.iasryu.editor.domain.colorMatrix
+import id.iasryu.editor.domain.fadeFactor
 import id.iasryu.editor.domain.photoCornerRadius
 import kotlin.math.roundToInt
 
@@ -80,8 +84,12 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
                 return target
             }
 
-            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings =
-                StaticOverlaySettings.Builder().setAlphaScale(alpha).build()
+            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+                val base = firstUs ?: presentationTimeUs.also { firstUs = it }
+                val at = offsetMs + (presentationTimeUs - base) / 1000L
+                val fade = fadeFactor(item.fx, at - item.startMs, item.endMs - item.startMs)
+                return StaticOverlaySettings.Builder().setAlphaScale((alpha * fade).coerceIn(0f, 1f)).build()
+            }
         }
         return OverlayEffect(listOf<TextureOverlay>(overlay))
     }
@@ -114,7 +122,11 @@ class PhotoFrames(private val context: Context, private val width: Int, private 
         applySkew(canvas, item.skewX, item.skewY, left + w / 2f, top + h / 2f)
         val area = RectF(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
         mask(item.shape, area)?.let { canvas.clipPath(it) }
-        canvas.drawBitmap(source, null, Rect(left, top, left + w, top + h), PAINT)
+        val paint = fxPaint(item.fx.colorMatrix(), 1f)
+        val blur = blurRadiusPx(item.fx[EffectKind.BLUR.key] ?: 0f, w.toFloat(), h.toFloat())
+        val drawn = if (blur >= 0.5f) blurred(source, blur, w, h) else source
+        canvas.drawBitmap(drawn, null, Rect(left, top, left + w, top + h), paint)
+        if (drawn !== source) drawn.recycle()
     }
 
     /** Jalur masker dalam bingkai video; null berarti foto tampil utuh. Sama dengan bentuk di pratinjau. */
@@ -159,6 +171,7 @@ private class TimedImage(
     private val inner: BitmapOverlay = BitmapOverlay.createStaticBitmapOverlay(frame)
     private val shown = settings(item.alpha)
     private val hidden = settings(0f)
+    private val fades = item.fx.containsKey(EffectKind.FADE_IN.key) || item.fx.containsKey(EffectKind.FADE_OUT.key)
     private var firstUs: Long? = null
 
     private fun settings(alpha: Float) = StaticOverlaySettings.Builder()
@@ -180,7 +193,9 @@ private class TimedImage(
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
         val base = firstUs ?: presentationTimeUs.also { firstUs = it }
         val at = offsetMs + (presentationTimeUs - base) / 1000
-        return if (item.visibleAt(at)) shown else hidden
+        if (!item.visibleAt(at)) return hidden
+        if (!fades) return shown
+        return settings(item.alpha * fadeFactor(item.fx, at - item.startMs, item.endMs - item.startMs))
     }
 
     // bingkai dimiliki PhotoFrames, jadi hanya tekstur di sini yang dilepas
@@ -238,10 +253,12 @@ class VideoFrames(private val context: Context, private val width: Int, private 
                 val left = (width * a.x - w / 2f).roundToInt()
                 val top = (height * a.y - h / 2f).roundToInt()
                 applySkew(canvas, a.skewX, a.skewY, width * a.x, height * a.y)
-                val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
-                    alpha = (a.alpha.coerceIn(0f, 1f) * 255f).roundToInt()
-                }
-                canvas.drawBitmap(frame, null, android.graphics.Rect(left, top, left + w, top + h), paint)
+                val fade = fadeFactor(a.fx, at - item.startMs, item.endMs - item.startMs)
+                val paint = fxPaint(a.fx.colorMatrix(), a.alpha * fade)
+                val blur = blurRadiusPx(a.fx[EffectKind.BLUR.key] ?: 0f, w.toFloat(), h.toFloat())
+                val drawn = if (blur >= 0.5f) blurred(frame, blur, w, h) else frame
+                canvas.drawBitmap(drawn, null, android.graphics.Rect(left, top, left + w, top + h), paint)
+                if (drawn !== frame) drawn.recycle()
                 frame.recycle()
                 return out
             }
@@ -269,4 +286,23 @@ internal fun applySkew(canvas: Canvas, skewX: Float, skewY: Float, cx: Float, cy
         cx, cy,
     )
     canvas.concat(matrix)
+}
+
+/** Cat untuk menggambar bitmap dengan matriks warna efek dan [alpha] (0..1). */
+internal fun fxPaint(matrix: FloatArray?, alpha: Float): Paint =
+    Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        if (matrix != null) colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(matrix))
+        this.alpha = (alpha.coerceIn(0f, 1f) * 255f).roundToInt()
+    }
+
+/**
+ * Blur murah: bitmap diperkecil lalu digambar membesar dengan filter bilinear. Hasilnya dipakai sebagai
+ * sumber gambar berukuran [w] x [h]; pemanggil melepasnya bila instansnya berbeda dari [src].
+ * Mendekati blur Gauss di pratinjau dengan sigma [radiusPx] / 2.
+ */
+internal fun blurred(src: Bitmap, radiusPx: Float, w: Int, h: Int): Bitmap {
+    val factor = (radiusPx * 1.25f).coerceAtLeast(1f)
+    val sw = (w / factor).roundToInt().coerceIn(2, src.width.coerceAtLeast(2))
+    val sh = (h / factor).roundToInt().coerceIn(2, src.height.coerceAtLeast(2))
+    return Bitmap.createScaledBitmap(src, sw, sh, true)
 }

@@ -246,7 +246,7 @@ internal fun TransformPanel(tool: Tool, editor: EditorViewModel, onBack: () -> U
 }
 
 @Composable
-private fun SideButton(
+internal fun SideButton(
     icon: Int?,
     description: String,
     active: Boolean = false,
@@ -316,7 +316,7 @@ internal fun NumberField(
 
 /** Pita penggeser bergaya penggaris; menggeser jari mengirim selisih piksel. */
 @Composable
-private fun ScrubBar(modifier: Modifier = Modifier, onDelta: (Float) -> Unit) {
+internal fun ScrubBar(modifier: Modifier = Modifier, onDelta: (Float) -> Unit) {
     var offset by remember { mutableFloatStateOf(0f) }
     val latest by rememberUpdatedState(onDelta)
     val accent = MaterialTheme.colorScheme.primary

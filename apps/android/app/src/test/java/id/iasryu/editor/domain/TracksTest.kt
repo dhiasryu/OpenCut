@@ -76,3 +76,28 @@ class TracksTest {
         assertEquals(KEYFRAME_SNAP_MS, t.moveKeys(1000, -50, 3000).second)
     }
 }
+
+class FxEditTest {
+    private val base = ImageItem(1, "u", 0, 5000)
+
+    @Test fun nyalakanDanMatikanEfek() {
+        val on = base.toggleFx(EffectKind.SEPIA)
+        assertEquals(1f, on.fx[EffectKind.SEPIA.key]!!, 0f)
+        assertTrue(on.toggleFx(EffectKind.SEPIA).fx.isEmpty())
+    }
+
+    @Test fun efekDenganKeyframeBerubahMenurutWaktu() {
+        var item = base.toggleFx(EffectKind.BLUR).setFx(EffectKind.BLUR, 0f, 0)
+        item = item.addFxKey(EffectKind.BLUR, 0).setFx(EffectKind.BLUR, 1f, 1000)
+        assertEquals(0f, item.at(0).fx[EffectKind.BLUR.key]!!, 0.001f)
+        assertEquals(0.5f, item.at(500).fx[EffectKind.BLUR.key]!!, 0.001f)
+        assertEquals(1f, item.at(1000).fx[EffectKind.BLUR.key]!!, 0.001f)
+    }
+
+    @Test fun hapusKeyframeTerakhirMenyisakanNilaiTampil() {
+        val item = base.toggleFx(EffectKind.CONTRAST).addFxKey(EffectKind.CONTRAST, 0).setFx(EffectKind.CONTRAST, 0.8f, 0)
+        val removed = item.removeFxKey(EffectKind.CONTRAST, 0)
+        assertTrue(removed.tracks.isEmpty())
+        assertEquals(0.8f, removed.fx[EffectKind.CONTRAST.key]!!, 0.001f)
+    }
+}

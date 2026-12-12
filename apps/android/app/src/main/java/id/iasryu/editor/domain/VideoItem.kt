@@ -39,6 +39,8 @@ data class VideoItem(
     val hidden: Boolean = false,
     /** Keyframe per properti (lihat Tracks.kt); kosong = nilai tetap. */
     val tracks: Tracks = emptyMap(),
+    /** Efek aktif: kunci EffectKind.key ke nilai dasar (lihat Effects.kt). */
+    val fx: Map<String, Float> = emptyMap(),
 ) : Timed {
     val lengthMs get() = endMs - startMs
     fun visibleAt(ms: Long) = ms >= startMs && ms < endMs
