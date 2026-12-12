@@ -1,5 +1,14 @@
 # Catatan serah terima
 
+## 2026-12-12, Claude, `claude/ujicoba` (menu Efek)
+- Versi 0.26.29 (versionCode 79). Belum diuji pemilik. Actions: hijau (run 48904610304).
+- Efek untuk foto dan video overlay (teks dan klip utama belum). Tombol "Efek" di menu bar media membuka `EffectPanel`: kotak persegi bernama, penggeser model penggaris (ScrubBar), tombol keyframe, kurva, dan perluas. Tombol perluas membuka `EffectSheet` 80% layar dengan daftar kategori di kanan (Dasar, Blur, Fade; RGB, Glitch, Beats, Rotasi, Split berlabel "Segera").
+- Efek: kecerahan, kontras, saturasi, hitam putih, sepia, negatif, blur, fade in, fade out. Model: `fx: Map<String, Float>` (param terakhir `ImageItem`, `VideoItem`); keyframe efek memakai `tracks` dengan kunci `fx.*`. Format proyek `VERSION` 18, berkas lama tetap terbaca. Rumus ada di `domain/Effects.kt` (matriks warna 4x5, fade, jari-jari blur) dan dites.
+- Pratinjau: `Image(colorFilter)` untuk foto; `Modifier.fxColor` (saveLayer) untuk video; blur lewat `renderEffect` (hanya Android 12+). Ekspor: matriks warna yang sama lewat `Paint` pada bitmap; blur diperkirakan dengan memperkecil lalu membesarkan bitmap, jadi hasilnya mirip tetapi tidak identik dengan pratinjau. Foto dengan keyframe efek digambar ulang tiap bingkai (lebih lambat).
+- Menyimpang dari aturan GLSL: efek foto dan video overlay dikerjakan di CPU (bitmap) agar pratinjau dan ekspor sama. Dilaporkan ke pemilik dan disetujui.
+- Belum diuji di perangkat: semua. Yang paling berisiko: filter warna pada video di pratinjau (saveLayer pada PlayerView), blur video, kecepatan ekspor.
+- Batas: durasi fade tidak punya keyframe; menggeser tanda keyframe memindahkan semua jalur (termasuk jalur transform) yang kebetulan berada di waktu yang sama.
+
 ## 2026-12-12, Claude, `claude/ujicoba` (perbaikan lanjutan)
 - Versi 0.26.28 (versionCode 78). Belum diuji pemilik. Actions: hijau (run 48901152862).
 - Geser keyframe dengan tahan tidak bergerak: `change.consume()` dipanggil sebelum `positionChange()`, sehingga delta selalu nol. Kini delta dibaca dulu. Ditambah magnet ringan (10dp) ke playhead.
