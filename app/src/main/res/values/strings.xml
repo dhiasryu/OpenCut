@@ -21,7 +21,7 @@
     <string name="abc_searchview_description_voice">Voice search</string>
     <string name="abc_toolbar_collapse_description">Collapse</string>
     <string name="androidx_startup">androidx.startup</string>
-    <string name="app_name">Tracket</string>
+    <string name="app_name">ias motion</string>
     <string name="close_sheet">Close sheet</string>
     <string name="com.google.firebase.crashlytics.mapping_file_id">cc6f894c99804c7cbe28e2c6aec772cb</string>
     <string name="com.google.firebase.crashlytics.version_control_info">"repositories {
